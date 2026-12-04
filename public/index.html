@@ -1110,10 +1110,6 @@
                       GA4 Measurement ID
                       <input name="ga4MeasurementId" placeholder="G-XXXXXXXXXX" />
                     </label>
-                    <label data-shopify-web-gtm hidden>
-                      Web GTM Container ID <span class="label-optional">required for Shopify manual pixel</span>
-                      <input name="webGtmContainerId" placeholder="GTM-XXXXXXX" autocomplete="off" />
-                    </label>
                     <label data-assistant-destination="ga4">
                       GA4 API Secret <span class="label-optional">enables purchase recovery</span>
                       <input name="ga4ApiSecret" placeholder="Required for server-side purchase recovery" />
@@ -1158,6 +1154,23 @@
                 </div>
 
                 <div class="assistant-step-panel" data-assistant-step="4">
+                  <div id="shopifyAppConnectCard" class="assistant-download-card" hidden>
+                    <span class="assistant-download-icon" aria-hidden="true">S</span>
+                    <h2>Connect your store with the Tagioo Shopify app</h2>
+                    <p>Shopify stores connect through our official app, <strong>Tagioo Server-Side Tracking</strong>. It installs the Shopify app pixel and a backend Purchase webhook for you. There is no code to paste.</p>
+                    <ol class="assistant-inline-steps">
+                      <li>Install <strong>Tagioo Server-Side Tracking</strong> from the Shopify App Store.</li>
+                      <li>Open it from <strong>Apps</strong> in your Shopify admin and click <strong>Sign in to link that account</strong>, using this Tagioo login.</li>
+                      <li>The app lists this workspace's containers. Click <strong>Connect</strong> next to the one for your store. Each store needs its own container.</li>
+                      <li>Under <strong>Finish setup</strong>, add the CNAME record the app shows, then click <strong>Check DNS</strong>.</li>
+                      <li>Click <strong>Download server container template</strong> in the app (or use <strong>server.json</strong> here), import it into your GTM Server container with <strong>Merge</strong>, publish, and place a test order.</li>
+                    </ol>
+                    <div class="assistant-download-actions">
+                      <a class="button button-primary" href="https://apps.shopify.com/tagioo-tracking" target="_blank" rel="noopener">Get the Shopify app ↗</a>
+                      <a class="button" href="/docs#shopify" target="_blank" rel="noopener">Shopify setup guide</a>
+                    </div>
+                    <p class="assistant-laravel-note">Don't import <strong>web.json</strong> or add another Tagioo pixel for a Shopify store. The app pixel already sends the browser events, so extra tags would count them twice.</p>
+                  </div>
                   <div class="assistant-download-card">
                     <span class="assistant-download-icon" aria-hidden="true">⇣</span>
                     <h2>Download Templates</h2>
@@ -1170,39 +1183,23 @@
                     <p id="setupAssistantResult" class="form-message" role="status" aria-live="polite"></p>
                   </div>
                   <div class="assistant-download-card" data-woo-plugin-download hidden>
-                    <h2>WooCommerce plugin</h2>
-                    <p>Install in WordPress → Plugins → Add New → Upload Plugin. Then open WooCommerce → Tagioo to configure your Web GTM ID, tracking URL and GA4 credentials.</p>
+                    <span class="assistant-download-icon" aria-hidden="true">W</span>
+                    <h2>Install the Tagioo WordPress plugin</h2>
+                    <p>Tagioo Server-Side Tracking for WooCommerce is free in the WordPress.org plugin directory, so it installs and updates like any other plugin.</p>
+                    <ol class="assistant-inline-steps">
+                      <li>In WordPress go to <strong>Plugins → Add New Plugin</strong>, search for <strong>Tagioo Server-Side Tracking</strong>, click <strong>Install Now</strong>, then <strong>Activate</strong>.</li>
+                      <li>Open <strong>WooCommerce → Tagioo</strong>. Enter your Web GTM ID, your tracking domain, your GA4 Measurement ID and API secret, then click <strong>Save Settings</strong>.</li>
+                      <li>Download <strong>web.json</strong> and <strong>server.json</strong> above, import them as shown under <strong>How to import</strong>, publish both containers and run the tracking test.</li>
+                    </ol>
                     <div class="assistant-download-actions">
-                      <button class="button button-primary download-plugin-btn" type="button">⇣ Download WooCommerce plugin</button>
+                      <a class="button button-primary" href="https://wordpress.org/plugins/tagioo-for-woocommerce/" target="_blank" rel="noopener">Get the plugin on WordPress.org ↗</a>
                     </div>
                   </div>
                   <details id="saasSetupGuide" class="assistant-saas-guide" hidden>
                     <summary>SaaS event implementation guide</summary>
                     <div class="assistant-saas-guide-body"></div>
                   </details>
-                  <div id="shopifyAppConnectCard" class="assistant-download-card" hidden>
-                    <span class="assistant-download-icon" aria-hidden="true">S</span>
-                    <h2>Connect the Tagioo Shopify app (recommended)</h2>
-                    <p>Open <strong>Tagioo Server-Side Tracking</strong> from Apps in your Shopify admin and sign in with this account. The app lists this workspace's containers: click <strong>Connect</strong> next to the one for your store. There is no code to copy. Each store needs its own container.</p>
-                    <p class="assistant-laravel-note">When the app is connected, it installs the browser pixel and reliable backend Purchase webhook. Import <strong>server.json</strong>; do not also run Tagioo browser tags from <strong>web.json</strong>, or browser events can duplicate.</p>
-                  </div>
-                  <div id="shopifyManualPixelCard" class="assistant-download-card" hidden>
-                    <span class="assistant-download-icon" aria-hidden="true">M</span>
-                    <h2>Without the app: Shopify Custom Pixel</h2>
-                    <p>Only if you do not use the Tagioo app. Import and publish <strong>web.json</strong> and <strong>server.json</strong>, then paste the generated code into Shopify Admin → Settings → Customer events → Add custom pixel. The code follows each shopper's consent choice from Shopify's Customer Privacy API.</p>
-                    <div class="assistant-download-actions">
-                      <button id="copyShopifyCustomPixel" class="button button-primary" type="button" disabled>Copy custom pixel code</button>
-                    </div>
-                    <pre id="shopifyCustomPixelPreview" class="assistant-code-preview" hidden><code></code></pre>
-                    <p id="shopifyCustomPixelMessage" class="form-message" role="status" aria-live="polite"></p>
-                    <ol class="assistant-inline-steps">
-                      <li>Set the pixel permission to require <strong>Analytics</strong> and <strong>Marketing</strong> consent where applicable.</li>
-                      <li>Save and connect the pixel, then test it with Shopify Pixel Helper.</li>
-                      <li>Do not connect this manual pixel and the Tagioo Shopify app pixel at the same time.</li>
-                    </ol>
-                    <p class="assistant-laravel-note">The manual path tracks Shopify browser and checkout events. The app remains recommended because it also supplies reliable backend <code>orders/paid</code> Purchase recovery.</p>
-                  </div>
-                  <div class="assistant-import-guide">
+                  <div class="assistant-import-guide" data-assistant-import-guide>
                     <h3>How to import</h3>
                     <ol>
                       <li>Open Web GTM → Admin → Import Container → upload <strong>web.json</strong>. Choose <em>Merge</em>.</li>
@@ -1432,159 +1429,39 @@ window.dataLayer.push({
 
                 <div class="event-group">
                   <div class="event-group-header">
-                    <span class="event-label">page_view</span>
-                    <span class="event-trigger">theme.liquid — inside &lt;head&gt; or before &lt;/body&gt;</span>
+                    <span class="event-label">Step 1 — install the Tagioo Shopify app</span>
+                    <span class="event-trigger">Official app · no theme edits, no Liquid code, no custom pixel to paste</span>
                   </div>
-<pre class="instructions-code"><code>{% if customer %}
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-  event:    'page_view',
-  event_id: '{{ 'now' | date: '%s' }}-{{ customer.id }}-pv',
-  user_data: {
-    email_address: '{{ customer.email | downcase }}',
-    phone_number:  '{{ customer.phone }}',
-    first_name:    '{{ customer.first_name | downcase }}',
-    last_name:     '{{ customer.last_name | downcase }}',
-    external_id:   '{{ customer.id }}'
-  }
-});
-{% endif %}</code></pre>
+                  <ol class="woo-webhook-steps">
+                    <li>Open <a href="https://apps.shopify.com/tagioo-tracking" target="_blank" rel="noopener"><strong>Tagioo Server-Side Tracking</strong> on the Shopify App Store</a> and click <strong>Install</strong>.</li>
+                    <li>Open the app any time from <strong>Apps</strong> in your Shopify admin.</li>
+                    <li>You already have a Tagioo account, so click <strong>Sign in to link that account</strong> and sign in with this login. The workspace then moves to Shopify billing.</li>
+                  </ol>
                 </div>
 
                 <div class="event-group">
                   <div class="event-group-header">
-                    <span class="event-label">view_item</span>
-                    <span class="event-trigger">product.liquid or product section template</span>
+                    <span class="event-label">Step 2 — connect your container</span>
+                    <span class="event-trigger">One click in the app</span>
                   </div>
-<pre class="instructions-code"><code>window.dataLayer.push({ ecommerce: null });
-window.dataLayer.push({
-  event:    'view_item',
-  event_id: '{{ product.id }}-{{ 'now' | date: '%s' }}-vi',
-  {% if customer %}
-  user_data: {
-    email_address: '{{ customer.email | downcase }}',
-    phone_number:  '{{ customer.phone }}',
-    first_name:    '{{ customer.first_name | downcase }}',
-    last_name:     '{{ customer.last_name | downcase }}',
-    external_id:   '{{ customer.id }}'
-  },
-  {% endif %}
-  ecommerce: {
-    currency: '{{ shop.currency }}',
-    value:    {{ product.selected_or_first_available_variant.price | divided_by: 100.0 }},
-    items: [{
-      item_id:       '{{ product.selected_or_first_available_variant.sku }}',
-      item_name:     '{{ product.title | escape }}',
-      item_brand:    '{{ product.vendor | escape }}',
-      item_category: '{{ product.type | escape }}',
-      price:         {{ product.selected_or_first_available_variant.price | divided_by: 100.0 }},
-      quantity:      1
-    }]
-  }
-});</code></pre>
+                  <ol class="woo-webhook-steps">
+                    <li>The app lists the containers in this workspace. Click <strong>Connect</strong> next to the one for your store.</li>
+                    <li>No container yet? Fill in the app's container form (tracking subdomain, GTM Server Container Config, GA4 Measurement ID, optional Meta Pixel ID and access token) and click <strong>Add container and connect</strong>.</li>
+                    <li>Each store needs its own container.</li>
+                  </ol>
                 </div>
 
                 <div class="event-group">
                   <div class="event-group-header">
-                    <span class="event-label">add_to_cart</span>
-                    <span class="event-trigger">JavaScript — intercept Shopify cart/add.js AJAX response</span>
+                    <span class="event-label">Step 3 — DNS, template &amp; test</span>
+                    <span class="event-trigger">Finish setup inside the app</span>
                   </div>
-<pre class="instructions-code"><code>// Listen for Shopify's native cart:add event (Shopify 2.0 themes)
-document.addEventListener('cart:add', function(e) {
-  const item = e.detail.cartItem;
-  window.dataLayer.push({ ecommerce: null });
-  window.dataLayer.push({
-    event:    'add_to_cart',
-    event_id: item.key + '-atc',
-    {% if customer %}
-    user_data: {
-      email_address: '{{ customer.email | downcase }}',
-      phone_number:  '{{ customer.phone }}',
-      first_name:    '{{ customer.first_name | downcase }}',
-      last_name:     '{{ customer.last_name | downcase }}',
-      external_id:   '{{ customer.id }}'
-    },
-    {% endif %}
-    ecommerce: {
-      currency: '{{ shop.currency }}',
-      value:    item.price / 100 * item.quantity,
-      items: [{
-        item_id:   item.sku,
-        item_name: item.product_title,
-        price:     item.price / 100,
-        quantity:  item.quantity
-      }]
-    }
-  });
-});
-
-// For themes without cart:add — intercept fetch to /cart/add.js
-const _fetch = window.fetch;
-window.fetch = function(...args) {
-  const res = _fetch.apply(this, args);
-  if (String(args[0]).includes('/cart/add')) {
-    res.then(r => r.clone().json()).then(item => {
-      window.dataLayer.push({ ecommerce: null });
-      window.dataLayer.push({
-        event: 'add_to_cart', event_id: item.key + '-atc',
-        ecommerce: { currency: '{{ shop.currency }}',
-          value: item.price / 100 * item.quantity,
-          items: [{ item_id: item.sku, item_name: item.product_title,
-            price: item.price / 100, quantity: item.quantity }] }
-      });
-    });
-  }
-  return res;
-};</code></pre>
-                </div>
-
-                <div class="event-group">
-                  <div class="event-group-header">
-                    <span class="event-label">begin_checkout</span>
-                    <span class="event-trigger">cart.liquid — on checkout button click, or cart page load</span>
-                  </div>
-<pre class="instructions-code"><code>// Inject in cart.liquid — fires when cart page loads
-// (user_data now available from checkout form pre-fill or session)
-window.dataLayer.push({ ecommerce: null });
-window.dataLayer.push({
-  event:    'begin_checkout',
-  event_id: 'cart-{{ cart.token }}-bc',
-  {% if customer %}
-  user_data: {
-    email_address: '{{ customer.email | downcase }}',
-    phone_number:  '{{ customer.phone }}',
-    first_name:    '{{ customer.first_name | downcase }}',
-    last_name:     '{{ customer.last_name | downcase }}',
-    external_id:   '{{ customer.id }}'
-  },
-  {% endif %}
-  ecommerce: {
-    currency: '{{ cart.currency.iso_code }}',
-    value:    {{ cart.total_price | divided_by: 100.0 }},
-    items: [{% for item in cart.items %}{
-      item_id:   '{{ item.sku }}',
-      item_name: '{{ item.product.title | escape }}',
-      price:     {{ item.price | divided_by: 100.0 }},
-      quantity:  {{ item.quantity }}
-    }{% unless forloop.last %},{% endunless %}{% endfor %}]
-  }
-});</code></pre>
-                </div>
-
-                <div class="event-group">
-                  <div class="event-group-header">
-                    <span class="event-label">purchase</span>
-                    <span class="event-trigger">Shopify Customer Events custom pixel</span>
-                  </div>
-<pre class="instructions-code"><code>Use Setup Assistant → Platform: Shopify → Generate templates.
-
-Tagioo generates one supported Shopify Custom Pixel that subscribes to:
-page_viewed, collection_viewed, product_viewed, cart_viewed,
-product_added_to_cart, product_removed_from_cart, search_submitted,
-checkout_started, checkout_address_info_submitted, payment_info_submitted,
-and checkout_completed.
-
-Do not use Checkout “Additional scripts”; Shopify retired that integration path.</code></pre>
+                  <ol class="woo-webhook-steps">
+                    <li>Under <strong>Finish setup</strong>, add the CNAME record the app shows at your DNS provider, then click <strong>Check DNS</strong>. SSL is issued automatically.</li>
+                    <li>Click <strong>Download server container template</strong>. In your GTM Server container go to <strong>Admin → Import container</strong>, choose <strong>Merge</strong>, preview and publish.</li>
+                    <li>Place a test order, then check it in Tagioo Event Logs, GA4 Realtime and Meta Events Manager → Test events.</li>
+                  </ol>
+                  <p class="woo-webhook-note">The app pixel sends <code>page_view</code>, <code>view_item</code>, <code>add_to_cart</code>, <code>begin_checkout</code>, <code>add_shipping_info</code>, <code>add_payment_info</code> and <code>purchase</code>. Shopify's <code>orders/paid</code> webhook also sends every paid order from Shopify's backend. Both use the Shopify order ID as <code>event_id</code>, so each purchase counts once. Don't add a web GTM container or another Tagioo pixel to the same store.</p>
                 </div>
 
               </div><!-- /shopify tab -->
@@ -1627,7 +1504,7 @@ Do not use Checkout “Additional scripts”; Shopify retired that integration p
                     </div>
                     <div class="woo-step-num">Step 2</div>
                     <div class="woo-step-title">Install Tagioo Plugin</div>
-                    <div class="woo-step-sub">Download .zip → upload to WordPress → activate</div>
+                    <div class="woo-step-sub">Install from WordPress.org → activate → save settings</div>
                     <div class="woo-step-arrow">↓ Details</div>
                   </a>
 
@@ -1673,19 +1550,18 @@ Do not use Checkout “Additional scripts”; Shopify retired that integration p
                   </div>
                   <div class="woo-plugin-download-card">
                     <div class="woo-plugin-download-left">
-                      <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" rx="8" fill="rgba(108,79,248,0.08)" stroke="rgba(108,79,248,0.2)" stroke-width="1.5"/><path d="M18 10V22M12 17L18 23L24 17" stroke="#6C4FF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 28H26" stroke="#6C4FF8" stroke-width="2" stroke-linecap="round"/></svg>
+                      <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" rx="8" fill="rgba(108,79,248,0.08)" stroke="rgba(108,79,248,0.2)" stroke-width="1.5"/><path d="M12 18L16.5 22.5L24.5 13.5" stroke="#6C4FF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                       <div>
-                        <div class="woo-plugin-name">tagioo-woocommerce.zip</div>
-                        <div class="woo-plugin-note">WordPress plugin · replaces GTM4WP</div>
+                        <div class="woo-plugin-name">Tagioo Server-Side Tracking for WooCommerce</div>
+                        <div class="woo-plugin-note">Free on WordPress.org · updates automatically · replaces GTM4WP</div>
                       </div>
                     </div>
-                    <button class="button button-primary download-plugin-btn" type="button">⇣ Download Plugin</button>
+                    <a class="button button-primary" href="https://wordpress.org/plugins/tagioo-for-woocommerce/" target="_blank" rel="noopener">View on WordPress.org ↗</a>
                   </div>
-                  <p id="pluginDownloadError" class="form-message form-message--error" hidden></p>
                   <ol class="woo-webhook-steps">
-                    <li>Click <strong>Download Plugin</strong> above to get <code>tagioo-woocommerce.zip</code>.</li>
-                    <li>In WordPress admin go to <strong>Plugins → Add New → Upload Plugin</strong>, choose the zip, click <strong>Install Now</strong>, then <strong>Activate</strong>.</li>
-                    <li>Open <strong>WooCommerce → Tagioo</strong>, enter your Web GTM ID, sGTM domain, GA4 Measurement ID and API secret, then save. Enable GTM injection only if the same container is not already installed. The plugin pushes <code>page_view</code>, <code>view_item</code>, <code>add_to_cart</code>, <code>begin_checkout</code>, <code>purchase</code>, and <code>user_data</code> on every event.</li>
+                    <li>In WordPress admin go to <strong>Plugins → Add New Plugin</strong> and search for <strong>Tagioo Server-Side Tracking</strong>.</li>
+                    <li>Click <strong>Install Now</strong>, then <strong>Activate</strong>. WordPress will offer future updates like any other plugin.</li>
+                    <li>Open <strong>WooCommerce → Tagioo</strong>, enter your Web GTM ID, sGTM domain, GA4 Measurement ID and API secret, then click <strong>Save Settings</strong>. Leave <strong>Inject GTM snippet</strong> on unless the same container is already installed. The plugin pushes <code>page_view</code>, <code>view_item</code>, <code>add_to_cart</code>, <code>begin_checkout</code>, <code>purchase</code>, and <code>user_data</code> on every event.</li>
                   </ol>
                   <p class="woo-webhook-note">Plugin uses GA4 ecommerce structure (<code>items[]</code>) and includes <code>event_id</code> on every event for browser↔server deduplication.</p>
                 </div>
@@ -2639,6 +2515,6 @@ window.dataLayer.push({
       <div id="customerSearchResults" class="customer-search-results"></div>
       <p class="customer-search-hint">↑ ↓ to choose · Enter to open · Esc to close</p>
     </dialog>
-    <script src="/app.js?v=127" type="module"></script>
+    <script src="/app.js?v=128" type="module"></script>
   </body>
 </html>

@@ -110,7 +110,22 @@
 
           <section id="woocommerce" class="docs-section">
             <h2>WooCommerce Plugin</h2>
-            <p>Download the Tagioo plugin from your dashboard's Setup Assistant, upload it under <strong>Plugins → Add New → Upload Plugin</strong> in WordPress, activate, and paste your container's tracking ID when prompted. No GTM4WP or manual dataLayer coding needed.</p>
+            <p>WooCommerce stores use the free <a href="https://wordpress.org/plugins/tagioo-for-woocommerce/" target="_blank" rel="noopener">Tagioo Server-Side Tracking for WooCommerce</a> plugin from the WordPress.org plugin directory. It installs and updates like any other plugin. No GTM4WP or manual dataLayer coding needed.</p>
+
+            <h3>Install and configure</h3>
+            <ol>
+              <li>Make sure WooCommerce is installed and active.</li>
+              <li>In WordPress go to <strong>Plugins → Add New Plugin</strong>, search for <strong>Tagioo Server-Side Tracking</strong>, click <strong>Install Now</strong>, then <strong>Activate</strong>.</li>
+              <li>Open <strong>WooCommerce → Tagioo</strong>.</li>
+              <li><strong>GTM:</strong> enter your Web GTM container ID (<code>GTM-XXXXXXX</code>). If your theme or another plugin already adds GTM, untick <strong>Inject GTM snippet</strong> so it doesn't load twice.</li>
+              <li><strong>Server-side GTM:</strong> enter your Tagioo tracking domain (for example <code>https://track.yourstore.com</code>), your GA4 Measurement ID and a GA4 Measurement Protocol API secret (GA4 → Admin → Data streams → your web stream → Measurement Protocol API secrets → Create). The server-side purchase hit only runs when all three are filled in.</li>
+              <li>Click <strong>Save Settings</strong>.</li>
+              <li>In your Tagioo dashboard, open <strong>Setup Assistant</strong>, choose <strong>WooCommerce</strong>, generate the templates and import <strong>web.json</strong> and <strong>server.json</strong> into your Web and Server GTM containers with <strong>Merge</strong>. Publish both.</li>
+              <li>Place a test order and check it in Tagioo Event Logs, GA4 Realtime and Meta Events Manager → Test events. If nothing arrives, check <strong>WooCommerce → Status → Logs</strong> for the <code>tagioo</code> source.</li>
+            </ol>
+            <p>Already using a plugin zip downloaded from the Tagioo dashboard? Deactivate and delete it, then install the WordPress.org version above so you get automatic updates. Your settings are kept.</p>
+
+            <h3>Events it sends</h3>
             <p>Once active, it automatically pushes these events to the dataLayer on every relevant page:</p>
             <ul>
               <li><code>page_view</code> — every page load, with page_location and page_title set explicitly</li>
@@ -139,7 +154,7 @@
             </ul>
 
             <h3>Step 1 — Install the app</h3>
-            <p>Find <a href="https://apps.shopify.com/search?q=tagioo" target="_blank" rel="noopener">Tagioo Server-Side Tracking in the Shopify App Store</a> and install it. Open it any time from <strong>Apps</strong> in your Shopify admin.</p>
+            <p>Find <a href="https://apps.shopify.com/tagioo-tracking" target="_blank" rel="noopener">Tagioo Server-Side Tracking in the Shopify App Store</a> and install it. Open it any time from <strong>Apps</strong> in your Shopify admin.</p>
 
             <h3>Step 2 — Create or link your Tagioo workspace</h3>
             <p>Click <strong>Create my free Tagioo workspace</strong>. Tagioo creates a Free workspace from your store's details, with no separate sign-up and no card. Already use Tagioo for other websites? Click <strong>Sign in to link that account</strong> instead; that workspace then moves to Shopify billing for all its sites.</p>

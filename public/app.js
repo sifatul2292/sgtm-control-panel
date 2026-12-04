@@ -3423,17 +3423,14 @@ function updateLaravelAssistantFields() {
   if (adsInput) adsInput.placeholder = isLead ? "Lead conversion label" : "Purchase conversion label";
   const isLaravel = els.setupAssistantForm.elements.platform?.value === "laravel";
   const isShopify = els.setupAssistantForm.elements.platform?.value === "shopify";
-  const webGtmField = els.setupAssistantForm.querySelector("[data-shopify-web-gtm]");
-  if (webGtmField) {
-    webGtmField.hidden = !isShopify;
-    webGtmField.querySelector("input").disabled = !isShopify;
-  }
   const wooDownload = els.setupAssistantForm.querySelector("[data-woo-plugin-download]");
   if (wooDownload) wooDownload.hidden = els.setupAssistantForm.elements.platform?.value !== "woocommerce";
   const settings = els.setupAssistantForm.querySelector("[data-laravel-settings]");
   if (settings) settings.hidden = !isLaravel;
-  const shopifyManualCard = document.querySelector("#shopifyManualPixelCard");
-  if (shopifyManualCard) shopifyManualCard.hidden = !isShopify;
+  // Shopify stores use the Tagioo app pixel, so web.json and its import steps would double-count.
+  if (els.downloadWebTemplate) els.downloadWebTemplate.hidden = isShopify;
+  const importGuide = document.querySelector("[data-assistant-import-guide]");
+  if (importGuide) importGuide.hidden = isShopify;
   const shopifyCard = document.querySelector("#shopifyAppConnectCard");
   if (shopifyCard) shopifyCard.hidden = !isShopify;
   if (!isLaravel) updateLaravelSelfServicePolling(false);
@@ -3577,7 +3574,8 @@ async function generateSetupAssistantTemplates() {
         : (els.setupAssistantForm.elements.platform?.value === "shopify" ? "Enter a valid Web GTM ID, then regenerate." : "");
     }
     if (els.setupAssistantResult) {
-      const warnings = (result.warnings || []).join(" ");
+      // The manual Shopify Custom Pixel is no longer offered; Shopify stores use the Tagioo app.
+      const warnings = (result.warnings || []).filter((w) => !/custom pixel/i.test(w)).join(" ");
       els.setupAssistantResult.textContent = `Templates are ready. ${warnings}`;
     }
     if (button) button.textContent = "Regenerate templates";
