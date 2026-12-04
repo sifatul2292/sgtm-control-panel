@@ -46,7 +46,7 @@ test("card-update transactions do not activate plans or create purchase invoices
   let response;
   const context = vm.createContext({
     config: { paddlePriceIds: {} },
-    paddlePlanNameFromItems: () => "Starter", paddleDiscountIdFromEvent,
+    paddlePlanNameFromItems: () => "Starter", paddleDiscountIdFromEvent, paddleAllPriceIds: () => ({}),
     activatePaddleTenant: async () => { activations += 1; return { ok: true }; },
     invalidateOwnerDashboardCache() {},
     response: (status, body) => { response = { status, body }; return response; },
@@ -161,7 +161,7 @@ test("signed trial event grants access without subscription API permissions", as
   const start = source.indexOf("async function processPaddleWebhook(");
   let activation;
   const context = vm.createContext({
-    config: { paddlePriceIds: { Starter: "pri_starter" } }, paddlePlanNameFromItems, paddleDiscountIdFromEvent,
+    config: { paddlePriceIds: { Starter: "pri_starter" } }, paddlePlanNameFromItems, paddleDiscountIdFromEvent, paddleAllPriceIds: () => ({ Starter: ["pri_starter"] }),
     activatePaddleTenant: async (event) => { activation = event; return { ok: true }; },
     invalidateOwnerDashboardCache() {},
   });
@@ -198,4 +198,12 @@ test("founding discount applies only to new tenants while spots remain", () => {
   assert.equal(foundingDiscountForCheckout({ tenant: { lastPaddleSubscriptionId: "sub_1" }, planName: "Pro", discountIds: ids }), "");
   assert.equal(foundingDiscountForCheckout({ tenant: fresh, planName: "Pro", discountIds: {} }), "");
   assert.deepEqual(foundingOfferState(claimedTenants.slice(0, 11), 25), { claimed: 11, limit: 25, remaining: 14, open: true });
+});
+
+test("a plan can map several Paddle prices (regular trial + founding no-trial)", () => {
+  const ids = { Starter: ["pri_trial", "pri_founding"], Pro: ["pri_pro"], Enterprise: [] };
+  assert.equal(paddlePlanNameFromItems([{ price: { id: "pri_founding" } }], ids), "Starter");
+  assert.equal(paddlePlanNameFromItems([{ price: { id: "pri_trial" } }], ids), "Starter");
+  assert.equal(paddlePlanNameFromItems([{ price: { id: "pri_pro" } }], { Pro: "pri_pro" }), "Pro");
+  assert.equal(paddlePlanNameFromItems([{ price: { id: "pri_other" } }], ids), "");
 });

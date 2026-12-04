@@ -27,7 +27,9 @@ export function verifyPaddleSignature({ header, rawBody, secret, now = Date.now(
 }
 
 export function paddlePlanNameFromItems(items, priceIds) {
-  const configured = Object.entries(priceIds || {}).filter(([, id]) => id);
+  // A plan can have several prices (regular trial price + founding no-trial price).
+  const configured = Object.entries(priceIds || {})
+    .flatMap(([plan, ids]) => [].concat(ids || []).filter(Boolean).map((id) => [plan, id]));
   for (const item of items || []) {
     if (item?.status === "inactive") continue;
     const priceId = String(item?.price?.id || item?.price_id || "");

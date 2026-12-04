@@ -201,6 +201,14 @@ const config = {
     Pro: process.env.PADDLE_FOUNDING_DISCOUNT_PRO || "",
     Enterprise: process.env.PADDLE_FOUNDING_DISCOUNT_ENTERPRISE || ""
   },
+  // Founding checkout charges $3 today with no trial, so it uses its own
+  // no-trial monthly prices (same amounts). Blank → founding falls back to the
+  // regular trial price with the discount applied after the trial.
+  paddleFoundingPriceIds: {
+    Starter: process.env.PADDLE_FOUNDING_PRICE_ID_STARTER || "",
+    Pro: process.env.PADDLE_FOUNDING_PRICE_ID_PRO || "",
+    Enterprise: process.env.PADDLE_FOUNDING_PRICE_ID_ENTERPRISE || ""
+  },
   foundingOfferLimit: Number(process.env.FOUNDING_OFFER_LIMIT || 25)
 };
 
@@ -3354,7 +3362,7 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
           ${paddle.env === "sandbox" ? `<p class="lf-notice" role="status">Paddle sandbox test mode. No real payment will be collected. Use test card details only.</p>` : ""}
           <button type="button" id="coPayCard" class="co-card-btn su-anim" style="--d:70ms">${paddle.trialDays ? "Start 3-day free trial" : founding ? `Pay $${founding} for your first month` : `Pay with card — $${paddle.usdAmount}/mo`}</button>
           <p id="coActivationStatus" role="status" aria-live="polite" hidden></p>
-          <p class="co-card-note su-anim" style="--d:75ms">${paddle.trialDays ? `Nothing charged today. After 3 days: ${afterTrial} plus applicable taxes, charged automatically. Cancel before the trial ends through Manage subscription in Billing to avoid charges.` : "Visa, Mastercard, and more — billed in USD via Paddle. Applicable taxes are added at checkout."}</p>
+          <p class="co-card-note su-anim" style="--d:75ms">${paddle.trialDays ? `Nothing charged today. After 3 days: ${afterTrial} plus applicable taxes, charged automatically. Cancel before the trial ends through Manage subscription in Billing to avoid charges.` : founding ? `Charged today: $${founding} plus applicable taxes. From next month: $${paddle.usdAmount}/month, renewing automatically until you cancel in Billing. Billed in USD via Paddle.` : "Visa, Mastercard, and more — billed in USD via Paddle. Applicable taxes are added at checkout."}</p>
           ` : ""}
           ${!paddle.enabled || paddle.localPaymentEnabled ? `
           ${paddle.enabled ? `<details id="coLocalPayment"${error ? " open" : ""}><summary>Or pay with bKash / Nagad — ${money(instructions.amount)} ${cycleLabel} (BDT)</summary><p class="co-card-note">Local payment requires owner confirmation. Choose one payment method only.</p>` : ""}
@@ -3607,7 +3615,7 @@ function signupPage(error = "", values = {}) {
             <input type="hidden" name="billingCycle" value="${escapeHtml(values.billingCycle || "")}" />
             ${values.shopifyShop ? `<input type="hidden" name="storePlatform" value="shopify" />` : ""}
             <div class="su-shopify-note su-anim" style="--d:60ms;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#166534;font-size:14px"${storePlatform === "shopify" ? "" : " hidden"}>${values.shopifyShop ? `Creating a Tagioo account for <strong>${escapeHtml(values.shopifyShop)}</strong>. ` : ""}Shopify stores start on the Free plan. Paid plans are chosen and billed in your Shopify admin through the Tagioo app — no card is needed here.</div>
-            ${values.plan && values.plan !== "Free" && storePlatform !== "shopify" ? `<div class="lf-plan-note su-anim" style="--d:60ms;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#5B21B6;font-size:14px">You're signing up for the <strong>${escapeHtml(values.plan)}</strong> plan. After email verification, start your 3-day free trial by card (billed in USD via Paddle). Founding stores pay $3 for their first month, applied automatically; Bangladesh customers can also pay locally via bKash or Nagad.</div>` : ""}
+            ${values.plan && values.plan !== "Free" && storePlatform !== "shopify" ? `<div class="lf-plan-note su-anim" style="--d:60ms;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#5B21B6;font-size:14px">You're signing up for the <strong>${escapeHtml(values.plan)}</strong> plan. After email verification, founding stores pay $3 by card for their first month (billed in USD via Paddle, applied automatically), then the normal monthly price; Bangladesh customers can also pay locally via bKash or Nagad.</div>` : ""}
 
             <div class="lf-field su-anim" style="--d:80ms">
               <label for="suFullName">First name</label>
@@ -7344,7 +7352,8 @@ function paddleCatalogReady() {
 // USD card checkout is available in every country. BD tenants can also choose
 // their existing BDT manual invoice; selecting a country never hides Paddle.
 // Founding price for the first billed month (the one-time discount Paddle
-// applies after the trial). Fixed at $3 on every plan.
+// applies to the first charge: today with the founding no-trial price, or after
+// the trial on the regular price). Fixed at $3 on every plan.
 const FOUNDING_FIRST_MONTH_USD = 3;
 
 // `data` (whole DB) is needed to count founding claims; without it the
@@ -7361,6 +7370,7 @@ function paddleCheckoutConfigFor(tenant, data = null) {
     discountIds: config.paddleFoundingDiscountIds,
     limit: config.foundingOfferLimit
   }) : "";
+  const foundingPriceId = foundingDiscountId ? config.paddleFoundingPriceIds[planName] || "" : "";
   return {
     foundingDiscountId,
     foundingFirstMonthUsd: foundingDiscountId ? FOUNDING_FIRST_MONTH_USD : 0,
@@ -7368,7 +7378,7 @@ function paddleCheckoutConfigFor(tenant, data = null) {
     localPaymentEnabled: tenant.country === "BD",
     clientToken: config.paddleClientToken,
     env: config.paddleEnv,
-    priceId,
+    priceId: foundingPriceId || priceId,
     planName,
     tenantId: tenant.id,
     invoiceNo: tenant.pendingInvoiceNo || "",
@@ -8220,7 +8230,13 @@ async function deactivatePaddleTenantLocked(paddleSubscriptionId, occurredAt, st
 // Reverse of config.paddlePriceIds — maps a Paddle price id back to our plan
 // name. Used to interpret subscription.updated webhook payloads.
 function planNameForPaddlePriceId(priceId) {
-  return paddlePlanNameFromItems([{ price: { id: priceId } }], config.paddlePriceIds);
+  return paddlePlanNameFromItems([{ price: { id: priceId } }], paddleAllPriceIds());
+}
+
+// Every Tagioo price per plan: regular (trial) + founding (no trial).
+function paddleAllPriceIds() {
+  return Object.fromEntries(Object.entries(config.paddlePriceIds)
+    .map(([plan, id]) => [plan, [id, config.paddleFoundingPriceIds[plan]].filter(Boolean)]));
 }
 
 // Bearer-authed call to Paddle's REST API (subscription updates/cancels —
@@ -13038,7 +13054,7 @@ async function processPaddleWebhook(payload) {
 
   if (eventType === "subscription.trialing") {
     const customData = eventData.custom_data || {};
-    const planName = paddlePlanNameFromItems(eventData.items, config.paddlePriceIds);
+    const planName = paddlePlanNameFromItems(eventData.items, paddleAllPriceIds());
     if (!eventData.id || eventData.status !== "trialing" || !eventData.next_billed_at) {
       return response(400, { errors: ["Paddle trial is missing its status or end date."] });
     }
@@ -13070,7 +13086,7 @@ async function processPaddleWebhook(payload) {
     const tenantId = String(customData.tenantId || "").trim();
     // Price IDs come from Paddle's signed payload and are the billing
     // authority. Never trust planName in browser-controlled custom_data.
-    const planName = paddlePlanNameFromItems(eventData.items, config.paddlePriceIds);
+    const planName = paddlePlanNameFromItems(eventData.items, paddleAllPriceIds());
     if (!planName) {
       return response(400, { errors: ["Paddle transaction does not contain a configured Tagioo price."] });
     }

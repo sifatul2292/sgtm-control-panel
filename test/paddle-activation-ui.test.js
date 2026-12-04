@@ -170,3 +170,15 @@ test("founding checkout pre-applies the $3 discount and discloses the price path
   assert.doesNotMatch(full, /discountId/);
   assert.doesNotMatch(full, /Founding offer applied/);
 });
+
+test("founding checkout on the no-trial price charges $3 today", () => {
+  const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  const start = source.indexOf("function checkoutPage(");
+  const ctx = vm.createContext({ tagiooCapiDirect: () => true, escapeHtml: String, gtmHead: () => "", gtmNoscript: () => "", billingCycleConfig: { monthly: { months: 1 } } });
+  vm.runInContext(source.slice(start, source.indexOf("\n}\n", start) + 3), ctx);
+  const html = ctx.checkoutPage({ instructions: { billingCycle: "monthly", plan: "Pro" }, paddle: { enabled: true, trialDays: 0, usdAmount: 50, priceId: "pri_pro_founding", foundingDiscountId: "dsc_pro", foundingFirstMonthUsd: 3 } });
+  assert.match(html, /Pay \$3 for your first month/);
+  assert.match(html, /Charged today: \$3 plus applicable taxes\. From next month: \$50\/month/);
+  assert.doesNotMatch(html, /free trial|3 days/i);
+  assert.match(html, /discountId: "dsc_pro"/);
+});
