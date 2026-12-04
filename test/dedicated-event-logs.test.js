@@ -34,8 +34,10 @@ test('dedicated snapshots keep fresh Shopify events even when their referrer dif
     eventStore: {
       dateCountsForTenant: (_t, _d, _s, dedicated) => { assert.equal(dedicated, true); return { '2026-10-09': 1 }; },
       tenantDates: () => ['2026-10-09'], linesForTenantDate: () => ['fresh event'],
+      lineRowsForTenantDate: () => [{ id: 1, line: 'fresh event' }],
     },
     aggregateTrackingLines: () => ({ available: true, count: 1, recentEvents: [{ host: 'store.myshopify.com', eventName: 'PageView' }] }),
+    createTrackingAggregator: () => ({ add() {}, finish: () => ({ available: true, count: 1, recentEvents: [{ host: 'store.myshopify.com', eventName: 'PageView' }] }) }),
     filterRequestSummaryForTenant: () => { throw Error('Dedicated source must not filter on storefront referrer'); },
     historySnapshotFromSummary: summary => ({ total: summary.count }),
     console: { error: error => { throw Error(error); } }

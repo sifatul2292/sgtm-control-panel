@@ -5,7 +5,7 @@ import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from 
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile, spawn } from "node:child_process";
-import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import { brotliCompress, constants as zlibConstants, deflateRawSync, gzip } from "node:zlib";
 import { promisify } from "node:util";
 import { customerContainerRequests, normalizedHost, primaryContainerId, scopedTrackingEntries, selectedContainer, setTrackingForContainer, trackingForContainer } from "./container-scope.js";
@@ -472,6 +472,18 @@ function verifyPassword(password, storedHash) {
   const [scheme, salt, expected] = String(storedHash || "").split(":");
   if (scheme !== "scrypt" || !salt || !expected) return false;
   const actual = scryptSync(String(password), salt, 64);
+  const expectedBuffer = Buffer.from(expected, "hex");
+  return actual.length === expectedBuffer.length && timingSafeEqual(actual, expectedBuffer);
+}
+
+// Same check as verifyPassword, but scrypt runs on the libuv thread pool: a
+// synchronous scrypt blocks every other request for tens of milliseconds, which
+// adds up when many customers sign in at once.
+const scryptAsync = promisify(scrypt);
+async function verifyPasswordAsync(password, storedHash) {
+  const [scheme, salt, expected] = String(storedHash || "").split(":");
+  if (scheme !== "scrypt" || !salt || !expected) return false;
+  const actual = await scryptAsync(String(password), salt, 64);
   const expectedBuffer = Buffer.from(expected, "hex");
   return actual.length === expectedBuffer.length && timingSafeEqual(actual, expectedBuffer);
 }
@@ -963,16 +975,14 @@ async function authenticateLogin(username, password) {
   // Keep the data snapshot used for authentication long enough to decide whether
   // this rare account needs the unpaid-signup release. Most customer logins can
   // then redirect after one database parse instead of doing a second parse just
-  // to discover that there is nothing to change.
-  const readGeneration = dbWriteGeneration;
-  const loaded = await readDatabase();
+  // to discover that there is nothing to change. The shared read cache is exact
+  // here (it revalidates against in-process writes and the file on disk), so a
+  // burst of logins shares one parse instead of decrypting the file per login.
+  const loaded = await readDatabaseCached();
   const account = (loaded.data.customerAccounts || []).find(
     (item) => item.username === String(username || "").trim()
   ) || null;
-  if (account && account.status === "active" && verifyPassword(password, account.passwordHash)) {
-    // The redirected shell's checkout gate reads the same fresh snapshot. Prime
-    // the short-lived read cache so it does not decrypt and parse the file again.
-    if (readGeneration === dbWriteGeneration) dbReadCacheEntry = { at: Date.now(), loaded };
+  if (account && account.status === "active" && await verifyPasswordAsync(password, account.passwordHash)) {
     const tenant = (loaded.data.tenants || []).find((item) => item.id === account.tenantId) || null;
     return {
       username: account.username,
@@ -3724,6 +3734,49 @@ function command(commandName, args, options = {}) {
   });
 }
 
+// In-process equivalent of command("tail", ["-n", n, pathname]) for the dashboard
+// log reads: same { ok, stdout, stderr, error } result and the same last-n-lines
+// text, read backwards from the end of the file with async I/O. Spawning `tail`
+// forks the whole panel process, three times per customer dashboard build.
+async function tailLines(pathname, lineCount, { maxBuffer = 1024 * 1024 } = {}) {
+  let handle;
+  try {
+    handle = await open(pathname, "r");
+    const { size } = await handle.stat();
+    const wanted = Math.max(0, Number(lineCount) || 0);
+    const chunks = [];
+    let position = size;
+    let bytes = 0;
+    let newlines = 0;
+    // Stop once there are more newlines than wanted lines, so the oldest kept
+    // line is complete (a trailing newline does not start another line).
+    while (position > 0 && newlines <= wanted) {
+      const length = Math.min(256 * 1024, position);
+      position -= length;
+      const buffer = Buffer.alloc(length);
+      const { bytesRead } = await handle.read(buffer, 0, length, position);
+      const chunk = buffer.subarray(0, bytesRead);
+      for (let index = chunk.indexOf(10); index !== -1; index = chunk.indexOf(10, index + 1)) newlines += 1;
+      chunks.unshift(chunk);
+      bytes += bytesRead;
+      if (bytes > maxBuffer * 4) break;
+    }
+    const text = Buffer.concat(chunks).toString("utf8");
+    const segments = text.split("\n");
+    if (text.endsWith("\n")) segments.pop();
+    const stdout = wanted ? segments.slice(-wanted).join("\n") : "";
+    // execFile rejects output over maxBuffer; keep that failure mode.
+    if (Buffer.byteLength(stdout) + (stdout ? 1 : 0) > maxBuffer) {
+      return { ok: false, stdout: "", stderr: "", error: "stdout maxBuffer length exceeded" };
+    }
+    return { ok: true, stdout: stdout.trim(), stderr: "" };
+  } catch (error) {
+    return { ok: false, stdout: "", stderr: `tail: ${error.message}`, error: error.message };
+  } finally {
+    await handle?.close().catch(() => {});
+  }
+}
+
 function runWithInput(commandName, args, input, timeout = 5000) {
   return new Promise((resolve) => {
     const child = spawn(commandName, args, { stdio: ["pipe", "pipe", "pipe"] });
@@ -4373,6 +4426,16 @@ function cloneJson(value) {
   return value === undefined ? value : JSON.parse(JSON.stringify(value));
 }
 
+// Billing-period keys include the period end (= now), so they are never read
+// again, and today keys change with the date; without a sweep every dashboard
+// build left one entry behind for good. A key not read for 15 minutes is simply
+// computed fresh on its next read instead of first returning a 15-minute-old copy.
+const SUMMARY_CACHE_IDLE_MS = 15 * 60 * 1000;
+setInterval(() => {
+  const cutoff = Date.now() - SUMMARY_CACHE_IDLE_MS;
+  for (const [key, entry] of summaryCache) if (!entry.promise && entry.updatedAt < cutoff) summaryCache.delete(key);
+}, 60 * 1000).unref();
+
 async function cachedSummary(key, producer, { allowStale = true, ttl = SUMMARY_CACHE_TTL_MS } = {}) {
   const now = Date.now();
   const cached = summaryCache.get(key);
@@ -4701,7 +4764,7 @@ function filterLogLinesForHosts(lines) {
 }
 
 async function tailFile(pathname, lineCount) {
-  const result = await command("tail", ["-n", String(lineCount), pathname], { timeout: DASHBOARD_COMMAND_TIMEOUT_MS });
+  const result = await tailLines(pathname, lineCount);
   if (!result.ok) {
     return {
       available: false,
@@ -4909,11 +4972,16 @@ function dataTagPayload(pathname) {
 }
 
 function inferHost(line, pathname) {
-  try {
-    const parsed = new URL(pathname);
-    if (parsed.hostname) return parsed.hostname;
-  } catch {
-    // Relative SGTM paths are normal in Nginx logs.
+  // new URL() without a base only parses strings that start with a scheme, and a
+  // thrown error per relative path ("/g/collect?...", the normal case) was the
+  // single biggest cost of aggregating a day's lines. Skip the attempt for those.
+  if (/^[a-z][a-z\d+.-]*:/i.test(String(pathname || "").trimStart())) {
+    try {
+      const parsed = new URL(pathname);
+      if (parsed.hostname) return parsed.hostname;
+    } catch {
+      // Not a parseable absolute URL; fall back to the host= field below.
+    }
   }
 
   const explicit = String(line || "").match(/\b(?:host|server_name)=["']?([^"'\s]+)|"host"\s*:\s*"([^"]+)"/i);
@@ -5218,26 +5286,53 @@ async function readDatabase() {
 // across the burst. READ-ONLY callers only; mutating paths use readDatabase()
 // directly (fresh copy) and writeDatabase() invalidates this cache.
 const DB_READ_CACHE_TTL_MS = Number(process.env.DB_READ_CACHE_TTL_MS || 5000);
-let dbReadCacheEntry = null;   // { at, loaded }
+// After the TTL the snapshot is revalidated with one stat() instead of a full
+// decrypt + parse: if history.json has not changed on disk (inode, size, mtime)
+// and no in-process write happened, the parsed copy is still exact. A full parse
+// of the production file blocks every request for ~2 s, and with customers
+// logging in it used to run every 5 s. Re-parse at least this often anyway.
+const DB_READ_CACHE_MAX_AGE_MS = Number(process.env.DB_READ_CACHE_MAX_AGE_MS || 10 * 60 * 1000);
+let dbReadCacheEntry = null;   // { at, parsedAt, stamp, generation, loaded }
 let dbReadInFlight = null;     // Promise<loaded>
+let dbStampInFlight = null;    // Promise<string>
 let dbWriteGeneration = 0;
+
+async function databaseFileStamp() {
+  const info = await stat(databasePath).catch(() => null);
+  return info ? `${info.ino}:${info.size}:${info.mtimeMs}` : "missing";
+}
 
 async function readDatabaseCached() {
   const now = Date.now();
-  if (dbReadCacheEntry && now - dbReadCacheEntry.at < DB_READ_CACHE_TTL_MS) {
-    return dbReadCacheEntry.loaded;
+  const entry = dbReadCacheEntry;
+  if (entry && entry.generation === dbWriteGeneration) {
+    if (now - entry.at < DB_READ_CACHE_TTL_MS) return entry.loaded;
+    if (now - entry.parsedAt < DB_READ_CACHE_MAX_AGE_MS && entry.stamp) {
+      if (!dbStampInFlight) dbStampInFlight = databaseFileStamp().finally(() => { dbStampInFlight = null; });
+      const stamp = await dbStampInFlight;
+      if (dbReadCacheEntry === entry && entry.generation === dbWriteGeneration && stamp === entry.stamp) {
+        entry.at = Date.now();
+        return entry.loaded;
+      }
+    }
   }
   if (dbReadInFlight) return dbReadInFlight;
   // Release an expired snapshot before allocating its replacement. Keeping
   // both full parsed databases alive doubled peak heap during cache refreshes.
   dbReadCacheEntry = null;
-  dbReadInFlight = readDatabase()
-    .then((loaded) => {
-      if (loaded.available) dbReadCacheEntry = { at: Date.now(), loaded };
-      dbReadInFlight = null;
-      return loaded;
-    })
-    .catch((error) => { dbReadInFlight = null; throw error; });
+  dbReadInFlight = (async () => {
+    // Stamp first: if the file changes while it is being read, the next check
+    // sees a different stamp and parses again (never the reverse).
+    const stamp = await databaseFileStamp();
+    const generation = dbWriteGeneration;
+    const loaded = await readDatabase();
+    if (loaded.available && generation === dbWriteGeneration) {
+      const at = Date.now();
+      dbReadCacheEntry = { at, parsedAt: at, stamp, generation, loaded };
+    }
+    return loaded;
+  })()
+    .finally(() => { dbReadInFlight = null; });
   return dbReadInFlight;
 }
 
@@ -5472,22 +5567,30 @@ function mergeHistoryPurchases(snapshots) {
   };
 }
 
+// Same order as .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+// (stable, NaN compares as equal) but parses each date once instead of twice per
+// comparison: sorting 30 days of event rows was a large part of a dashboard build.
+function newestEventsFirst(events, limit) {
+  return events
+    .map((event) => ({ event, time: new Date(event.date || 0).getTime() }))
+    .sort((a, b) => (b.time - a.time) || 0)
+    .slice(0, limit)
+    .map((item) => item.event);
+}
+
 function retainedSummaryFromSnapshots(snapshots, fallbackSummary = null) {
   const rows = (snapshots || [])
     .filter(Boolean)
     .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
   if (!rows.length) return fallbackSummary || emptyCustomerRequestSummary();
-  const recentEvents = rows
-    .flatMap((snapshot) => snapshot.recentEvents || [])
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-    .slice(0, config.eventLogLimit);
+  const recentEvents = newestEventsFirst(rows.flatMap((snapshot) => snapshot.recentEvents || []), config.eventLogLimit);
   // Dedicated multi-day Purchase feed for the Purchase Inspector. The generic
   // recentEvents cap is dominated by a busy day's traffic, which starves the
   // Week/Month views; pull Purchase rows across all retained days separately.
-  const purchaseEvents = rows
-    .flatMap((snapshot) => snapshot.purchaseEvents || (snapshot.recentEvents || []).filter((event) => event.eventName === "Purchase"))
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-    .slice(0, 2000);
+  const purchaseEvents = newestEventsFirst(
+    rows.flatMap((snapshot) => snapshot.purchaseEvents || (snapshot.recentEvents || []).filter((event) => event.eventName === "Purchase")),
+    2000
+  );
   return {
     ...(fallbackSummary || {}),
     available: true,
@@ -11642,7 +11745,7 @@ async function runPersistenceCycle() {
   }
 }
 
-async function summarizeRequestsTodayUncached(pathname, lineLimit = config.summaryTailLines) {
+async function summarizeRequestsTodayUncached(pathname, lineLimit = config.summaryTailLines, parseMemo = false) {
   const token = nginxDateToken();
   const emptyPurchases = {
     rawCount: 0,
@@ -11656,8 +11759,7 @@ async function summarizeRequestsTodayUncached(pathname, lineLimit = config.summa
     averageOrderValue: 0,
     currency: ""
   };
-  const tail = await command("tail", ["-n", String(lineLimit), pathname], {
-    timeout: DASHBOARD_COMMAND_TIMEOUT_MS,
+  const tail = await tailLines(pathname, lineLimit, {
     maxBuffer: Math.max(5 * 1024 * 1024, lineLimit * 1024)
   });
   if (!tail.ok) {
@@ -11685,15 +11787,52 @@ async function summarizeRequestsTodayUncached(pathname, lineLimit = config.summa
     };
   }
 
-  return aggregateTrackingLines(splitLines(tail.stdout), { token, dayKey: localDateKey(), path: pathname, lineLimit });
+  const lines = splitLines(tail.stdout);
+  const parsedLines = parseMemo ? parsedTailLines(pathname, lines) : [];
+  const aggregator = createTrackingAggregator({ token, dayKey: localDateKey(), path: pathname, lineLimit });
+  for (let index = 0; index < lines.length; index += 1) aggregator.add(lines[index], parsedLines[index]);
+  return aggregator.finish();
 }
+
+// Parsed form of the lines in each log's last tail window. Consecutive dashboard
+// builds read almost the same window (plus a few new lines), and the today and
+// billing-period summaries read the same one, so each line is parsed once instead
+// of on every read. Holds only the current window per log; idle logs are dropped.
+const TAIL_PARSE_MEMO_IDLE_MS = 2 * 60 * 1000;
+const tailParseMemos = new Map(); // pathname -> { lines: Map<line, parsed|null>, at }
+
+function parsedTailLines(pathname, lines) {
+  const previous = tailParseMemos.get(pathname)?.lines;
+  const next = new Map();
+  const parsed = lines.map((line) => {
+    let value = next.get(line);
+    if (value === undefined) {
+      value = previous?.get(line);
+      if (value === undefined) value = parseTrackingAccessLine(line);
+      next.set(line, value);
+    }
+    return value;
+  });
+  tailParseMemos.set(pathname, { lines: next, at: Date.now() });
+  return parsed;
+}
+
+setInterval(() => {
+  const cutoff = Date.now() - TAIL_PARSE_MEMO_IDLE_MS;
+  for (const [pathname, memo] of tailParseMemos) if (memo.at < cutoff) tailParseMemos.delete(pathname);
+}, 60 * 1000).unref();
 
 // Shared aggregation over raw access-log lines. Used by both the live tail path and
 // the SQLite event store, so dashboard numbers are identical regardless of source.
 // `dayKey` (Asia/Dhaka "YYYY-MM-DD") filters lines to a single Dhaka calendar day
 // using each line's own offset; pass an empty dayKey when the lines are already
 // scoped to one day. `token` is retained only for the response/cache metadata.
-function aggregateTrackingLines(lines, { token = "", dayKey = "", path: pathname = "", lineLimit = config.summaryTailLines } = {}) {
+// Streaming form of aggregateTrackingLines: feed lines in order with add(), read
+// the summary with finish() as often as needed. finish() never mutates the running
+// state, so a caller can keep one aggregator per day and feed only new lines
+// (today's SQLite snapshot) instead of re-reading the whole day on every load.
+function createTrackingAggregator({ token = "", dayKey = "", path: pathname = "", lineLimit = config.summaryTailLines } = {}) {
+  let sampledLines = 0;
   let count = 0;
   let errors = 0;
   let totalLines = 0;
@@ -11713,15 +11852,17 @@ function aggregateTrackingLines(lines, { token = "", dayKey = "", path: pathname
   const recentEvents = [];
   const purchaseEvents = [];
 
-  for (const line of lines) {
+  // `preParsed` (optional) is parseTrackingAccessLine(line), already computed.
+  function add(line, preParsed) {
+    sampledLines += 1;
     if (dayKey) {
       // Keep only lines whose Dhaka calendar day matches today. Unparseable
       // timestamps fall through (kept) rather than being silently dropped.
       const lineKey = nginxLineDhakaKey(line);
-      if (lineKey && lineKey !== dayKey) continue;
+      if (lineKey && lineKey !== dayKey) return;
     }
     totalLines += 1;
-    const parsed = parseTrackingAccessLine(line);
+    const parsed = preParsed === undefined ? parseTrackingAccessLine(line) : preParsed;
     if (!parsed) {
       const generic = parseAccessLine(line);
       const reason = classifyNoise(line, generic);
@@ -11730,7 +11871,7 @@ function aggregateTrackingLines(lines, { token = "", dayKey = "", path: pathname
       const current = noiseReasons.get(reason) || { count: 0 };
       current.count += 1;
       noiseReasons.set(reason, current);
-      continue;
+      return;
     }
 
     const trackingNoise = classifyTrackingNoise(parsed);
@@ -11740,7 +11881,7 @@ function aggregateTrackingLines(lines, { token = "", dayKey = "", path: pathname
       const current = noiseReasons.get(trackingNoise) || { count: 0 };
       current.count += 1;
       noiseReasons.set(trackingNoise, current);
-      continue;
+      return;
     }
 
     count += 1;
@@ -11801,39 +11942,30 @@ function aggregateTrackingLines(lines, { token = "", dayKey = "", path: pathname
     if (recentEvents.length > config.eventLogLimit) recentEvents.shift();
   }
 
-  const purchaseEvent = events.get("Purchase");
-  const estimatedGroups = estimatedPurchaseGroups(estimatedPurchases);
-  for (const [index, group] of estimatedGroups.entries()) {
-    purchaseOrders.set(`estimated:${index}:${group.signature}:${group.firstSeen}`, {
-      amount: group.amount,
-      currency: group.currency
-    });
-  }
-  const purchaseCurrencies = new Set([...purchaseOrders.values()].map((item) => item.currency).filter(Boolean));
-  const revenueCurrency = purchaseCurrencies.size === 1 ? [...purchaseCurrencies][0] : "";
-  const uniquePurchaseRevenue = [...purchaseOrders.values()].reduce((total, item) => (
-    item.amount === null ? total : total + item.amount
-  ), 0);
-  const uniquePurchaseCount = purchaseOrders.size;
-  const rawPurchaseCount = Number(purchaseEvent?.rawCount || purchaseEvent?.count || 0);
-  const duplicatePurchaseCount = Math.max(0, rawPurchaseCount - uniquePurchaseCount);
-  const averageOrderValue = uniquePurchaseCount ? uniquePurchaseRevenue / uniquePurchaseCount : 0;
-  const purchases = {
-    rawCount: rawPurchaseCount,
-    uniqueCount: uniquePurchaseCount,
-    duplicateCount: duplicatePurchaseCount,
-    keyedCount: purchaseKeys.size,
-    estimatedKeyCount: estimatedGroups.length,
-    missingKeyCount: purchaseMissingKeys,
-    uniqueRevenue: uniquePurchaseRevenue,
-    rawRevenue: rawPurchaseRevenue,
-    averageOrderValue,
-    currency: revenueCurrency
-  };
-  if (purchaseEvent) {
-    Object.assign(purchaseEvent, {
-      uniqueCount: uniquePurchaseCount,
+  function finish() {
+    const purchaseEvent = events.get("Purchase");
+    // Copy: estimated groups are re-derived on every finish() and must not pile up
+    // in the running state.
+    const orders = new Map(purchaseOrders);
+    const estimatedGroups = estimatedPurchaseGroups(estimatedPurchases);
+    for (const [index, group] of estimatedGroups.entries()) {
+      orders.set(`estimated:${index}:${group.signature}:${group.firstSeen}`, {
+        amount: group.amount,
+        currency: group.currency
+      });
+    }
+    const purchaseCurrencies = new Set([...orders.values()].map((item) => item.currency).filter(Boolean));
+    const revenueCurrency = purchaseCurrencies.size === 1 ? [...purchaseCurrencies][0] : "";
+    const uniquePurchaseRevenue = [...orders.values()].reduce((total, item) => (
+      item.amount === null ? total : total + item.amount
+    ), 0);
+    const uniquePurchaseCount = orders.size;
+    const rawPurchaseCount = Number(purchaseEvent?.rawCount || purchaseEvent?.count || 0);
+    const duplicatePurchaseCount = Math.max(0, rawPurchaseCount - uniquePurchaseCount);
+    const averageOrderValue = uniquePurchaseCount ? uniquePurchaseRevenue / uniquePurchaseCount : 0;
+    const purchases = {
       rawCount: rawPurchaseCount,
+      uniqueCount: uniquePurchaseCount,
       duplicateCount: duplicatePurchaseCount,
       keyedCount: purchaseKeys.size,
       estimatedKeyCount: estimatedGroups.length,
@@ -11842,43 +11974,67 @@ function aggregateTrackingLines(lines, { token = "", dayKey = "", path: pathname
       rawRevenue: rawPurchaseRevenue,
       averageOrderValue,
       currency: revenueCurrency
-    });
-    events.set("Purchase", purchaseEvent);
+    };
+    const serializedEvents = serializeSummaryMap(events);
+    const purchaseRow = purchaseEvent ? serializedEvents.find((row) => row.name === "Purchase") : null;
+    if (purchaseRow) {
+      Object.assign(purchaseRow, {
+        uniqueCount: uniquePurchaseCount,
+        rawCount: rawPurchaseCount,
+        duplicateCount: duplicatePurchaseCount,
+        keyedCount: purchaseKeys.size,
+        estimatedKeyCount: estimatedGroups.length,
+        missingKeyCount: purchaseMissingKeys,
+        uniqueRevenue: uniquePurchaseRevenue,
+        rawRevenue: rawPurchaseRevenue,
+        averageOrderValue,
+        currency: revenueCurrency
+      });
+    }
+
+    return {
+      available: true,
+      count,
+      errors,
+      totalLines,
+      noise,
+      botNoise,
+      token,
+      path: pathname,
+      filter: "tracking-only",
+      trackingPaths: config.trackingPaths,
+      sampledLines,
+      summaryTailLines: lineLimit,
+      events: serializedEvents,
+      clients: serializeSummaryMap(clients),
+      hosts: serializeSummaryMap(hosts),
+      purchases,
+      hourly: hourly.map((bucket) => ({ ...bucket })),
+      noiseReasons: serializeSummaryMap(noiseReasons),
+      recentEvents: recentEvents.slice().reverse(),
+      purchaseEvents: purchaseEvents.slice().reverse(),
+      eventLogLimit: config.eventLogLimit
+    };
   }
 
-  return {
-    available: true,
-    count,
-    errors,
-    totalLines,
-    noise,
-    botNoise,
-    token,
-    path: pathname,
-    filter: "tracking-only",
-    trackingPaths: config.trackingPaths,
-    sampledLines: lines.length,
-    summaryTailLines: lineLimit,
-    events: serializeSummaryMap(events),
-    clients: serializeSummaryMap(clients),
-    hosts: serializeSummaryMap(hosts),
-    purchases,
-    hourly,
-    noiseReasons: serializeSummaryMap(noiseReasons),
-    recentEvents: recentEvents.reverse(),
-    purchaseEvents: purchaseEvents.reverse(),
-    eventLogLimit: config.eventLogLimit
-  };
+  return { add, finish, get sampledLines() { return sampledLines; } };
 }
 
-async function summarizeRequestsToday(pathname, { lineLimit = config.summaryTailLines, ttl = SUMMARY_CACHE_TTL_MS } = {}) {
+function aggregateTrackingLines(lines, options = {}) {
+  const aggregator = createTrackingAggregator(options);
+  for (const line of lines) aggregator.add(line);
+  return aggregator.finish();
+}
+
+// parseMemo: reuse parsed lines between reads (customer dashboard only; see
+// parsedTailLines). The result is the same either way.
+async function summarizeRequestsToday(pathname, { lineLimit = config.summaryTailLines, ttl = SUMMARY_CACHE_TTL_MS, parseMemo = false } = {}) {
   const key = `today:${pathname}:${lineLimit}:${config.eventLogLimit}:${nginxDateToken()}`;
-  return cachedSummary(key, () => summarizeRequestsTodayUncached(pathname, lineLimit), { ttl });
+  return cachedSummary(key, () => summarizeRequestsTodayUncached(pathname, lineLimit, parseMemo), { ttl });
 }
 
-async function summarizeRequestsForPeriodUncached(pathname, period, lineLimit = config.summaryTailLines) {
-  const tail = await command("tail", ["-n", String(lineLimit), pathname], {
-    timeout: DASHBOARD_COMMAND_TIMEOUT_MS,
+async function summarizeRequestsForPeriodUncached(pathname, period, lineLimit = config.summaryTailLines, parseMemo = false) {
+  const tail = await tailLines(pathname, lineLimit, {
     maxBuffer: Math.max(5 * 1024 * 1024, lineLimit * 1024)
   });
   if (!tail.ok) {
@@ -11894,9 +12050,11 @@ async function summarizeRequestsForPeriodUncached(pathname, period, lineLimit = 
 
   let count = 0;
   let sampledLines = 0;
-  for (const line of splitLines(tail.stdout)) {
+  const lines = splitLines(tail.stdout);
+  const parsedLines = parseMemo ? parsedTailLines(pathname, lines) : null;
+  for (let index = 0; index < lines.length; index += 1) {
     sampledLines += 1;
-    const parsed = parseTrackingAccessLine(line);
+    const parsed = parsedLines ? parsedLines[index] : parseTrackingAccessLine(lines[index]);
     if (!parsed || !parsed.date) continue;
     if (parsed.date < period.start || parsed.date > period.end) continue;
     if (classifyTrackingNoise(parsed)) continue;
@@ -11916,7 +12074,7 @@ async function summarizeRequestsForPeriodUncached(pathname, period, lineLimit = 
   };
 }
 
-async function summarizeRequestsForPeriod(pathname, period, { lineLimit = config.summaryTailLines, ttl = SUMMARY_CACHE_TTL_MS } = {}) {
+async function summarizeRequestsForPeriod(pathname, period, { lineLimit = config.summaryTailLines, ttl = SUMMARY_CACHE_TTL_MS, parseMemo = false } = {}) {
   const key = [
     "period",
     pathname,
@@ -11924,7 +12082,7 @@ async function summarizeRequestsForPeriod(pathname, period, { lineLimit = config
     period.start.toISOString(),
     period.end.toISOString()
   ].join(":");
-  return cachedSummary(key, () => summarizeRequestsForPeriodUncached(pathname, period, lineLimit), { ttl });
+  return cachedSummary(key, () => summarizeRequestsForPeriodUncached(pathname, period, lineLimit, parseMemo), { ttl });
 }
 
 function mergeSummaryRows(summaries, key) {
@@ -11979,14 +12137,11 @@ async function summarizeRequestsTodayForPaths(paths, options = {}) {
       detail: summaries.map((summary) => `${summary.path}: ${summary.detail || summary.message}`).join(" | ")
     };
   }
-  const recentEvents = readable
-    .flatMap((summary) => summary.recentEvents || [])
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-    .slice(0, config.eventLogLimit);
-  const purchaseEvents = readable
-    .flatMap((summary) => summary.purchaseEvents || (summary.recentEvents || []).filter((event) => event.eventName === "Purchase"))
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-    .slice(0, 2000);
+  const recentEvents = newestEventsFirst(readable.flatMap((summary) => summary.recentEvents || []), config.eventLogLimit);
+  const purchaseEvents = newestEventsFirst(
+    readable.flatMap((summary) => summary.purchaseEvents || (summary.recentEvents || []).filter((event) => event.eventName === "Purchase")),
+    2000
+  );
   return {
     ...readable[0],
     path: uniquePaths.join(", "),
@@ -12506,6 +12661,46 @@ const CUSTOMER_DASHBOARD_STALE_MS = Number(process.env.CUSTOMER_DASHBOARD_STALE_
 const CUSTOMER_DASHBOARD_WAIT_MS = Number(process.env.CUSTOMER_DASHBOARD_WAIT_MS || 5000);
 const customerDashboardCache = new Map();
 const customerDashboardBuilds = new Map();
+const CUSTOMER_DASHBOARD_BODY = Symbol("customerDashboardBody");
+
+// Send a customer dashboard payload. Every response of one build is the same
+// multi-MB JSON apart from the small trailing `timing` object, so the gzipped
+// body is made once per build and timing variant (fresh / stale / miss) and
+// reused: 100 tabs reloading one busy store no longer stringify and compress the
+// payload 100 times. The bytes are identical to jsonResponseGzip's.
+async function sendCustomerDashboard(req, res, payload) {
+  const memo = payload?.[CUSTOMER_DASHBOARD_BODY];
+  const keys = memo ? Object.keys(payload) : [];
+  if (!memo || keys[keys.length - 1] !== "timing" || !/gzip/.test(req.headers["accept-encoding"] || "")) {
+    await jsonResponseGzip(req, res, 200, payload);
+    return;
+  }
+  const timingJson = JSON.stringify(payload.timing);
+  let body = memo.gzip.get(timingJson);
+  if (!body) {
+    const { timing, ...rest } = payload;
+    const json = JSON.stringify(rest);
+    const full = json === "{}" ? `{"timing":${timingJson}}` : `${json.slice(0, -1)},"timing":${timingJson}}`;
+    body = gzipAsync(Buffer.from(full, "utf8"));
+    if (memo.gzip.size >= 4) memo.gzip.clear();
+    memo.gzip.set(timingJson, body);
+    body.catch(() => memo.gzip.delete(timingJson));
+  }
+  let compressed;
+  try {
+    compressed = await body;
+  } catch {
+    await jsonResponseGzip(req, res, 200, payload);
+    return;
+  }
+  res.writeHead(200, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": PRIVATE_CACHE_CONTROL,
+    "content-encoding": "gzip",
+    "vary": "Accept-Encoding"
+  });
+  res.end(compressed);
+}
 
 function refreshCustomerDashboardCache(session, containerId, key) {
   if (customerDashboardBuilds.has(key)) return customerDashboardBuilds.get(key);
@@ -12513,6 +12708,8 @@ function refreshCustomerDashboardCache(session, containerId, key) {
   const build = getCustomerDashboardData(session, containerId)
     .then((payload) => {
       payload.timing = { dashboardMs: Date.now() - startedAt, role: "customer", cache: "miss" };
+      // Copied by the { ...payload } variants below, ignored by JSON.stringify.
+      payload[CUSTOMER_DASHBOARD_BODY] = { gzip: new Map() };
       if (customerDashboardBuilds.get(key) === build) {
         customerDashboardCache.set(key, { payload, at: Date.now(), refreshing: false });
       }
@@ -12789,7 +12986,7 @@ async function customerDashboardData(data, session, requestedContainerId = "") {
     ? scopedTrackingEntries(tenant, tenantSetupRequests).find((entry) => entry.tracking?.shopify?.shop)?.tracking.shopify.shop || ""
     : "";
   const billingPeriod = billingPeriodForTenant(tenant, tenantSetupRequests);
-  const customerSummaryOptions = { lineLimit: config.customerSummaryTailLines, ttl: CUSTOMER_SUMMARY_CACHE_TTL_MS };
+  const customerSummaryOptions = { lineLimit: config.customerSummaryTailLines, ttl: CUSTOMER_SUMMARY_CACHE_TTL_MS, parseMemo: true };
 
   // Run all three I/O operations in parallel instead of sequentially.
   // On cold cache (first load or after TTL) each can block up to DASHBOARD_COMMAND_TIMEOUT_MS.
@@ -14899,7 +15096,7 @@ const server = createServer(async (req, res) => {
         if (payload.timing?.dashboardMs > 2000) {
           console.warn(`[dashboard] customer dashboard took ${payload.timing.dashboardMs}ms for tenant ${session.tenantId}`);
         }
-        await jsonResponseGzip(req, res, 200, payload);
+        await sendCustomerDashboard(req, res, payload);
         return;
       }
       const dashboardData = await getDashboardDataCached();
@@ -15485,7 +15682,8 @@ const server = createServer(async (req, res) => {
         jsonResponse(res, 401, { error: "Customer session required." });
         return;
       }
-      const loaded = await readDatabase();
+      // Read-only: share the cached parse (a fresh read decrypts the whole file).
+      const loaded = await readDatabaseCached();
       if (!loaded.available) {
         jsonResponse(res, 500, { error: loaded.detail || "Database unavailable." });
         return;
@@ -15982,7 +16180,9 @@ async function ingestLocalLogsTick() {
     // Shared nginx log: tenant resolved at query time via host matching (tenant_id '').
     if (config.accessLog) await ingestLogFile(config.accessLog, "");
     // Dedicated per-container logs: tenant known from the provisioning record.
-    const loaded = await readDatabase();
+    // Read-only use, so share the cached parse instead of decoding the whole
+    // database again every tick (a full parse blocks every request meanwhile).
+    const loaded = await readDatabaseCached();
     if (loaded.available) {
       const dbShape = {
         customerSetup: { requests: loaded.data.customerSetupRequests || [] },
@@ -16038,7 +16238,10 @@ async function ingestLocalLogsTick() {
 // seconds, so reuse the result until new lines arrive for that tenant+day.
 const todaySnapshotCache = new Map();
 
-function sqliteSnapshotsForTenant(tenantId, tenant, days = 30, { source = "", cacheKey = tenantId, cachedOnly = false, dedicatedOnly = false } = {}) {
+// warmOnly (background warmer): compute what is missing without reading cached
+// closed days back; `budget.remaining` caps how many closed days one call computes
+// so the warmer can yield between days.
+function sqliteSnapshotsForTenant(tenantId, tenant, days = 30, { source = "", cacheKey = tenantId, cachedOnly = false, dedicatedOnly = false, warmOnly = false, budget = null, lineCounts: knownLineCounts = null } = {}) {
   if (!eventStore) return {};
   const fromKey = localDateKey(addDays(new Date(), -(days - 1)));
   const todayKey = localDateKey();
@@ -16057,20 +16260,62 @@ function sqliteSnapshotsForTenant(tenantId, tenant, days = 30, { source = "", ca
       }
       return snapshots;
     }
-    const lineCounts = eventStore.dateCountsForTenant(tenantId, fromKey, source, dedicatedOnly);
-    for (const dateKey of eventStore.tenantDates(tenantId, fromKey, source, dedicatedOnly)) {
+    const lineCounts = knownLineCounts || eventStore.dateCountsForTenant(tenantId, fromKey, source, dedicatedOnly);
+    const summarized = warmOnly ? eventStore.summaryDates(cacheKey, fromKey) : null;
+    // The per-day counts already list every stored date (same filter as
+    // tenantDates), so one GROUP BY query serves both.
+    for (const dateKey of Object.keys(lineCounts).sort()) {
       if (dateKey !== todayKey) {
-        const cached = eventStore.getDailySummary(cacheKey, dateKey);
-        if (cached) {
-          snapshots[dateKey] = cached;
-          continue;
+        if (summarized) {
+          if (summarized.has(dateKey)) continue;
+        } else {
+          const cached = eventStore.getDailySummary(cacheKey, dateKey, { memo: true });
+          if (cached) {
+            snapshots[dateKey] = cached;
+            continue;
+          }
+        }
+        if (budget) {
+          if (budget.remaining <= 0) {
+            budget.skipped = true;
+            continue;
+          }
+          budget.remaining -= 1;
         }
       } else {
+        const lineCount = lineCounts[dateKey] || 0;
         const cached = todaySnapshotCache.get(cacheKey);
-        if (cached && cached.dateKey === todayKey && cached.lineCount === (lineCounts[dateKey] || 0)) {
-          snapshots[dateKey] = cached.snapshot;
+        if (cached && cached.dateKey === todayKey && cached.lineCount === lineCount) {
+          if (cached.snapshot) snapshots[dateKey] = cached.snapshot;
           continue;
         }
+        // Today grows every ingest tick. Keep the day's running aggregator and feed
+        // it only the rows added since the last read (same id order as a full read,
+        // so the numbers are identical); start over if rows were removed.
+        let aggregator = cached?.dateKey === todayKey && cached.aggregator && cached.lineCount < lineCount ? cached.aggregator : null;
+        let seen = aggregator ? cached.lineCount : 0;
+        let rows = eventStore.lineRowsForTenantDate(tenantId, dateKey, source, dedicatedOnly, aggregator ? cached.lastId : 0);
+        if (aggregator && seen + rows.length !== lineCount) {
+          aggregator = null;
+          seen = 0;
+          rows = eventStore.lineRowsForTenantDate(tenantId, dateKey, source, dedicatedOnly, 0);
+        }
+        if (!aggregator && !rows.length) continue;
+        if (!aggregator) aggregator = createTrackingAggregator({ path: "sqlite:events.db" });
+        for (const row of rows) aggregator.add(row.line);
+        const lastId = rows.length ? rows[rows.length - 1].id : cached.lastId;
+        const rawSummary = aggregator.finish();
+        const summary = dedicatedOnly ? rawSummary : filterRequestSummaryForTenant(rawSummary, tenant);
+        // Cache today's FULL summary (untruncated, unlike the ~500-line live tail) so
+        // the dashboard's today KPIs / top events / distribution / graph read accurate
+        // counts that match the Event Logs, not the truncated tail summary.
+        const entry = { dateKey, lineCount: seen + rows.length, lastId, aggregator, snapshot: null, summary: null };
+        todaySnapshotCache.set(cacheKey, entry);
+        if (!summary?.available) continue;
+        entry.snapshot = historySnapshotFromSummary(summary, dateKey);
+        entry.summary = summary;
+        snapshots[dateKey] = entry.snapshot;
+        continue;
       }
       const lines = eventStore.linesForTenantDate(tenantId, dateKey, source, dedicatedOnly);
       if (!lines.length) continue;
@@ -16079,11 +16324,7 @@ function sqliteSnapshotsForTenant(tenantId, tenant, days = 30, { source = "", ca
       if (!summary?.available) continue;
       const snapshot = historySnapshotFromSummary(summary, dateKey);
       snapshots[dateKey] = snapshot;
-      // Cache today's FULL summary (untruncated, unlike the ~500-line live tail) so
-      // the dashboard's today KPIs / top events / distribution / graph read accurate
-      // counts that match the Event Logs, not the truncated tail summary.
-      if (dateKey !== todayKey) eventStore.setDailySummary(cacheKey, dateKey, snapshot);
-      else todaySnapshotCache.set(cacheKey, { dateKey, lineCount: lines.length, snapshot, summary });
+      eventStore.setDailySummary(cacheKey, dateKey, snapshot);
     }
   } catch (error) {
     console.error(`[events] snapshot build failed for tenant ${tenantId}: ${error.message}`);
@@ -16094,6 +16335,79 @@ function sqliteSnapshotsForTenant(tenantId, tenant, days = 30, { source = "", ca
 if (eventStore) {
   setInterval(ingestLocalLogsTick, config.ingestIntervalMs).unref();
   setTimeout(ingestLocalLogsTick, 5 * 1000).unref();
+}
+
+// Keep the customer dashboard's SQLite snapshots warm in the background, so a
+// login reads cached days instead of aggregating them on the request: closed days
+// that have no cached summary yet (a tenant that has not logged in for a while,
+// yesterday after midnight) and today's running aggregate. Uses the same cache
+// keys and scopes as customerDashboardData for dedicated container logs, and
+// yields between days so other requests are served in between.
+const CUSTOMER_SNAPSHOT_WARM_MS = Number(process.env.CUSTOMER_SNAPSHOT_WARM_MS || 5 * 60 * 1000);
+// Leave yesterday alone right after midnight: lines from 23:59 may still be in
+// the ingest queue, and a closed day is cached for good once computed.
+const CUSTOMER_SNAPSHOT_SETTLE_MS = 15 * 60 * 1000;
+let customerSnapshotWarmRunning = false;
+
+function customerSnapshotScopes(data, tenantId) {
+  if (!customerAccessLogPaths(data, tenantId).length) return [];
+  const scopes = [{ cacheKey: `${tenantId}:dedicated-v2`, source: "" }];
+  const requests = customerContainerRequests(data.customerSetup?.requests || [], tenantId);
+  if (requests.length > 1) {
+    for (const request of requests) {
+      const paths = customerAccessLogPaths(data, tenantId, request.id);
+      if (paths.length) scopes.push({ cacheKey: `${tenantId}:${request.id}:dedicated-v2`, source: paths[0] });
+    }
+  }
+  return scopes;
+}
+
+async function warmCustomerSnapshotsTick() {
+  if (!eventStore || customerSnapshotWarmRunning) return;
+  customerSnapshotWarmRunning = true;
+  const startedAt = Date.now();
+  let computed = 0;
+  try {
+    const loaded = await readDatabaseCached();
+    if (!loaded.available) return;
+    const shape = {
+      customerSetup: { requests: loaded.data.customerSetupRequests || [] },
+      provisioning: loaded.data.provisioning || { requests: [] }
+    };
+    const tenantIds = new Set([
+      ...(loaded.data.tenants || []).map((tenant) => tenant?.id),
+      ...(loaded.data.customerSetupRequests || []).map((request) => request?.tenantId)
+    ].filter(Boolean));
+    const settling = Date.now() - Date.parse(`${localDateKey()}T00:00:00+06:00`) < CUSTOMER_SNAPSHOT_SETTLE_MS;
+    const days = settling ? 1 : 30;
+    const fromKey = localDateKey(addDays(new Date(), -(days - 1)));
+    for (const tenantId of tenantIds) {
+      for (const scope of customerSnapshotScopes(shape, tenantId)) {
+        const lineCounts = eventStore.dateCountsForTenant(tenantId, fromKey, scope.source, true);
+        // One closed day per call, then yield; repeat until nothing is left.
+        for (let guard = 0; guard < 31; guard += 1) {
+          const budget = { remaining: 1, skipped: false };
+          sqliteSnapshotsForTenant(tenantId, { id: tenantId }, days, { ...scope, dedicatedOnly: true, warmOnly: true, budget, lineCounts });
+          // Today is brought up to date on the first pass only; its count may
+          // grow while this loop yields, and a stale count would force a rebuild.
+          delete lineCounts[localDateKey()];
+          if (budget.remaining === 0) computed += 1;
+          await new Promise((resolve) => setImmediate(resolve));
+          if (!budget.skipped) break;
+        }
+      }
+    }
+  } catch (error) {
+    console.error(`[events] snapshot warm failed: ${error.message}`);
+  } finally {
+    customerSnapshotWarmRunning = false;
+    if (computed) console.log(`[events] warmed ${computed} day snapshot(s) in ${Date.now() - startedAt}ms`);
+  }
+}
+
+if (eventStore) {
+  setInterval(warmCustomerSnapshotsTick, CUSTOMER_SNAPSHOT_WARM_MS).unref();
+  setTimeout(warmCustomerSnapshotsTick, Number(process.env.CUSTOMER_SNAPSHOT_WARM_DELAY_MS || 90 * 1000)).unref();
 }
 
 // Persist daily event snapshots in the background. Previously snapshots were only

@@ -1,6 +1,36 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
-Living status doc. Update after meaningful progress. Last updated: 2026-10-29.
+Living status doc. Update after meaningful progress. Last updated: 2026-12-04.
+
+## 2026-12-04 — Fast customer dashboard for busy stores and login bursts — LOCAL, NOT DEPLOYED
+
+- Branch `perf/customer-dashboard` (worktree `.claude/worktrees/customer-dash`). Base = feat/app-store-links merged
+  with fix/shopify-codeless-connect (= codeless server.js + founding route, believed to match live). Compare
+  server.js/db.js blob hashes on the VPS before any deploy.
+- Benchmark: `node scripts/bench-customer-dashboard.mjs [--now <ms>] [--out fp.json]` seeds a throwaway DATA_DIR
+  (bigshop 200K events / 20K today + 99 small tenants, 17 MB history.json), starts its own server.js, times
+  cold/warm loads, 100 concurrent real logins + first load, 100 tabs of one store, and a /api/session probe for
+  event-loop stalls; `--out` writes a fingerprint of the numbers. NEVER run it on the VPS (spawns server.js).
+- Before → after (M-series Mac, same seed): big store first load 5.1 s → 0.44 s; 100 logins at once (login +
+  first dashboard) p50 14.0 s → 2.9 s, login p95 3.5 s → 0.9 s, worst event-loop stall 6.6 s → 1.1 s; 100 tabs of
+  one store 2.1 s → 0.9 s; reload after new events 1.1-1.3 s → 0.24-0.37 s. Fingerprint (today/30-day summaries,
+  purchases, daily rows, usage, tail summary, hashes) IDENTICAL before/after.
+- What changed (server.js, db.js): `inferHost` no longer throws a `new URL()` error per relative log path (was ~half
+  of all aggregation time); `createTrackingAggregator` (streaming form of aggregateTrackingLines) keeps today's
+  SQLite aggregate per tenant and feeds only rows with id > last seen (`lineRowsForTenantDate`), full rebuild if rows
+  disappear; background `warmCustomerSnapshotsTick` (every 5 min, first 90 s after boot) computes missing closed-day
+  summaries + today's aggregate for dedicated-log scopes, one day per tick slice, skips yesterday for 15 min after
+  Dhaka midnight; `readDatabaseCached` revalidates by stat (inode/size/mtime + write generation) instead of
+  re-parsing history.json every 5 s (max age 10 min); login and GET /api/customer/me use the shared cache; login
+  scrypt is async; ingest tick uses the cached read; `tailLines` replaces spawning `tail` (tested byte-identical);
+  log-tail lines parsed once per window (customer path only, idle-evicted); summaryCache swept (billing-period keys
+  contain "now" and leaked one entry per build); `newestEventsFirst` sorts with pre-parsed dates; parsed closed-day
+  summaries memoized in db.js (48 MB LRU, `DAILY_SUMMARY_MEMO_MB`); customer dashboard gzip body built once per
+  build+timing variant (`sendCustomerDashboard`). No app.js change, no `?v=` bump.
+- Tests: `node --test test/` 226/231 — the same 5 failures as the base branch (blog canonicals, Shopify platform UI
+  x2, event toggles, cookie consent). New: test/dashboard-perf.test.js. `npm run check` OK.
+- Not done / follow-ups: the payload is 3.3 MB for a busy store (500 recent events + 2,000 purchases, three times);
+  trimming it needs app.js changes. Owner dashboard path not re-measured.
 
 ## 2026-10-29 — Facebook wording merged into meta-purchases-not-matching-shopify — DEPLOYED
 

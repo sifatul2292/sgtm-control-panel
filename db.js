@@ -162,7 +162,33 @@ export function openEventStore(dataDir) {
   const dedicatedCountsStmt = db.prepare("SELECT date_key AS dateKey, COUNT(*) AS total FROM event_lines WHERE tenant_id = ? AND date_key >= ? AND (? = '' OR source = ?) GROUP BY date_key");
   const dedicatedDatesStmt = db.prepare("SELECT DISTINCT date_key AS dateKey FROM event_lines WHERE tenant_id = ? AND date_key >= ? AND (? = '' OR source = ?) ORDER BY date_key");
 
+  // Same three scopes as the line reads above, returning row ids and starting
+  // after a given id, so today's snapshot can read only lines it has not seen.
+  const rowsForDateAfterStmt = db.prepare(
+    "SELECT id, line FROM event_lines WHERE date_key = ? AND tenant_id IN (?, '') AND id > ? ORDER BY id"
+  );
+  const rowsForContainerDateAfterStmt = db.prepare(
+    "SELECT id, line FROM event_lines WHERE date_key = ? AND tenant_id IN (?, '') AND (tenant_id = '' OR source = ?) AND id > ? ORDER BY id"
+  );
+  const dedicatedRowsAfterStmt = db.prepare("SELECT id, line FROM event_lines WHERE tenant_id = ? AND date_key = ? AND (? = '' OR source = ?) AND id > ? ORDER BY id");
+
   const getSummaryStmt = db.prepare("SELECT payload FROM daily_summaries WHERE tenant_id = ? AND date_key = ?");
+  // Parsed daily_summaries kept for getDailySummary(..., { memo: true }), in
+  // least-recently-used order, capped by payload size. Cleared on every delete.
+  const SUMMARY_MEMO_MAX_BYTES = Number(process.env.DAILY_SUMMARY_MEMO_MB || 48) * 1024 * 1024;
+  const summaryMemo = new Map(); // "tenant|date" -> { snapshot, bytes }
+  let summaryMemoBytes = 0;
+  const forgetSummary = (memoKey) => {
+    const entry = summaryMemo.get(memoKey);
+    if (!entry) return;
+    summaryMemo.delete(memoKey);
+    summaryMemoBytes -= entry.bytes;
+  };
+  const clearSummaryMemo = () => {
+    summaryMemo.clear();
+    summaryMemoBytes = 0;
+  };
+  const summaryDatesStmt = db.prepare("SELECT date_key AS dateKey FROM daily_summaries WHERE tenant_id = ? AND date_key >= ?");
   const setSummaryStmt = db.prepare(`
     INSERT INTO daily_summaries (tenant_id, date_key, payload, computed_at)
     VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
@@ -254,6 +280,14 @@ export function openEventStore(dataDir) {
       return rows.map((row) => row.line);
     },
 
+    // { id, line } rows with id > afterId, in id order (the order linesForTenantDate uses).
+    lineRowsForTenantDate(tenantId, dateKey, source = "", dedicatedOnly = false, afterId = 0) {
+      const after = Number(afterId) || 0;
+      return dedicatedOnly ? dedicatedRowsAfterStmt.all(tenantId, dateKey, source, source, after) : source
+        ? rowsForContainerDateAfterStmt.all(dateKey, tenantId || "", source, after)
+        : rowsForDateAfterStmt.all(dateKey, tenantId || "", after);
+    },
+
     dateCountsForTenant(tenantId, fromDateKey, source = "", dedicatedOnly = false) {
       const counts = {};
       const rows = dedicatedOnly ? dedicatedCountsStmt.all(tenantId, fromDateKey, source, source) : source
@@ -276,17 +310,46 @@ export function openEventStore(dataDir) {
       );
     },
 
-    getDailySummary(tenantId, dateKey) {
+    // memo: keep the parsed snapshot in memory (bounded, least recently used out)
+    // for reads that repeat, such as the customer dashboard re-reading the same
+    // 29 closed days on every load. Callers must treat the result as read-only.
+    getDailySummary(tenantId, dateKey, { memo = false } = {}) {
+      const memoKey = `${tenantId || ""}|${dateKey}`;
+      if (memo) {
+        const hit = summaryMemo.get(memoKey);
+        if (hit) {
+          summaryMemo.delete(memoKey);
+          summaryMemo.set(memoKey, hit);
+          return hit.snapshot;
+        }
+      }
       const row = getSummaryStmt.get(tenantId || "", dateKey);
       if (!row) return null;
+      let snapshot;
       try {
-        return JSON.parse(row.payload);
+        snapshot = JSON.parse(row.payload);
       } catch {
         return null;
       }
+      if (memo && row.payload.length <= SUMMARY_MEMO_MAX_BYTES / 4) {
+        summaryMemo.set(memoKey, { snapshot, bytes: row.payload.length });
+        summaryMemoBytes += row.payload.length;
+        for (const [key, entry] of summaryMemo) {
+          if (summaryMemoBytes <= SUMMARY_MEMO_MAX_BYTES) break;
+          summaryMemo.delete(key);
+          summaryMemoBytes -= entry.bytes;
+        }
+      }
+      return snapshot;
+    },
+
+    // Dates that already have a cached summary, without parsing the payloads.
+    summaryDates(tenantId, fromDateKey) {
+      return new Set(summaryDatesStmt.all(tenantId || "", fromDateKey).map((row) => row.dateKey));
     },
 
     setDailySummary(tenantId, dateKey, snapshot) {
+      forgetSummary(`${tenantId || ""}|${dateKey}`);
       setSummaryStmt.run(tenantId || "", dateKey, JSON.stringify(snapshot));
     },
 
@@ -388,6 +451,7 @@ export function openEventStore(dataDir) {
         shared += db.prepare("DELETE FROM event_lines WHERE tenant_id = '' AND date_key < ? AND instr(line, ?) > 0").run(cutoff, `host="${host}"`).changes;
       }
       const summaries = db.prepare("DELETE FROM daily_summaries WHERE tenant_id = ? AND date_key < ?").run(tenantId, cutoff).changes;
+      clearSummaryMemo();
       return { lines: lines + shared, summaries, cutoff };
     },
 
@@ -395,6 +459,7 @@ export function openEventStore(dataDir) {
       const cutoff = isoDateKeyDaysAgo(retentionDays);
       const lines = db.prepare("DELETE FROM event_lines WHERE date_key < ?").run(cutoff).changes;
       const summaries = db.prepare("DELETE FROM daily_summaries WHERE date_key < ?").run(cutoff).changes;
+      clearSummaryMemo();
       const batchCutoff = new Date(Date.now() - batchRetentionDays * 86400000).toISOString();
       const batches = db.prepare("DELETE FROM ingested_batches WHERE received_at < ?").run(batchCutoff).changes;
       const signups = expirePendingSignupsStmt.run(Date.now()).changes;
