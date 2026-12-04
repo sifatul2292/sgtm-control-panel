@@ -2,7 +2,22 @@
 
 Living status doc. Update after meaningful progress. Last updated: 2026-12-04.
 
-## 2026-12-04 — Fast customer dashboard for busy stores and login bursts — LOCAL, NOT DEPLOYED
+## 2026-12-04 — Fast customer dashboard for busy stores and login bursts — DEPLOYED
+
+- DEPLOYED 2026-12-04 ~06:05 UTC (owner asked "deploy carefully"), Hostinger web console: VPS server.js/db.js/
+  test hashes matched the branch base exactly (296ebe98 / b694a2d1 / 44243163). Backup
+  `/var/backups/tagioo-customer-dash-202612040605` (server.js, db.js, test). Checked out 5 files from
+  origin/perf/customer-dashboard, hashes = 3263255f / 94251627, `node --check` OK, dashboard-perf + dedicated-event-logs
+  tests 6/6 on VPS (pure, no server spawn). VPS commit a521b17 on feat/saas-phase1-payments, `pm2 restart
+  sgtm-control-panel --update-env` (paddle receiver untouched). /login 200 in 60 ms, unauth /api/dashboard 401.
+  Memory 937 MB before restart → ~600 MB after. Before: 2,646 "customer dashboard took >2 s" warnings in the
+  error log (amolbooks 2.2-3.8 s each). Rollback: `git revert a521b17` (or copy the backup) + pm2 restart.
+- Post-deploy watch (3 min after restart): warning count 2,647 → 2,649, and the only new customer one was a single
+  2,359 ms amolbooks cold build *before* the warmer's first pass. Warmer then logged
+  `[events] warmed 222 day snapshot(s) in 28674ms` and nothing slow since. No new errors in the error log.
+  Memory spiked to 1,463 MB during the warm pass, settled at 897 MB (pre-deploy was 937 MB), cpu back to idle,
+  restarts=3 (no crash loop), paddle receiver untouched at 61 MB. Owner dashboard builds are still 3-15 s — owner
+  path was deliberately out of scope (it reads 50 K-line windows for every tenant); next perf target if wanted.
 
 - Branch `perf/customer-dashboard` (worktree `.claude/worktrees/customer-dash`). Base = feat/app-store-links merged
   with fix/shopify-codeless-connect (= codeless server.js + founding route, believed to match live). Compare
