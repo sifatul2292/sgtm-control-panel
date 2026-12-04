@@ -65,3 +65,30 @@ export function paddleEventIsStale(tenant, subscriptionId, occurredAt) {
   const previous = Date.parse(tenant.paddleStateOccurredAt || "");
   return Number.isFinite(previous) && Number.isFinite(incoming) && incoming <= previous;
 }
+
+// Founding offer: $3 first month on any plan for the first N stores. Each plan
+// has its own Paddle discount (flat, one-time, restricted to that plan's price).
+// Paddle carries a one-time discount past the free trial onto the first charge.
+export function paddleDiscountIdFromEvent(eventData = {}) {
+  return String(eventData.discount?.id || eventData.discount_id || "");
+}
+
+export function isFoundingDiscountId(discountId, discountIds = {}) {
+  return Boolean(discountId) && Object.values(discountIds).includes(discountId);
+}
+
+export function foundingOfferState(tenants = [], limit = 25) {
+  const claimed = tenants.filter((tenant) => tenant?.foundingOffer?.discountId).length;
+  const max = Math.max(0, Number(limit) || 0);
+  return { claimed, limit: max, remaining: Math.max(0, max - claimed), open: claimed < max };
+}
+
+// Discount to pre-apply at checkout, or "" when the tenant can't get it:
+// offer full, plan has no discount, already claimed, or already had a Paddle
+// subscription (a returning customer shouldn't restart the $3 month).
+export function foundingDiscountForCheckout({ tenant, tenants = [], planName, discountIds = {}, limit = 25 } = {}) {
+  const discountId = discountIds[planName] || "";
+  if (!tenant || !discountId) return "";
+  if (tenant.foundingOffer || tenant.paddleSubscriptionId || tenant.lastPaddleSubscriptionId) return "";
+  return foundingOfferState(tenants, limit).open ? discountId : "";
+}

@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { paddleCheckoutMatchesTenant, paddleEventIsStale, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
+import { foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddleEventIsStale, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 
 test("Paddle signatures require a valid recent HMAC and support rotated signatures", () => {
   const secret = "pdl_ntfset_test";
@@ -46,7 +46,7 @@ test("card-update transactions do not activate plans or create purchase invoices
   let response;
   const context = vm.createContext({
     config: { paddlePriceIds: {} },
-    paddlePlanNameFromItems: () => "Starter",
+    paddlePlanNameFromItems: () => "Starter", paddleDiscountIdFromEvent,
     activatePaddleTenant: async () => { activations += 1; return { ok: true }; },
     invalidateOwnerDashboardCache() {},
     response: (status, body) => { response = { status, body }; return response; },
@@ -161,7 +161,7 @@ test("signed trial event grants access without subscription API permissions", as
   const start = source.indexOf("async function processPaddleWebhook(");
   let activation;
   const context = vm.createContext({
-    config: { paddlePriceIds: { Starter: "pri_starter" } }, paddlePlanNameFromItems,
+    config: { paddlePriceIds: { Starter: "pri_starter" } }, paddlePlanNameFromItems, paddleDiscountIdFromEvent,
     activatePaddleTenant: async (event) => { activation = event; return { ok: true }; },
     invalidateOwnerDashboardCache() {},
   });
@@ -177,4 +177,25 @@ test("signed trial event grants access without subscription API permissions", as
   assert.equal(activation.trialEndsAt, "2026-10-20T00:00:00Z");
   assert.equal(activation.paddleTransactionId, "trial_sub_trial");
   assert.equal((await context.processPaddleWebhook({ ...event, data: { ...event.data, next_billed_at: "" } })).status, 400);
+});
+
+test("founding discount id is read from trialing and transaction payloads", () => {
+  assert.equal(paddleDiscountIdFromEvent({ discount: { id: "dsc_a" } }), "dsc_a");
+  assert.equal(paddleDiscountIdFromEvent({ discount_id: "dsc_b" }), "dsc_b");
+  assert.equal(paddleDiscountIdFromEvent({}), "");
+  assert.equal(isFoundingDiscountId("dsc_a", { Pro: "dsc_a" }), true);
+  assert.equal(isFoundingDiscountId("dsc_x", { Pro: "dsc_a" }), false);
+  assert.equal(isFoundingDiscountId("", { Pro: "" }), false);
+});
+
+test("founding discount applies only to new tenants while spots remain", () => {
+  const ids = { Starter: "dsc_s", Pro: "dsc_p", Enterprise: "dsc_e" };
+  const fresh = { id: "t1" };
+  const claimedTenants = Array.from({ length: 25 }, (_, i) => ({ id: `c${i}`, foundingOffer: { discountId: "dsc_p" } }));
+  assert.equal(foundingDiscountForCheckout({ tenant: fresh, tenants: [fresh], planName: "Starter", discountIds: ids }), "dsc_s");
+  assert.equal(foundingDiscountForCheckout({ tenant: fresh, tenants: [fresh, ...claimedTenants], planName: "Pro", discountIds: ids }), "");
+  assert.equal(foundingDiscountForCheckout({ tenant: { foundingOffer: { discountId: "dsc_p" } }, planName: "Pro", discountIds: ids }), "");
+  assert.equal(foundingDiscountForCheckout({ tenant: { lastPaddleSubscriptionId: "sub_1" }, planName: "Pro", discountIds: ids }), "");
+  assert.equal(foundingDiscountForCheckout({ tenant: fresh, planName: "Pro", discountIds: {} }), "");
+  assert.deepEqual(foundingOfferState(claimedTenants.slice(0, 11), 25), { claimed: 11, limit: 25, remaining: 14, open: true });
 });

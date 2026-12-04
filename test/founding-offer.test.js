@@ -26,6 +26,6 @@ test("founding page renders every CTA marker and its FAQ schema matches the visi
   assert.equal((rendered.match(/>Book your free setup /g) || []).length, 3);
   const schema = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
   const visible = [...page.matchAll(/<summary>(.*?)<\/summary><p>(.*?)<\/p>/g)].map(([, q, a]) => [q, a]);
-  assert.equal(visible.length, 4);
+  assert.equal(visible.length, 9);
   assert.deepEqual(schema.mainEntity.map((entry) => [entry.name, entry.acceptedAnswer.text]), visible);
 });

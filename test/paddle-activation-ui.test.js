@@ -155,3 +155,18 @@ test("returning customer with an older paid receipt still reaches the new checko
   assert.equal(ctx.checkoutRequired(tenant, { payments: [{ tenantId: "t1", status: "confirmed", invoiceNo: "t1-INV002" }] }), true);
   assert.equal(ctx.checkoutRequired(tenant, { payments: [{ tenantId: "t1", status: "pending", invoiceNo: "t1-INV003" }] }), false);
 });
+
+test("founding checkout pre-applies the $3 discount and discloses the price path", () => {
+  const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  const start = source.indexOf("function checkoutPage(");
+  const ctx = vm.createContext({ tagiooCapiDirect: () => true, escapeHtml: String, gtmHead: () => "", gtmNoscript: () => "", billingCycleConfig: { monthly: { months: 1 } } });
+  vm.runInContext(source.slice(start, source.indexOf("\n}\n", start) + 3), ctx);
+  const html = ctx.checkoutPage({ instructions: { billingCycle: "monthly", plan: "Pro" }, paddle: { enabled: true, trialDays: 3, usdAmount: 50, priceId: "pri_pro", foundingDiscountId: "dsc_pro", foundingFirstMonthUsd: 3 } });
+  assert.match(html, /After 3 days: \$3 for your first month, then \$50\/month plus applicable taxes/);
+  assert.match(html, /Founding offer applied/);
+  assert.match(html, /discountId: "dsc_pro"/);
+  assert.match(html, /allowDiscountRemoval: false/);
+  const full = ctx.checkoutPage({ instructions: { billingCycle: "monthly", plan: "Pro" }, paddle: { enabled: true, trialDays: 3, usdAmount: 50, priceId: "pri_pro" } });
+  assert.doesNotMatch(full, /discountId/);
+  assert.doesNotMatch(full, /Founding offer applied/);
+});

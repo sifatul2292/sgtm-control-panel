@@ -1,6 +1,288 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
-Living status doc. Update after meaningful progress. Last updated: 2026-10-29.
+Living status doc. Update after meaningful progress. Last updated: 2026-12-05.
+
+## 2026-12-05 — Founding $3 first month wired into Paddle checkout — LOCAL, NOT DEPLOYED
+
+- Flow: 3-day free trial → $3 first month → normal price. Any plan. First 25 stores (`FOUNDING_OFFER_LIMIT`, default 25).
+- One Paddle discount per plan: flat USD (price minus $3), `recur:false` (Paddle carries a one-time discount past the trial onto the first charge), `restrict_to` that plan's price, `usage_limit` 25 as a backstop.
+  Create with `node --env-file=.env scripts/paddle-founding-discounts.mjs` (dry run) then `--apply`; it prints `PADDLE_FOUNDING_DISCOUNT_STARTER/PRO/ENTERPRISE` lines for .env. Idempotent (reuses discounts tagged `custom_data.tagioo=founding`).
+- Server: `paddleCheckoutConfigFor(tenant, data)` adds `foundingDiscountId` when the env id is set, spots remain, and the tenant has no `foundingOffer`/`paddleSubscriptionId`/`lastPaddleSubscriptionId`. Checkout passes `discountId` + `settings.allowDiscountRemoval:false` to Paddle.js and shows "$3 first month, then $X/month".
+  Webhook (`subscription.trialing` `data.discount.id`, `transaction.completed` `data.discount_id`) sets `tenant.foundingOffer {discountId, plan, claimedAt}`; that count closes the offer. A trial that cancels still counts.
+- No env ids → checkout runs at full price exactly as before (safe to deploy before creating discounts).
+- Copy aligned: pricing + homepage cards "3 days free · $3 first month · then $X/month" + footer note; /founding FAQ (+JSON-LD), plan note, final step; signup plan note.
+- NOT covered automatically: Shopify (managed pricing; apply $3 manually / Partner dashboard) and BDT bKash/Nagad (owner confirms manually).
+- MUST test in Paddle sandbox before live: discount shows in checkout overlay, first post-trial charge is $3, webhook stores `foundingOffer`.
+- Tests: helper + checkout UI tests added. Pre-existing failures not from this work: paddle-billing.test.js #6 (expects server GA4 `start_trial`), woocommerce-plugin-events.test.js #2/#7 (expect plugin 2.6.0 strings). Fixed stale founding FAQ count (4 → 9).
+
+## 2026-12-05 — Founding offer v2: $3 first month + free setup, new /founding design — LOCAL, NOT DEPLOYED
+
+- Offer changed by owner: first month $3 on any paid plan (was free), setup free for first 25 Shopify/WooCommerce
+  stores; self-install via app/plugin, or done-for-you on a call. $3 is applied manually (Paddle discount /
+  Shopify billing), no checkout code.
+- public/founding.html rebuilt (hero + offer ticket, destination marquee, interactive before/after flow with
+  auto-toggle, Shopify/Woo install cards, offer + plan cards, 9 features, steps, FAQ). New
+  public/assets/founding.css + founding.js (both inlined/loaded only on /founding; reduced-motion safe).
+- content/marketing.json founding.BOOKING_URL = https://calendly.com/hello-tagioo/30min.
+- Wording updated: pricing.html band, landing.html band, scripts/build-blog.mjs CTA + all public/blog/*.html.
+- Deploy: VPS files may differ → copy founding.html/css/js, sed the three sentences, set BOOKING_URL in VPS
+  content/marketing.json. No restart needed (HTML/CSS/JSON).
+
+- 2026-12-05 later: /founding CTAs now = signup with plan (account → plan + payment → Calendly setup call);
+  Pro marked Recommended; ad-platform section (Meta/Google Ads/TikTok). $3 still manual (Paddle 3-day trial
+  then full price) — automatic Paddle discount NOT built.
+- 2026-12-05 trust pass: /founding got a trust bar (Shopify App Store, WordPress.org, Paddle checkout, cancel
+  anytime, own domain) + "See inside Tagioo" tabbed panel screenshots in a browser frame + 3 promise cards.
+  Screenshots = public/assets/founding/panel-*.webp, captured from a local panel with FAKE demo store
+  "Northwind Goods" (USD, generated log; caption says demo data). Deploy must also copy public/assets/founding/.
+  founding.css/js now ?v=5.
+- 2026-12-05 polish: Apple system font on /founding (body.lp override; Inter preload removed there only),
+  plan cards list features (from pricing.html), refined Meta/Google/TikTok cards with "Sends" event chips,
+  homepage footer (styles copied into founding.css), pro final CTA card + steps. Evergreen countdown =
+  72h per visitor in localStorage (tg_fo_deadline), restarts when it ends, display-only (not enforced).
+  founding.css ?v=7, founding.js ?v=6.
+- 2026-12-05 later: offer banner above header (fixed, body.has-fo-bar), "Sound familiar?" pain cards
+  (forum research, docs/marketing/founding-conversion-review.md), phone carousels via .swipe class
+  (pains, ad cards, features). Minimal pass: removed blobs/sparks/sticker/marquee/chips/hero steps,
+  ticket + offer countdowns, How-it-works and What-we-ask sections (folded into FAQ + JSON-LD);
+  mono palette overrides at end of founding.css. Pre-minimal HTML backup in session scratchpad only.
+  founding.css ?v=14, founding.js ?v=8.
+- Signup simplified (server.js signupPage + validateSignupInput + addCustomerSignupLocked + POST /signup):
+  fields = First name (still stored as fullName), email, password, confirm. Removed country, phone, store
+  platform, referral. Country now = tg_currency cookie / CF-IPCountry (unknown → OTHER, never default BD).
+  Tested locally: signup → /verify → /checkout. server.js also carries other sessions' uncommitted Shopify
+  free-grace changes — deploy only the signup hunks.
+
+## 2026-12-04 — Automated store-review emails — DEPLOYED in DRY-RUN (VPS a1dcf0e, branch commit f1bcfcf)
+
+- LIVE 2026-12-04: VPS server.js was ahead of base c9af927, so deploy = `git apply` of the c9af927..f1bcfcf diff
+  (server.js/app.js/index.html/styles.css) + checkout of new files, committed on VPS feat/saas-phase1-payments as
+  a1dcf0e. TAGIOO_REVIEW_EMAILS unset → dry-run (logs only, sends nothing). APP_URL=https://tagioo.com.
+  Verified: pm2 online, /login 200, /api/owner/review-asks 401 unauthenticated, bad unsubscribe link 400.
+  NEXT: check Owner → Customers → Review emails card after 1–2 days, set TAGIOO_REVIEW_EMAIL_EXCLUDE
+  (Shopify reviewer + test workspaces), then TAGIOO_REVIEW_EMAILS=on + `pm2 restart sgtm-control-panel --update-env`.
+
+- Same branch `feat/review-prompt` (worktree app-links). New `review-ask.js` (pure rules + email builder +
+  HMAC link tokens) + `test/review-ask.test.js` (8 pass: `node --test test/review-ask.test.js`).
+- Rules: Shopify (shopifyShopForTenant / paymentProvider / signupPlatform) or WooCommerce (tracking.platform,
+  containerConfigs, signupPlatform); >=3 purchases in 30d AND >=1 in 7d (max per day of tenantEventHistory +
+  cached SQLite snapshots, incl. `:dedicated-v2`); account >=7 days; skip open support ticket, optOut,
+  clicked, owner tenant, lifetimeAccess, @shopify.com, TAGIOO_REVIEW_EMAIL_EXCLUDE (ids/emails, comma list).
+  One email + one reminder after 6 days, ever. State in tenant.reviewAsk {sentAt, reminderAt, clickedAt, optOut}.
+- server.js: config.reviewEmailMode from TAGIOO_REVIEW_EMAILS = off | dry-run (DEFAULT, sends nothing) | on;
+  reviewAskTick every 6h (first run 10 min, TAGIOO_REVIEW_FIRST_RUN_MS); public GET /r/review (signed, records
+  click, 302 to store review page) and GET/POST /email/review-unsubscribe (signed; one-click List-Unsubscribe
+  header); owner GET /api/owner/review-asks (decisions only, never sends). sendEmail gained optional `headers`
+  (Resend only). Links use APP_URL — confirm it is the public https host on the VPS before turning on.
+- Panel: owner Customers view → "Review emails" card (mode badge, per-workspace status + reason). app.js v=131,
+  styles.css v=72. Checked in preview 3121 with seeded data; "on" path run with no email key (builds + tries
+  send, records nothing). Real Resend send NOT tested. Sign-off = TAGIOO_REVIEW_EMAIL_SENDER (default "The Tagioo team").
+- Email preview: .claude/worktrees/app-links/artifacts/review-email-preview.html (not committed).
+- To go live: deploy, leave dry-run 1-2 days, check the owner card, then set TAGIOO_REVIEW_EMAILS=on
+  (+ exclude list for test/reviewer workspaces) and pm2 restart.
+
+## 2026-12-04 — Store review prompt + review outreach playbook — DEPLOYED (same deploy as review emails)
+
+- Branch `feat/review-prompt` (worktree .claude/worktrees/app-links, from c9af927). app.js
+  `renderReviewPrompt(data)` called from renderCustomerSetup: card `#customerReviewPrompt` on customer home
+  when platform = Shopify (paymentProvider shopify) or tracking.platform woocommerce AND 30d tracked
+  purchases >= 1. Links: Shopify review modal / WP.org new review. localStorage
+  `tagioo_review_prompt_<tenant>` = done | later:<ms> (7-day snooze). PostHog `review_prompt` {action,
+  platform}. No incentive wording (store rules).
+- styles.css `.review-prompt` (v=71), app.js v=129. server.js untouched. Logic checked with a node harness
+  (7 cases pass); look checked in preview 3114 with injected markup (owner session), not a real customer.
+- docs/marketing/review-outreach.md (in that worktree): who to ask, rules, review links, email templates.
+- Deploy: check VPS app.js/index.html/styles.css hashes vs c9af927 first, then checkout the 3 files.
+
+## 2026-12-04 — Blog: Shopify app + WordPress.org plugin in 8 posts — DEPLOYED
+
+- feat/app-store-links c9af927: shopify-server-side-tracking (setup section rewritten for the app; H2 now
+  "...with an app?"; Shopify plans = billed through Shopify, no 3-day trial), meta-purchases-not-matching-shopify
+  (no more "app coming soon"; app pixel + orders/paid webhook; Optimized row), tagioo-server-side-tracking-setup
+  (Step 7 Woo/Shopify, prereqs, FAQ), woocommerce-server-side-tracking + meta-capi-woocommerce (WordPress.org
+  install), stape-alternative (table + Shopify bullet), ga4 + server-side-gtm-setup (one-line wording).
+  All `updated: 2026-12-04`. Checker 0 errors (warnings pre-existing). Brief product facts updated on the branch.
+- VPS: 8 post md hashes matched baseline; the VPS blog-writing-brief.md DIFFERS from origin (other edits there),
+  so the brief was NOT deployed. Checked out docs/marketing/blog, `node scripts/build-blog.mjs`, committed VPS
+  3c91a20. Live: all 8 posts show new links, no "coming soon"/"Upload Plugin"/"Copy custom pixel", dateModified
+  2026-12-04. Untracked `.env.before-password-reset` on VPS is not ours; left alone.
+
+## 2026-12-04 — Official app links (panel, homepage, docs) — DEPLOYED
+
+- Pushed feat/app-store-links (c80d468). VPS: all 7 live hashes matched baseline, home-apps.css absent, public
+  clean → checked out the 8 files, committed VPS 25f32d4 on feat/saas-phase1-payments. No restart. Verified live:
+  /, /docs, /shopify, /woocommerce, /how-it-works show the new links; home-apps.css 200; section renders.
+  Rollback: `git revert 25f32d4` on VPS. Panel (app.js v=128) not checked with a real customer login.
+
+- Worktree `.claude/worktrees/app-links`, branch `feat/app-store-links` (base origin/feature/founding-offer).
+  8727f70 = exact copies of the live VPS public files (blob hashes checked on VPS): app.js/index.html/docs.html
+  from fix/shopify-codeless-connect, woocommerce.html from motion-tiles, landing = motion-tiles + founding band
+  + built guides line, shopify = codeless + motion tweaks. c80d468 = the change.
+- Change: Setup Assistant Woo card → WordPress.org link + steps (no zip download); Shopify → only the app card
+  (App Store link + connect steps), manual Custom Pixel card/Web GTM field removed, web.json button + import
+  guide hidden for Shopify, Custom Pixel server warnings filtered client-side. Instructions Shopify tab = app
+  guide; Woo step 2 → WordPress.org. app.js v=128. Homepage "Official apps" section (/assets/home-apps.css v=1),
+  Shopify FAQ, Woo FAQ. /shopify + /docs direct listing URL apps.shopify.com/tagioo-tracking; /docs#woocommerce,
+  /woocommerce, /how-it-works → WordPress.org install. server.js untouched (download route kept, unused).
+- Preview verified (port 3114). Codeless page tests pass. Deploy = checkout those 8 files on VPS after checking
+  how-it-works.html hash there; motion assets in the worktree are untracked preview copies only.
+- Not updated: blog posts in docs/marketing/blog mentioning the plugin download / Custom Pixel.
+
+## 2026-12-04 — Shopify IP allowlist enforced + WP plugin 2.7.1 released on WP.org + panel — DEPLOYED
+
+- Shopify app: Dev Dashboard → Settings → IP allowlist ENFORCED, only `147.79.67.213/32` (VPS).
+  Pre-save test: 0 of 30 days' Admin API calls blocked. "Delisting scheduled" banner still showed
+  same day (Shopify re-check lag). Listing still live with Install button. Any new egress IP
+  (VPS move, IPv6, scripts with prod tokens) must be added there first.
+- WP plugin 2.7.1: `WC tested up to` 11.2 → 11.3 (Woo is 11.3.1; WP 7.1.5 already covered),
+  Version + TAGIOO_VERSION → 2.7.1, readme Stable tag + changelog + upgrade notice. Zip rebuilt.
+  RELEASED to WP.org 2026-12-04 (svn r3843636, owner ran commit; creds cached); API shows 2.7.1. PHP not linted (no php locally; only header/constant
+  strings changed). Git 4e5bea8 pushed on feature/founding-offer (plugin php + wporg readme only).
+  DEPLOYED to panel download: VPS checked out tagioo-woocommerce.php from origin, Docker
+  php:8.2-cli `php -l` clean (image removed after), committed VPS a68eebd, no restart (file read
+  per request). Backup: /root/tagioo-woocommerce.php.bak-2.7.0.
+
+## 2026-11-27 — Founding-customer offer — DEPLOYED
+
+- VPS (feat/saas-phase1-payments): cherry-pick -x a74a390 → 09ee36c (clean 3-way merge on top of
+  motion tiles 3a77e79; landing.html has both band + tiles), then plain build:blog → 2f0eb41
+  (20 posts: only the CTA line added; sitemap: /founding + lastmods). `pm2 restart sgtm-control-panel`
+  (new route in server.js); paddle receiver + sGTM containers untouched. 25 targeted tests pass on VPS.
+- Live checks: /founding 200 (USD + BDT renders, 3 Book buttons → WhatsApp, 0 markers left),
+  /founding/ 301, homepage band + motion tiles, pricing banner both regions, blog CTA, sitemap entry;
+  cf-cache-status DYNAMIC → no purge. Rollback: `git revert 2f0eb41 09ee36c` on VPS + pm2 restart.
+- GitHub main = a74a390; feature/motion-tiles (d8ebe86) is live on VPS but NOT in main yet.
+
+- Commit a74a390 (branch `feature/founding-offer`), main + origin/main fast-forwarded 512a919 → a74a390.
+- New page /founding (`public/founding.html`, lp.css components, FAQPage schema, route + trailing-slash
+  redirect in server.js, sitemap entry via STATIC_PAGES in build-blog.mjs). Homepage `.offer-band` under hero,
+  pricing `.offer-band-inline` above plan cards (both regions), blog end-of-post CTA line (generator).
+- Config: `content/marketing.json` → `founding.BOOKING_URL` (empty → "Book your free setup" opens
+  WHATSAPP_URL) and `founding.WHATSAPP_URL`. Rendered by `<!-- tagioo:founding-ctas -->` markers
+  (marketing-content.js); edit on the server, no restart. Verified locally.
+- Owner choice: WhatsApp buttons show to ALL visitors on /founding (exception to the BD-only WhatsApp rule).
+  Free first month applied manually via Paddle discount; no checkout/pricing logic changed; no spots counter.
+- Tests: test/founding-offer.test.js; seo.test.mjs sitemap count 13 → 14. Generated files (sitemap.xml,
+  public/blog/*.html, llms.txt) not committed, as before: the VPS build regenerates them.
+- To deploy: VPS also has feature/motion-tiles (d8ebe86, applied as VPS 3a77e79) touching landing.html;
+  apply founding files on top, run build:blog, check /founding, homepage band, pricing, a blog post.
+
+## 2026-11-26 — SEO titles/descriptions/links for top 5 posts + 3 held drip posts published — DEPLOYED
+
+- Commit 512a919 (branch `seo/top-5-page-fixes`, cut from `blog/facebook-shopify-merge`). origin/main
+  fast-forwarded 67de3ac → 512a919, so the 226 earlier branch commits are now in main too.
+  Still NOT in main: origin/fix/shopify-codeless-connect (18 commits) and origin/fix/watchdog-liveness-probe (1);
+  both are live on the VPS already.
+- Posts: meta-purchases-not-matching-shopify, meta-capi-deduplication-checklist, stape-alternative,
+  ga4-server-side-tracking, shopify-server-side-tracking. New `seoTitle` (→ <title> + og:title, all ≤60) and
+  `description` (→ meta + og:description + visible dek + schema, all ≤160); `updated: 2026-11-26`. H1s, FAQs,
+  URLs unchanged. 8 one-sentence internal links added; /compare Stape section-sub links "Stape alternatives".
+  No twitter:title/description tags exist (X falls back to og). Checker: posts 1-2 descriptions lack the exact
+  keyword (owner wording kept).
+- VPS: confirmed server copies of the 6 files == 4a16b0c, `git checkout origin/main -- <6 files>`,
+  `BUILD_DATE=2026-10-29 node scripts/build-blog.mjs`, committed efea5be on feat/saas-phase1-payments on top of
+  dd279a0. Nothing outside blog/compare/sitemap/llms changed. No pm2 restart (marketing pages cached by mtime);
+  Cloudflare returns DYNAMIC for these pages, no purge. Rollback: `git revert efea5be` on the VPS.
+- Verified live 2026-11-26: titles, descriptions, og tags, dateModified, all 9 links.
+- Same day, owner approved publishing the 3 held drip posts: first-party-tracking (10-30), tiktok-events-api (10-31),
+  safari-itp-ios-tracking (11-01). VPS md + all blog assets matched origin/main; plain `node scripts/build-blog.mjs`
+  (20 posts), committed 012bcce on feat/saas-phase1-payments on top of efea5be. Only public/blog, landing.html
+  (homepage slider), sitemap.xml (33 URLs), llms.txt changed; previously hidden links to the 3 posts now render in
+  14 existing posts. Verified live: 3 posts 200, FAQ schema, all images + covers 200, in sitemap/index/llms.
+  Front matter dates unchanged (published shows Oct 30-Nov 1). Search Console indexing not requested yet.
+  No more drip posts queued: plain builds on the VPS are safe again.
+- Local CURRENT_WORK.md has older uncommitted edits, so this entry is not committed.
+
+## 2026-11-21 — Shopify review draft refreshed; awaiting owner review
+
+- Owner requested all submission preparation, then one more personal review BEFORE
+  submission. Partner Dashboard still shows Draft / Ready to submit; NOT submitted.
+- Saved https://youtu.be/i9tUEC1NUtQ as both reviewer screencast and listing feature
+  video. Verified unlisted video plays without YouTube sign-in (2:35).
+- Saved reviewer instructions (shortened from 2,635 to 961 characters at the owner's
+  request) and clearer account description:
+  use supplied account, Shopify Review Workspace, Connect shopify-app-reviewer;
+  prepared GTM/GA4 configuration needs no manual import. Explicit new-order ID/value
+  checks, Browser + Server deduplication, consent and disconnect steps. Latest version
+  is five simple steps plus wrong-workspace guidance and the demo link; detailed
+  billing/fresh-workspace explanations removed. Evidence: reviewer-instructions-short.jpg.
+- Replaced all three old listing screenshots with current 1600x900 dashboard,
+  containers and event-summary captures; retired connection-code screenshot removed.
+  Changed “Consent Mode v2 (GDPR)” to “Consent Mode v2 support”. Credentials unchanged.
+- Owner requested the current logo: updated the Shopify Dev Dashboard app icon to
+  the existing orange Tagioo mark, exported from public/assets/tagioo-icon.svg at
+  1200x1200 PNG (374K). Listing icon syncs from this setting. Verified updated icon;
+  evidence/export in artifacts/shopify-review-20261121/logo/. No review submission.
+- Disconnected app-test-joygfim7 via the app after the owner's latest test. UI confirms
+  disconnection and offers Connect to the existing live review container. Container
+  stays running; Free plan usage 47/15,000. No production code or infrastructure edits.
+- Evidence: artifacts/shopify-review-20261121/. Prior downstream, backend-consent and
+  complete billing-lifecycle verification limits in docs/shopify-review-2026-11-17.md
+  still apply. Next: owner reviews saved listing, instructions and video; do not submit
+  without a new explicit instruction.
+
+## 2026-11-17 — Shopify review fixes deployed and verified; NOT resubmitted
+
+- Owner explicitly asked to check first: leave Partner submission in Draft / Ready
+  to submit. Do not submit without a new instruction.
+- Newer review worktree confirms Nov 4 fixes were already deployed (the Nov 3 entry
+  below is stale). Reviewer used veil-vow with no container and the prepared account's
+  tracking settings; their purchases went to the prepared container, not their workspace.
+- Closed the remaining legacy-code validation bypass, made Shopify sGTM forwarding
+  retryable via the existing app outbox, normalized pixel GIDs for deduplication, and
+  corrected premature setup-success copy. Also shipped Nov 13 consent/template copy.
+- Source: panel 7173d49 / app 5c151a8 on their fix/shopify-codeless-connect branches.
+  Production: panel dd279a0, app source a664c36/image release-5c151a8. Shopify pixel
+  version review-sync-20261117 released. Old-main uncommitted edits preserved.
+- Actual Bogus-gateway dev order 19206751453488: browser 10:18:32 and backend 10:18:37
+  Asia/Dhaka, both HTTP200/$1 USD; one Browser + Server row / one unique order.
+  Disconnected dev store afterwards, prepared container live/free; all running sGTM
+  container IDs unchanged. Draft instructions now describe one-click connect.
+- Full evidence, tests, rollback locations, remaining consent/listing/billing checks:
+  docs/shopify-review-2026-11-17.md. Review worktree:
+  .claude/worktrees/shopify-codeless; app: .claude/worktrees/shopify-app-codeless.
+
+## 2026-11-15 — Container health audit (amolbooks low-traffic concern) — READ-ONLY, no changes
+
+- amolbooks tracking healthy end-to-end: first-party gtm.js/gtag via server.amolbooks.com/tagioo-loader,
+  GA4 /g/collect 200 + FPID set, Meta Pixel / Google Ads / Clarity fire. sgtm-amolbooks up since
+  2026-10-17, RestartCount 0. Daily sGTM log proxy (GA4 "Consider marking X" lines, UTC days):
+  view_item flat ~1,200–1,500/day Oct 19 → Nov 15; begin_checkout ~210–300/day until Nov 10, then
+  ~150–205/day Nov 11–15 (≈25–35% dip). Product views NOT down; checkout starts dipped.
+- ALL 15 running sgtm-* containers report Docker `(unhealthy)`: sGTM `/healthz` returns 503 locally
+  (health_checker_bin.js "Failed /healthz. Status code: 503", amolbooks FailingStreak 44011) while
+  still serving collect normally. Cause unknown; Docker does not auto-restart on unhealthy.
+- Watchdog cron `*/5 * * * * /var/www/tagioo/tagioo-watchdog.sh` IS installed but the script is
+  mode 644 (git index 100644) → cron gets Permission denied every run; /var/log/tagioo-watchdog.log
+  never created. Watchdog has NOT been running. External 11-min poll (281 checks, 17:20–17:31 UTC)
+  confirmed zero restart gaps on amolbooks/shobaz.
+- DO NOT `chmod +x` the OLD watchdog: its section 3 restarts any container whose /healthz is 5xx, so
+  it would restart every customer container every 5 minutes.
+- DEPLOYED 2026-11-15 17:41 UTC: branch `fix/watchdog-liveness-probe` (b5035e7, pushed; not merged
+  to main) → VPS `git checkout origin/fix/watchdog-liveness-probe -- tagioo-watchdog.sh`, committed
+  b3d6ca0 on VPS feat/saas-phase1-payments. Old script backed up at
+  /root/tagioo-watchdog.sh.bak-20261115. Now -rwxr-xr-x; Resend key present in
+  /etc/default/tagioo-watchdog. Manual run 0.9s exit 0: only "sgtm-zenovacarebd is intentionally
+  stopped — skipping" (policy `no`, panel-stopped 2026-11-09); all 16 running containers still Up 4 weeks.
+- Fix details: section 3 now probes `/` (live sGTM = 400, creates no event),
+  restarts only after two refused/timed-out probes, at most once per RESTART_COOLDOWN_SECONDS (1800)
+  per container; other 5xx = alert only. Portable port parse (no grep -P). ALERT_STATE_DIR /
+  RESTART_STATE_DIR overridable. File mode now 100755 so VPS checkout keeps it executable.
+  Stub harness (fake docker/curl): 18/18 scenarios pass.
+- Rollback: `cp -p /root/tagioo-watchdog.sh.bak-20261115 /var/www/tagioo/tagioo-watchdog.sh` (that
+  copy is mode 644, so cron stops running it again).
+- Checkout-dip follow-up (read-only): NOT tracking (Meta pixel/CAPI and sGTM agree; begin→payment-info
+  ratio steady ~32%) and NOT a broken site (live phone test home→add to cart→cart→checkout fires all
+  events, no JS errors; Nov 11 amolbooks deploy was backend/admin only: WhatsApp order msgs + inbox).
+  Meta (act 1025891126119809): spend ৳7,939/day (Nov 1–10) → ৳6,892 (Nov 11–15); checkouts 297 → 221;
+  purchases 98 → 79. Nov 11–12 dip hit every campaign at unchanged spend (cause unconfirmed); Nov 13
+  recovered (264/100); Nov 14–15 fall tracks owner's restructuring (two small campaigns paused Nov 10
+  2:01 PM, Islamic Economics + Entrepreneur Bundle paused Nov 15, new CPR-goal campaigns capped ৳65 and
+  ৳30 vs actual ~৳125 / ~৳76 per purchase, spent ৳176 / ৳6 on Nov 15).
+  Amolbooks server logs NOT checked (owner skipped; srv1307384 web console needs root login). That VPS
+  plan expires 2026-11-29 per hPanel.
+- sgtm-zenovacarebd Exited (0) ~6 days ago (server.zenovacarebd.xyz 502). tagioo.alurkohv.com and
+  server.happinessbd.com no longer resolve in DNS. No action taken on any of them.
 
 ## 2026-10-29 — Facebook wording merged into meta-purchases-not-matching-shopify — DEPLOYED
 
@@ -153,7 +435,267 @@ Living status doc. Update after meaningful progress. Last updated: 2026-10-29.
   methods, Event Deduplication tab, Ads Manager compare-attribution columns, Shopify
   Online Store orders report) — post works without them; add when supplied.
 
-## 2026-10-22 — WP plugin 2.7.0 for WordPress.org submission — NOT DEPLOYED, NOT COMMITTED
+## 2026-10-27 — Blog post skill (`.claude/skills/tagioo-blog-post/`)
+
+- New project skill for writing Tagioo blog posts: workflow (topic → SERP/PAA research →
+  outline → house-style writing → SVG diagrams → verified videos → schedule → link-in →
+  check → covers/build/preview → publish). Points to blog-writing-brief.md and
+  seo-keyword-research.md as the sources of truth instead of copying them.
+- `scripts/check_post.mjs <slug> [--verify-links] | --all | --schedule`: front matter,
+  keyword placement, long paragraphs, FAQ last + sources before it, link counts, missing
+  images, risky claims, competitor prices without "as of", publish-day clashes, next free
+  drip day; `--verify-links` fetches outbound URLs + YouTube oEmbed. All 19 posts: 0 errors,
+  all outbound links load.
+- Checker findings not fixed yet: competitor videos in shopify-server-side-tracking (Stape,
+  line 206, already live by date), ad-blocker-tracking-loss (Analyzify, line 100) and
+  stape-alternative (Stape, line 78, maybe intentional there).
+- `.claude/` is untracked; commit `.claude/skills/` if the skill should travel with the repo.
+- Blog drip cron on the VPS is still not set up (owner hasn't picked catch-up vs re-space).
+
+## 2026-11-03 — Shopify review 135263 PAUSED until 2026-11-17 on 2.1.4 "Synchronize data accurately" — FIXES LOCAL (not deployed)
+
+- 2.2.1 was accepted, but the app was paused for a cooldown on 2.1.4: "After placing the order the data fails to sync."
+  Screencast: https://shopify.click/02-02-lddrt-zdy4i.webm (19 s). Reviewer store "Veil & Vow"
+  (6ybwxh-vs.myshopify.com), Nov 2.
+- What it shows: a test order is paid (Bogus gateway). The app says "Tracking is connected", workspace "Veil & Vow",
+  tracking domain review-track.tagioo.com, G-4NHBWV9DKR, last backend order 1:15:45 PM, plan Pro, Finish setup
+  "Unknown". The Tagioo dashboard for that workspace shows "No container", plan Starter, and Event Logs with 0 events
+  and 0 purchases.
+- Root cause: the reviewer's new workspace had no container; only tracking settings (another workspace's domain,
+  probably copied from the testing notes) saved in Setup Assistant. The app connected the store to them, so all events
+  went to review-track's log, which this workspace never reads (Event Logs read only the workspace's own container
+  logs).
+- Also: Event Logs lag. The stale-while-revalidate dashboard cache serves an old snapshot first, the customer summary
+  cache was 120 s, and there was no auto-refresh. The owner saw it as "takes about a minute".
+- Fixes, committed LOCAL on fix/shopify-codeless-connect: panel 788080a, app ee51af7.
+  - Only real containers whose saved domain is their own are listed or connectable (404 no_container, 409
+    domain_mismatch). The app warns "This store has no Tagioo container" for old bad connections.
+  - Fresh-on-load dashboard: waits up to 5 s for the rebuild. Summary TTL is 10 s, a Shopify order clears the cache,
+    and Home / Event Logs refresh every 10 s while visible. app.js v=125.
+  - Tests: panel 221/224 (same 3 old failures), app 30/30. The auto-refresh was checked in a browser (calls at 1 s,
+    11 s, 21 s; stops on other views).
+- Still open: the plan mismatch (app Pro vs panel Starter) is not explained yet; check the server logs once hPanel is
+  signed in again (the session expired). Testing instructions must not list review-track's domain or GA4 as values to
+  type. Resubmit only after 2026-11-17.
+
+## 2026-10-26 — Shopify review 135263: 2.2.1 "Use Shopify APIs" — DEPLOYED 2026-10-27 (x2), READY FOR OWNER RESUBMISSION STEPS
+
+- DEPLOYED 2026-10-27 (owner asked), through the Hostinger web terminal:
+  - Branch `fix/shopify-codeless-connect` pushed to GitHub (both repos) so the VPS could fetch it. The local
+    deploy-record commit 5aa894d is not pushed.
+  - Backups are in `/var/backups/tagioo-review-135263-codeless-202610261855` (panel files + app sqlite).
+  - Panel: VPS commit 21b9c55 on feat/saas-phase1-payments; pm2 restarted. Smoke checks: /login 200, bad
+    start token 400, /shopify and /docs new copy, unsigned API 401, app.js v=124.
+  - App: VPS main 056a2ce + f31a2ef, image `release-47c5f02`, env `/etc/tagioo-shopify-app/runtime-d9fa904.env`.
+    Old container kept stopped as `tagioo-shopify-app-before-47c5f02`.
+  - Shopify app version `tagioo-server-side-tracking-3` released (name only).
+  - Rollback, app: `docker stop tagioo-shopify-app && docker rename tagioo-shopify-app tagioo-shopify-app-failed-47c5f02
+    && docker rename tagioo-shopify-app-before-47c5f02 tagioo-shopify-app && docker start tagioo-shopify-app`.
+  - Rollback, panel: `git revert 21b9c55` + pm2 restart.
+  - Live in Chrome: /shopify, /docs and the new admin name. On tagioo-test-store, the in-app form submitted
+    with GA4 UA-1, got the validation error and wrote nothing. app-test-joygfim7 shows the fresh state.
+- FOUND IN PROD, NOT CHANGED (owner decision):
+  - Tenant `rahim-hossain-khan` (container tagioo.alurkohv.com, G-8SZC4NM8FW) still has a stale Shopify
+    link `tagioo-test-store` status connected (2026-09-12), so the app on tagioo-test-store offers that
+    customer's container. DON'T click Connect there. Fix: remove that tenant's `tracking.shopify`.
+    2026-10-27: the owner is checking with that customer first. Left unchanged.
+  - 2026-10-27, later: the owner clicked Connect on tagioo-test-store (rahim's container), then Disconnect. The first
+    Disconnect timed out and the second worked. The stale link is gone, but the workspace kept new flags:
+    `shopifyBillingRequired=true`, `platform="shopify"` (its container is woocommerce), `shopifyShop`/`shopifyShops` =
+    tagioo-test-store, a `suspensionEnforcedAt` marker, and a reset Free cycle. Plan is back to Free with no provider.
+    Its Billing page is now Shopify-only. tagioo.alurkohv.com has no nginx vhost here and doesn't answer, so no
+    container restarted and no events reached that GA4. Revert of those flags NOT done (needs owner OK).
+  - tagioo-test-store is now linked (signed) to shopify-review-workspace (`shopifyAppShops`), which is Free with 1
+    container (review-track), so its container limit is reached.
+- DEPLOYED 2026-10-27 (second deploy, owner asked "carefully"): backups are in
+  `/var/backups/tagioo-review-135263-followup-202610261939` (data/history.json, server.js, app sqlite).
+  - Panel: VPS 68490b0 (644e4a4 + 4b960e2). The panel was stopped for about 1 s while the customer fix was
+    applied. Smoke checks OK.
+  - Customer fix applied with owner OK: rahim-hossain-khan has no shopifyBillingRequired, platform woocommerce,
+    empty Shopify fields and no marker; plan stays Free. Pre-fix copy: `data/history.json.before-rahim-fix-*`.
+    Script `/root/fix-rahim.mjs` (dry run by default). Verified again after the restart.
+  - App: VPS main 9dc2147 + 4de36e6 + 47dadca + 1313352, live image `release-4cd9dfb`. Rollback containers, all
+    stopped: `-before-4cd9dfb` (98c9641), `-before-98c9641` (3fbd915), `-before-3fbd915` (47c5f02),
+    `-before-47c5f02` (956abaa). 16 healthy tracking containers before and after; nginx and sGTM untouched.
+  - Also fixed: the stray "$" under the app. React Router's stream boundary was sent after </html> and React's
+    $RC wrote "$" into the node before it; every page is now rendered complete (onAllReady).
+  - Also fixed: the status call now waits 9 s instead of 4 s. The panel rebuilds its owner dashboard every few
+    seconds (~4 s, ~2 s of it blocking: db parse of the 19 MB file), which sometimes showed "Tagioo could not be
+    reached". The panel rebuild loop itself is NOT fixed (perf follow-up).
+  - Live in Shopify admin: tagioo-test-store (linked to the review workspace) shows the review-track container with
+    Connect, the "Container limit reached" note (Free 1/1) and "Use a different Tagioo account"; no "$".
+    app-test-joygfim7 shows Create / Sign in, 3 of 3 loads OK.
+- Follow-up fixes (now deployed above): panel 644e4a4 + 4b960e2, app b6d442d + 3fbd915 + 98c9641 + 4cd9dfb.
+- DEPLOYED 2026-10-27, third deploy (owner asked): the app hides "Finish setup" once done, and plan changes get 30 s.
+  - Cause 1: after the owner moved tagioo-test-store to Shopify Starter at 19:59 UTC, the panel took ~12.6 s to
+    answer the billing sync (it resizes the workspace's container first). The app gave up at 10 s and showed
+    "Billing status could not be refreshed", although the review workspace was correctly Starter/active through
+    2026-11-25.
+  - Cause 2: "Finish setup" ignored `setupAssistantCompletedAt`. Status now carries `setupDone` (Setup Assistant
+    done or app template downloaded; `serverTemplateDownloadedAt` is recorded on download).
+  - Panel 942ab86 → VPS 824ba7c (42/42 focused tests); app 36c1969 → VPS 1f0a8f7, image `release-36c1969`
+    (29/29 in image, canary OK). Rollback container `tagioo-shopify-app-before-36c1969`. Backups in
+    `/var/backups/tagioo-review-135263-setupdone-202610262007`. 16 healthy tracking containers throughout.
+  - The app hides "add a container" at the plan's container limit (Free and Starter: 1) and links to Shopify plans.
+  - "Use a different Tagioo account" (signed `unlink` intent; refused while the store is connected; the workspace
+    stays Shopify-billed).
+  - Disconnect gives Tagioo 30 s with one retry, and the error names the right service (it blamed Shopify when the
+    Tagioo call timed out, likely because the panel resizes the container and rebuilds the owner cache first).
+  - Tests: panel 214/217 (same 3 old failures); app 26/26; lint, typecheck and build pass.
+  - `shopify-review-workspace` is Free and no store is connected to its containers. Its store links
+    (app-test-joygfim7, tagioo-test-store, reviewer `app-review-d37e3417-…`) are all unproven, so each store
+    must use the signed "Sign in to link that account" once.
+- Not exercised live: Connect, Check DNS, template download, workspace creation. Cosmetic: a stray serif "$"
+  under the app card in the embedded view (not in app source or build).
+- Shopify flagged 2.2.1 on 2026-10-26 (reply due within 14 days). The reviewer created a workspace in the app,
+  then hit "Enter the connection code from Tagioo" ("Could not connect"). The store never connected.
+- Fix: no connection code. The signed app endpoint gains intents `connect`, `create-container`, `check-dns`
+  and `server-template`, and `status` now lists containers. The app has a Connect button for each container
+  and an in-app container form (subdomain, GTM Container Config, GA4, optional Meta). After connecting it shows
+  the CNAME record with a Check DNS button and offers a server-template download. Setup Assistant's
+  code card now points to the app (app.js v=124; v=123 is taken by the grace work).
+- Security, same change: the app's account links were unsigned `/shopify/start?shop=`, so anyone could
+  attach any store to their own workspace. Without the code, that store could have been connected into a
+  stranger's container. Now the links are signed (`purpose: "start"`, 50 min). Only signed handoffs, app-made
+  workspaces and code-connected stores count (`shopifyAppShops`, `verifiedShopifyShops`). A bare `?shop=` link
+  only sets billing. Old unsigned links must be re-linked once with "Sign in" in the new app.
+- Committed 2026-10-27 on branch `fix/shopify-codeless-connect` (not pushed): panel c6a160c (connect + verified
+  links) + 8e88551 (/shopify, /docs, write-up); app 87e936c (connect + container form) + 47c5f02 (rename,
+  template page removed). It lives in worktrees, kept apart from the uncommitted grace work:
+  panel `.claude/worktrees/shopify-codeless` (base 49698ef); app `.claude/worktrees/shopify-app-codeless`
+  (base 956abaa).
+- Same branch, other review risks:
+  - The app is now named "Tagioo Server-Side Tracking" everywhere (toml `name`, heading, app landing, login
+    notice, README, submission doc). It goes live with `shopify app deploy`.
+  - The app landing page no longer mentions a connection code, and `app.additional.jsx` is deleted.
+  - `public/shopify.html` is rewritten: install-the-app CTAs, in-app setup steps and plans billed through
+    Shopify. No Paddle trial, no "coming soon", no Custom Pixel, no BDT link. A test guards this. Prices
+    are kept at $30/$50/$100; check them against Managed Pricing.
+  - `/docs#shopify` rewritten 2026-10-27 for the app flow and Shopify billing (no Custom Pixel steps, no
+    "coming soon", no video), with a test. Still old: the Shopify video, the Shopify blog post, and Setup
+    Assistant's manual Custom Pixel card.
+- Verified: panel suite 212/215 (same 3 old failures); app 22/22, lint, typecheck and build pass. A local
+  end-to-end run (app client code against the worktree panel) passed all 16 checks, including the hijack
+  attempt. NOT checked: the UI inside a real Shopify admin, the template download in the admin iframe, and a
+  real Docker/DNS launch.
+- Full write-up, deploy order, owner steps (a spare ready container in the review workspace, finish the
+  10-23 production repair), testing instructions and screencast plan:
+  `docs/shopify-review-2.2.1-fix-2026-10-26.md` in the panel worktree.
+
+## 2026-10-23 — Shopify review 135263: 1.2.1 off-platform billing fix — DEPLOYED, NOT RESUBMITTED
+
+- Shopify paused the app for 1.2.1. In the screencast the reviewer signs up a new tagioo.com
+  workspace (tenant `test`, not the reviewer account), opens Billing, clicks Enterprise Upgrade
+  and reaches `/checkout`, which shows Paddle and "Or pay with bKash / Nagad". Cause: the
+  workspace only became Shopify-billed at Setup Assistant platform choice or connect-code time.
+- Fix: `/shopify/start?shop=` handoff (signed `tg_shopify` cookie, 24 h). Signup through it, or
+  signup choosing the new required **Store platform = Shopify**, sets `shopifyBillingRequired`
+  and `shopifyShop` and ignores `?plan=`. Login through it calls `adoptShopifyBilling` (drops an
+  unpaid staged invoice; refuses externally paid workspaces or pending claims). A signed-in user
+  gets a confirm page and the change is made on POST. Billing buttons open Shopify Managed
+  Pricing before the store is connected. Free-tier nudge and cap emails link to Shopify plan
+  selection. Embedded app (../tagioo-shopify-app) shows Create account / Sign in buttons through
+  the handoff and the plan link before connect. app.js v=120 (Shopify card copy).
+- Plans and prices unchanged; Managed Pricing kept (recommended). Tests: new
+  test/shopify-signup-billing.test.js (9). Full suite 195/198; the 3 failures were already
+  failing before this change (paddle activation, 2 WP plugin). App: 11/11, lint, build, tsc.
+- Part 2, same day, owner decision: a workspace that includes any Shopify store is billed by
+  Shopify for all its sites; prices unchanged. The embedded app creates the workspace
+  (POST /api/integrations/shopify/workspace, intent status|create, signed with the new shared
+  TAGIOO_SHOPIFY_APP_SECRET, 32+ chars, set on panel and app). "Open Tagioo dashboard" signs
+  in with one click (GET /shopify/login, app-signed token, 9-10 min, single-use nonce).
+  If the store email is already a Tagioo account, the app asks the merchant to sign in and
+  link it (409 account_exists, no takeover). Workspaces record shopifyShops for multi-store;
+  findShopifyWorkspace prefers a connected store. New module shopify-workspace.js. Tests:
+  test/shopify-app-workspace.test.js (6); app/tagioo-workspace.test.js (4). Panel suite
+  201/204 (same 3 old failures); app 15/15, lint, build and tsc pass. A local panel driven by
+  the app's real client code passed create, sign-in, reuse, tamper and multi-store checks. The
+  embedded UI was not checked inside a real Shopify admin.
+- DEPLOYED 2026-10-23 with owner OK.
+  - Panel: 78c7b03 + 0b97f7f, committed on the VPS as bb6b3da + one follow-up deploy commit.
+  - App: d9fa904, cherry-picked on the VPS as a507de0, image tagioo-shopify-app:release-d9fa904.
+    The old container is kept stopped as tagioo-shopify-app-before-d9fa904.
+  - TAGIOO_SHOPIFY_APP_SECRET is in the panel .env and in
+    /etc/tagioo-shopify-app/panel-link.env + runtime-d9fa904.env.
+  - Live on tagioo-test-store: Open Tagioo dashboard signs in to the Pro reviewer workspace;
+    Billing shows only Shopify, and Upgrade opens Shopify's own Select a plan page.
+  - Prod link check: single use works (302, then 400 on reuse); tampered link 400.
+  - Fixed live: an old rejected bKash invoice was showing on Shopify workspaces; those
+    workspaces now get no manual invoices (0b97f7f, app.js v=121).
+  - Create-workspace not tried live: the review store is connected.
+- Part 3 (LOCAL, NOT DEPLOYED): Shopify-billed Free workspaces get a 48 h grace after the 15K cap
+  (it ends early at 30K, one grace per cycle, plus a grace email with a Shopify plan link).
+  The dashboard banner shows a "Choose a plan in Shopify" button that goes straight to Shopify
+  (app.js v=122). The embedded app shows a usage banner with a Choose a plan button; usage
+  arrives after the page loads. Tests: test/shopify-free-grace.test.js (6). This changes
+  when Free containers are stopped, so deploy needs owner OK.
+- Live bug fixed 2026-10-23: "Create my free Tagioo workspace" failed with "GraphQL Client:
+  fetch failed" right after install on app-test-joygfim7. The same query worked when replayed in
+  the container, so the connection had dropped while the access token was being issued.
+  App 01efa13 (VPS 2ee04f3, image release-01efa13; rollback tagioo-shopify-app-before-01efa13):
+  - the shop lookup retries once and logs the cause; network errors show "try again";
+  - the connection-code field is hidden until a workspace exists;
+  - the page refreshes when the merchant returns from the Tagioo tab.
+  The undeployed grace changes in the app repo were kept separate (still uncommitted).
+- App 956abaa (VPS 2c73841, image release-956abaa; rollback tagioo-shopify-app-before-956abaa):
+  after a sign-in or create-account link the app checks every 4 s for up to 15 min, and on focus,
+  so a newly linked workspace appears without reloading Shopify admin. Before this, the owner had
+  to reload after linking app-test-joygfim7 to Shopify Review Workspace.
+- One store per container, DEPLOYED 2026-10-23 as 9d5fdcd (VPS 8883bf5, app.js v=122).
+  - Problem: the owner connected a second dev store (app-test-joygfim7) with a code for the review
+    workspace's only container. It silently took the container over: tagioo-test-store's webhooks
+    and plan sync were rejected and the workspace dropped from Pro to Free.
+  - Now: redeeming a code for a container connected to another store returns 409
+    container_in_use with an "add a container for this store" message; the same store can still
+    reconnect.
+  - Setup Assistant shows which store uses the container and an "add a container" button.
+  - The container-limit dialog on Shopify workspaces goes straight to Shopify plan selection.
+  - Redeem records the store in shopifyShops.
+  - Tests: test/shopify-container-per-store.test.js (5).
+  - Grace work stays uncommitted on top, now at app.js v=123 (v=122 is taken).
+  - Production repair is NOT done yet (owner steps): disconnect app-test-joygfim7; disconnect
+    tagioo-test-store; sign in to link it again; generate a code for review-track and connect it
+    (Pro syncs back).
+- Reviewer's own `test` workspace (made with an @shopify.com login, staged Enterprise
+  checkout) was left unchanged by owner decision: reviewers use fresh accounts.
+  scripts/mark-shopify-billed.mjs (dry run by default, --apply with the panel stopped) is in the
+  repo but not on the VPS.
+- Full write-up, other at-risk requirements (2.2.2, credentials, plan copy, `test` tenant,
+  /shopify ad page), deploy order and resubmission text:
+  docs/shopify-review-1.2.1-fix-2026-10-23.md. Deploy panel first, then the app image. Do not
+  resubmit before deploy.
+
+## 2026-10-26 — WordPress.org review: ownership + rename (LOCAL, not committed)
+
+- WP.org pre-review (name/ownership only, no code issues raised). The owner added the TXT
+  record wordpressorg-sifatul92-verification at the tagioo.com root (Cloudflare, DNS only);
+  it is visible on 1.1.1.1 and 8.8.8.8. Keep the record.
+- Display name changed to "Tagioo Server-Side Tracking for WooCommerce" (plugin header in
+  tagioo-woocommerce.php plus readme title and 2 mentions). Slug and text domain stay
+  tagioo-for-woocommerce; version stays 2.7.0. Zip rebuilt with build.sh. PHP lint was not run
+  (@php-wasm download blocked; only a comment line changed). The panel download will show
+  the new name once deployed.
+- Plugin Check (owner ran it in Playground, Plugin Repo category only) gave one warning at line
+  659: InputNotSanitized on $_COOKIE[$name]. Now wp_strip_all_tags() wraps wp_unslash() before
+  rawurldecode() + sanitize_text_field(). The order is deliberate: sanitize_text_field strips
+  %xx octets, and the OneTrust/Cookiebot consent cookies are URL-encoded. Zip rebuilt. Not
+  PHP-linted here (php-wasm download blocked); brackets checked. 2026-10-26: the owner re-ran
+  Plugin Check on the new zip with all categories, and it is clean. The owner uploaded it and
+  replied in the WP.org thread on 2026-10-26; now waiting for the volunteer review.
+- Committed as 49698ef on feat/us-launch and DEPLOYED to the panel download (VPS 3c9ddc3: checked
+  out tagioo-woocommerce.php + readme, Docker php -l clean, no restart; the download reads the file
+  per request). Backup of the previous plugin file is in the 135263 backup dir.
+  Note: another session had switched this shared checkout to feat/deepscan-integration, so
+  49698ef was first committed there. feat/us-launch was fast-forwarded to it without switching
+  branches, and that branch still contains the same commit.
+
+## 2026-10-22 — WP plugin 2.7.0 for WordPress.org submission — DEPLOYED
+
+- Committed 1840175 + 45ca427 (Plugin URI → tagioo.com/woocommerce, WP.org rejects equal
+  Plugin/Author URI), pushed. 2026-10-23 deployed plugin file only: on VPS
+  `git checkout origin/feat/us-launch -- tagioo-woocommerce.php`, docker php -l clean,
+  VPS commit 7005035 on feat/saas-phase1-payments. No pm2 restart (download reads the file
+  per request). Rest of feat/us-launch NOT deployed by this.
 
 - tagioo-woocommerce.php → 2.7.0, hardened for the WP.org review: all inline JS via
   wp_print_inline_script_tag (JSON via tagioo_json = JSON_HEX_TAG, fixes `</script>` breakout

@@ -16,7 +16,7 @@ import { privacyTokenHash, retainShopifyPrivacyRoute, removeShopifyOrders, shopi
 import { parseDataProtectionKey, parseProtectedJson, serializeProtectedJson } from "./data-protection.js";
 import { appendProtectedDataAudit } from "./protected-data-audit.js";
 import { staffPasswordPolicyErrors } from "./staff-password-policy.js";
-import { paddleCheckoutMatchesTenant, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
+import { foundingDiscountForCheckout, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 import { openPaddleInbox } from "./paddle-inbox.js";
 import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
@@ -192,7 +192,15 @@ const config = {
     Starter: process.env.PADDLE_PRICE_ID_STARTER || "",
     Pro: process.env.PADDLE_PRICE_ID_PRO || "",
     Enterprise: process.env.PADDLE_PRICE_ID_ENTERPRISE || ""
-  }
+  },
+  // Founding offer ($3 first month): one Paddle discount per plan, created by
+  // scripts/paddle-founding-discounts.mjs. Blank → checkout runs at full price.
+  paddleFoundingDiscountIds: {
+    Starter: process.env.PADDLE_FOUNDING_DISCOUNT_STARTER || "",
+    Pro: process.env.PADDLE_FOUNDING_DISCOUNT_PRO || "",
+    Enterprise: process.env.PADDLE_FOUNDING_DISCOUNT_ENTERPRISE || ""
+  },
+  foundingOfferLimit: Number(process.env.FOUNDING_OFFER_LIMIT || 25)
 };
 
 // Fail before serving requests if an operator supplied a malformed key. Existing
@@ -3253,6 +3261,11 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
   const money = (n) => `৳${Number(n || 0).toLocaleString()}`;
   const cycle = billingCycleConfig[instructions.billingCycle] || billingCycleConfig.monthly;
   const cycleLabel = cycle.months === 1 ? "per month" : `every ${cycle.months} months`;
+  // Founding offer: Paddle discount pre-applied, so the first billed month is $3.
+  const founding = paddle.enabled && paddle.foundingDiscountId ? Number(paddle.foundingFirstMonthUsd || 3) : 0;
+  const afterTrial = founding
+    ? `$${founding} for your first month, then $${paddle.usdAmount}/month`
+    : `$${paddle.usdAmount}/month`;
   const numberRow = (label, num) => num
     ? `<div class="co-number"><div class="co-number-info"><span>${label}</span><strong>${escapeHtml(num)}</strong></div><button type="button" class="co-copy" data-copy="${escapeHtml(num)}">Copy</button></div>`
     : "";
@@ -3309,7 +3322,7 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
         </a>
         <div class="lb-hero">
           <h2>One last step.<br>Activate your plan.</h2>
-          <p>${paddle.trialDays ? "Start your 3-day free trial with a payment method. Your monthly subscription starts automatically after 3 days unless you cancel." : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
+          <p>${paddle.trialDays ? `Start your 3-day free trial with a payment method. After 3 days your subscription starts at ${afterTrial}, unless you cancel.` : founding ? `Founding offer: pay $${founding} for your first month, then $${paddle.usdAmount}/month. Cancel anytime.` : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
         </div>
         <div class="su-steps">
           <div class="su-step su-step--done"><span class="su-step-num">1</span>Create your account</div>
@@ -3323,23 +3336,24 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
         <div class="login-form-wrap su-form-wrap">
           <div class="lf-header su-anim" style="--d:0ms">
             <h1>${paddle.trialDays ? "Start your free trial" : "Complete your payment"}</h1>
-            <p class="lf-subtitle">${paddle.trialDays ? "Try" : "Pay to activate your"} <strong>${escapeHtml(instructions.plan)}</strong> ${paddle.trialDays ? "free for 3 days." : "plan."}</p>
+            <p class="lf-subtitle">${paddle.trialDays ? "Try" : "Pay to activate your"} <strong>${escapeHtml(instructions.plan)}</strong> ${paddle.trialDays ? (founding ? `free for 3 days, then $${founding} for your first month.` : "free for 3 days.") : "plan."}</p>
           </div>
           ${error ? `<div class="lf-error su-anim" style="--d:40ms">${escapeHtml(error)}</div>` : ""}
 
           <div class="co-summary su-anim" style="--d:60ms">
             <div class="co-plan">
               <strong>${escapeHtml(instructions.plan)}</strong>
-              <span class="co-amount">${paddle.enabled ? `$${paddle.usdAmount}` : money(instructions.amount)}<small>${paddle.enabled ? "per month" : cycleLabel}</small></span>
+              <span class="co-amount">${founding ? `$${founding}` : paddle.enabled ? `$${paddle.usdAmount}` : money(instructions.amount)}<small>${founding ? `first month, then $${paddle.usdAmount}/mo` : paddle.enabled ? "per month" : cycleLabel}</small></span>
             </div>
+            ${founding ? `<p class="co-invoice"><strong>Founding offer applied</strong> · $${founding} first month + free setup</p>` : ""}
             <p class="co-invoice">Invoice ${escapeHtml(instructions.invoiceNo)}</p>
           </div>
 
           ${paddle.enabled ? `
           ${paddle.env === "sandbox" ? `<p class="lf-notice" role="status">Paddle sandbox test mode. No real payment will be collected. Use test card details only.</p>` : ""}
-          <button type="button" id="coPayCard" class="co-card-btn su-anim" style="--d:70ms">${paddle.trialDays ? "Start 3-day free trial" : `Pay with card — $${paddle.usdAmount}/mo`}</button>
+          <button type="button" id="coPayCard" class="co-card-btn su-anim" style="--d:70ms">${paddle.trialDays ? "Start 3-day free trial" : founding ? `Pay $${founding} for your first month` : `Pay with card — $${paddle.usdAmount}/mo`}</button>
           <p id="coActivationStatus" role="status" aria-live="polite" hidden></p>
-          <p class="co-card-note su-anim" style="--d:75ms">${paddle.trialDays ? `Nothing charged today. After 3 days: $${paddle.usdAmount}/month plus applicable taxes, charged automatically. Cancel before the trial ends through Manage subscription in Billing to avoid charges.` : "Visa, Mastercard, and more — billed in USD via Paddle. Applicable taxes are added at checkout."}</p>
+          <p class="co-card-note su-anim" style="--d:75ms">${paddle.trialDays ? `Nothing charged today. After 3 days: ${afterTrial} plus applicable taxes, charged automatically. Cancel before the trial ends through Manage subscription in Billing to avoid charges.` : "Visa, Mastercard, and more — billed in USD via Paddle. Applicable taxes are added at checkout."}</p>
           ` : ""}
           ${!paddle.enabled || paddle.localPaymentEnabled ? `
           ${paddle.enabled ? `<details id="coLocalPayment"${error ? " open" : ""}><summary>Or pay with bKash / Nagad — ${money(instructions.amount)} ${cycleLabel} (BDT)</summary><p class="co-card-note">Local payment requires owner confirmation. Choose one payment method only.</p>` : ""}
@@ -3474,6 +3488,8 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
           btn.addEventListener("click", function () {
             Paddle.Checkout.open({
               items: [{ priceId: ${JSON.stringify(paddle.priceId)}, quantity: 1 }],
+              ${paddle.foundingDiscountId ? `discountId: ${JSON.stringify(paddle.foundingDiscountId)},
+              settings: { allowDiscountRemoval: false },` : ""}
               customData: {
                 tenantId: ${JSON.stringify(paddle.tenantId)},
                 planName: ${JSON.stringify(paddle.planName)},
@@ -3590,33 +3606,17 @@ function signupPage(error = "", values = {}) {
             <input type="hidden" name="billingCycle" value="${escapeHtml(values.billingCycle || "")}" />
             ${values.shopifyShop ? `<input type="hidden" name="storePlatform" value="shopify" />` : ""}
             <div class="su-shopify-note su-anim" style="--d:60ms;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#166534;font-size:14px"${storePlatform === "shopify" ? "" : " hidden"}>${values.shopifyShop ? `Creating a Tagioo account for <strong>${escapeHtml(values.shopifyShop)}</strong>. ` : ""}Shopify stores start on the Free plan. Paid plans are chosen and billed in your Shopify admin through the Tagioo app — no card is needed here.</div>
-            ${values.plan && values.plan !== "Free" && storePlatform !== "shopify" ? `<div class="lf-plan-note su-anim" style="--d:60ms;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#5B21B6;font-size:14px">You're signing up for the <strong>${escapeHtml(values.plan)}</strong> plan. After email verification, choose a payment method to activate it. Card payments are billed in USD via Paddle; Bangladesh customers can also pay locally via bKash or Nagad.</div>` : ""}
+            ${values.plan && values.plan !== "Free" && storePlatform !== "shopify" ? `<div class="lf-plan-note su-anim" style="--d:60ms;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#5B21B6;font-size:14px">You're signing up for the <strong>${escapeHtml(values.plan)}</strong> plan. After email verification, start your 3-day free trial by card (billed in USD via Paddle). Founding stores pay $3 for their first month, applied automatically; Bangladesh customers can also pay locally via bKash or Nagad.</div>` : ""}
 
             <div class="lf-field su-anim" style="--d:80ms">
-              <label for="suFullName">Full name</label>
-              <input id="suFullName" name="fullName" type="text" autocomplete="name" placeholder="e.g. Rahim Hossain" value="${escapeHtml(values.fullName || "")}" required />
+              <label for="suFullName">First name</label>
+              <input id="suFullName" name="fullName" type="text" autocomplete="given-name" placeholder="e.g. Rahim" value="${escapeHtml(values.fullName || "")}" required />
             </div>
 
             <div class="lf-field su-anim" style="--d:130ms">
               <label for="suEmail">Email address</label>
               <input id="suEmail" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="${escapeHtml(values.email || values.username || "")}" required />
             </div>
-
-            <div class="su-row su-anim" style="--d:180ms">
-              <div class="lf-field">
-                <label for="suCountry">Country</label>
-                <select id="suCountry" name="country" class="su-select">${countryOptions}</select>
-              </div>
-              <div class="lf-field">
-                <label for="suPhone">Phone</label>
-                <input id="suPhone" name="phone" type="tel" autocomplete="tel" placeholder="1712345678" value="${escapeHtml(values.phone || "")}" required />
-              </div>
-            </div>
-
-            ${values.shopifyShop ? "" : `<div class="lf-field su-anim" style="--d:205ms">
-              <label for="suPlatform">Store platform</label>
-              <select id="suPlatform" name="storePlatform" class="su-select" required>${platformOptions}</select>
-            </div>`}
 
             <div class="lf-field su-anim" style="--d:230ms">
               <label for="suPw">Password</label>
@@ -3632,11 +3632,6 @@ function signupPage(error = "", values = {}) {
                 <input id="suPwConfirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Repeat password" required minlength="8" />
                 <button type="button" class="lf-pw-toggle" id="pw2Toggle" aria-label="Show password">${eyeSvg("eye2")}</button>
               </div>
-            </div>
-
-            <div class="lf-field su-anim" style="--d:330ms">
-              <label for="suReferral">How did you find us? <span class="su-optional">(optional)</span></label>
-              <select id="suReferral" name="referral" class="su-select">${referralOptions}</select>
             </div>
 
             <button type="submit" class="lf-btn-primary su-anim" style="--d:380ms" id="suSubmit">
@@ -6158,7 +6153,7 @@ async function trackTagiooCheckoutStep(step, { tenantId, plan, amount, orderId, 
     const eventId = `${step}_${orderId || tenantId}`;
     // Paddle checkout pushes GA4 begin_checkout from Paddle.js; send only the
     // deduplicating Meta event here, in the USD amount shown at checkout.
-    const paddle = step === "initiate_checkout" ? paddleCheckoutConfigFor(tenant) : { enabled: false };
+    const paddle = step === "initiate_checkout" ? paddleCheckoutConfigFor(tenant, loaded.data) : { enabled: false };
     if (paddle.enabled) {
       await sendTagiooFunnelEventToMetaCapi(spec.meta, tenant, { eventId, plan, amount: paddle.usdAmount, currency: "USD", orderId, when, visitor });
       return;
@@ -7149,12 +7144,13 @@ async function validateSignupInput(input) {
   const password = String(input.password || "");
   const confirmPassword = String(input.confirmPassword || input.confirm_password || "");
   const errors = [];
-  if (!fullName) errors.push("Full name is required.");
+  // Signup asks only for first name, email and password. Country comes from the
+  // visitor's location; phone, store platform and referral are optional.
+  if (!fullName) errors.push("First name is required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("Enter a valid email address.");
-  if (!phone) errors.push("Phone number is required.");
   if (password.length < 8) errors.push("Password must be at least 8 characters.");
   if (password !== confirmPassword) errors.push("Passwords do not match.");
-  if (!SIGNUP_STORE_PLATFORMS.includes(String(input.storePlatform || ""))) errors.push("Choose your store platform.");
+  if (input.storePlatform && !SIGNUP_STORE_PLATFORMS.includes(String(input.storePlatform))) errors.push("Choose your store platform.");
   if (errors.length) return { ok: false, errors };
 
   // Validation is read-only; share the dashboard's in-flight read instead of
@@ -7212,9 +7208,8 @@ async function addCustomerSignupLocked(input, visitor) {
   const passwordHash = String(input.passwordHash || "");
   const errors = [];
 
-  if (!fullName) errors.push("Full name is required.");
+  if (!fullName) errors.push("First name is required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("Enter a valid email address.");
-  if (!phone) errors.push("Phone number is required.");
   if (!passwordHash) {
     if (password.length < 8) errors.push("Password must be at least 8 characters.");
     if (password !== confirmPassword) errors.push("Passwords do not match.");
@@ -7347,12 +7342,27 @@ function paddleCatalogReady() {
 
 // USD card checkout is available in every country. BD tenants can also choose
 // their existing BDT manual invoice; selecting a country never hides Paddle.
-function paddleCheckoutConfigFor(tenant) {
+// Founding price for the first billed month (the one-time discount Paddle
+// applies after the trial). Fixed at $3 on every plan.
+const FOUNDING_FIRST_MONTH_USD = 3;
+
+// `data` (whole DB) is needed to count founding claims; without it the
+// checkout is quoted at full price.
+function paddleCheckoutConfigFor(tenant, data = null) {
   if (requiresShopifyBilling(tenant)) return { enabled: false };
   const planName = tenant.pendingPlan || "";
   const priceId = config.paddlePriceIds[planName] || "";
   if (!paddleCatalogReady() || !priceId) return { enabled: false };
+  const foundingDiscountId = data ? foundingDiscountForCheckout({
+    tenant,
+    tenants: data.tenants || [],
+    planName,
+    discountIds: config.paddleFoundingDiscountIds,
+    limit: config.foundingOfferLimit
+  }) : "";
   return {
+    foundingDiscountId,
+    foundingFirstMonthUsd: foundingDiscountId ? FOUNDING_FIRST_MONTH_USD : 0,
     enabled: true,
     localPaymentEnabled: tenant.country === "BD",
     clientToken: config.paddleClientToken,
@@ -7371,8 +7381,8 @@ function billingCurrencyForTenant(tenant) {
   return "BDT";
 }
 
-async function paddleCheckoutPageConfig(tenant) {
-  const checkout = paddleCheckoutConfigFor(tenant);
+async function paddleCheckoutPageConfig(tenant, data = null) {
+  const checkout = paddleCheckoutConfigFor(tenant, data);
   if (!checkout.enabled) return checkout;
   const result = await callPaddleApi(`/prices/${checkout.priceId}`, "GET");
   const trial = result.data?.trial_period;
@@ -8000,7 +8010,7 @@ async function activatePaddleTenant(paddleEvent) {
   return withDbLock(() => activatePaddleTenantLocked(paddleEvent));
 }
 
-async function activatePaddleTenantLocked({ tenantId, planName, amount, currency, paddleTransactionId, paddleSubscriptionId, paddleCustomerId, paddleNextBilledAt, paddleInvoiceNo, occurredAt, trialEndsAt = "" }) {
+async function activatePaddleTenantLocked({ tenantId, planName, amount, currency, paddleTransactionId, paddleSubscriptionId, paddleCustomerId, paddleNextBilledAt, paddleInvoiceNo, occurredAt, trialEndsAt = "", discountId = "" }) {
   if (!tenantId && !paddleSubscriptionId && !paddleCustomerId) {
     return { ok: false, status: 400, errors: ["Paddle transaction is not linked to a Tagioo customer."] };
   }
@@ -8103,6 +8113,11 @@ async function activatePaddleTenantLocked({ tenantId, planName, amount, currency
     pendingInvoiceNo: "",
     scheduledPlan: tenant.scheduledPlan === planName ? "" : (tenant.scheduledPlan || ""),
     scheduledPlanCycle: tenant.scheduledPlan === planName ? "" : (tenant.scheduledPlanCycle || ""),
+    // First founding redemption wins; it counts toward the founding limit.
+    foundingOffer: tenant.foundingOffer
+      || (discountId && isFoundingDiscountId(discountId, config.paddleFoundingDiscountIds)
+        ? { discountId, plan: planName, claimedAt: now.toISOString() }
+        : null),
     updatedAt: now.toISOString()
   };
 
@@ -13036,7 +13051,8 @@ async function processPaddleWebhook(payload) {
       paddleCustomerId: eventData.customer_id || "",
       paddleInvoiceNo: String(customData.invoiceNo || ""),
       occurredAt: payload.occurred_at,
-      trialEndsAt: eventData.next_billed_at
+      trialEndsAt: eventData.next_billed_at,
+      discountId: paddleDiscountIdFromEvent(eventData)
     });
     if (result.ok) invalidateOwnerDashboardCache();
     return response(result.ok ? 202 : (result.status || 400), result.ok ? { trial: true, duplicate: Boolean(result.duplicate) } : { errors: result.errors });
@@ -13073,7 +13089,8 @@ async function processPaddleWebhook(payload) {
       paddleCustomerId: eventData.customer_id || "",
       occurredAt: payload.occurred_at,
       paddleNextBilledAt: eventData.billing_period?.ends_at || "",
-      paddleInvoiceNo: String(customData.invoiceNo || "")
+      paddleInvoiceNo: String(customData.invoiceNo || ""),
+      discountId: paddleDiscountIdFromEvent(eventData)
     });
     if (result.ok) invalidateOwnerDashboardCache();
     return response(result.ok ? 202 : (result.status || 400), result.ok ? { activated: true, duplicate: Boolean(result.duplicate) } : { errors: result.errors });
@@ -13528,6 +13545,16 @@ const server = createServer(async (req, res) => {
         values.storePlatform = "shopify";
         values.shopifyShop = shopifyShop;
       }
+      // The form no longer asks for country: take it from the visitor's location
+      // (or the /bd, /global currency choice) so BD visitors keep bKash/Nagad and
+      // everyone else gets USD. Unknown → OTHER, never a silent BD default.
+      if (!values.country) {
+        const forcedCurrency = parseCookies(req.headers.cookie).tg_currency;
+        const detected = detectCountryCode(req);
+        values.country = forcedCurrency === "BDT" ? "BD"
+          : forcedCurrency === "USD" && detected === "BD" ? "OTHER"
+          : (detected || "OTHER");
+      }
       // Shopify stores pay through Shopify App Pricing, never a Tagioo checkout.
       if (values.storePlatform === "shopify") {
         values.plan = "";
@@ -13719,7 +13746,7 @@ const server = createServer(async (req, res) => {
       const tenant = loaded.available ? (loaded.data.tenants || []).find((t) => t.id === session.tenantId) : null;
       // Nothing to pay for (free, already claimed, or already active) → dashboard.
       if (!tenant || !checkoutRequired(tenant, loaded.data)) { redirect(res, "/"); return; }
-      htmlResponse(res, 200, checkoutPage({ instructions: paymentInstructionsFor(tenant, loaded.data), paddle: await paddleCheckoutPageConfig(tenant) }));
+      htmlResponse(res, 200, checkoutPage({ instructions: paymentInstructionsFor(tenant, loaded.data), paddle: await paddleCheckoutPageConfig(tenant, loaded.data) }));
       return;
     }
 
@@ -13756,7 +13783,7 @@ const server = createServer(async (req, res) => {
       if (!tenant || !checkoutRequired(tenant, loaded.data)) { redirect(res, "/"); return; }
       htmlResponse(res, 400, checkoutPage({
         instructions: paymentInstructionsFor(tenant, loaded.data),
-        paddle: await paddleCheckoutPageConfig(tenant),
+        paddle: await paddleCheckoutPageConfig(tenant, loaded.data),
         error: (result.errors || ["Payment submission failed."]).join(" "),
         values
       }));
