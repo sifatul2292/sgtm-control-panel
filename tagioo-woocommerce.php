@@ -3,7 +3,7 @@
  * Plugin Name:       Tagioo Server-Side Tracking for WooCommerce
  * Plugin URI:        https://tagioo.com/woocommerce
  * Description:       Server-side tracking for WooCommerce. Loads Google Tag Manager, pushes GA4 ecommerce events to the dataLayer and sends a server-side purchase hit to your server-side GTM container.
- * Version:           2.7.0
+ * Version:           2.7.1
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Requires Plugins:  woocommerce
@@ -13,12 +13,12 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       tagioo-for-woocommerce
  * WC requires at least: 7.0
- * WC tested up to:   11.2
+ * WC tested up to:   11.3
  */
 
 defined('ABSPATH') || exit;
 
-define('TAGIOO_VERSION', '2.7.0');
+define('TAGIOO_VERSION', '2.7.1');
 define('TAGIOO_OPTION',  'tagioo_settings');
 define('TAGIOO_META_FBP',   '_tagioo_fbp');
 define('TAGIOO_META_FBC',   '_tagioo_fbc');

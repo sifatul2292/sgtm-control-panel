@@ -4,34 +4,38 @@ Tags: woocommerce, server-side tracking, google tag manager, ga4, conversions ap
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.7.0
+Stable tag: 2.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Server-side tracking for WooCommerce: GTM, GA4 ecommerce dataLayer events and a server-side purchase hit to your server-side GTM container.
+Send WooCommerce purchases to GA4, Meta and TikTok from your own server with server-side GTM, plus a complete GA4 ecommerce dataLayer.
 
 == Description ==
 
-Tagioo Server-Side Tracking for WooCommerce connects your store to Google Tag Manager and to a server-side Google Tag Manager (sGTM) container, so purchases are still recorded when a browser pixel is blocked or the shopper closes the tab.
+Ad blockers, Safari's tracking limits and closed browser tabs stop many purchases from ever reaching GA4, Meta or TikTok. **Tagioo Server-Side Tracking for WooCommerce sends every paid order from your WordPress server to your own server-side Google Tag Manager (sGTM) container**, so the sale is recorded even when the browser pixel never fires.
 
-**What it does**
+It also gives your Google Tag Manager web container a complete GA4 ecommerce dataLayer, so you don't need a separate GTM plugin.
 
-* Adds the Google Tag Manager snippet to your store (optional — turn it off if you already load GTM).
-* Pushes GA4 ecommerce events to the dataLayer: `view_item`, `view_item_list`, `search`, `add_to_cart`, `remove_from_cart`, `view_cart`, `begin_checkout`, `add_shipping_info`, `add_payment_info` and `purchase`. Works with the classic shortcode checkout and the Cart and Checkout Blocks.
-* Sends a server-side GA4 purchase hit to your sGTM container when an order is paid (or reaches Processing for cash on delivery and bank transfer). The hit runs in the background with retries, so a slow server never blocks checkout.
-* Adds a shared `event_id` to browser and server events so Meta and TikTok can deduplicate them.
-* Stores the Meta `_fbp` / `_fbc` identifiers as first-party cookies and saves them on the order for better conversion matching.
-* Optional cookie consent: a built-in Accept / Reject banner wired to Google Consent Mode v2, or read the choice from CookieYes, Complianz, Cookiebot, OneTrust or the WP Consent API.
-* Optional Custom Loader: load `gtm.js` through your own sGTM domain instead of googletagmanager.com.
+= What it does =
+
+* **Server-side purchase hit.** When an order is paid (or reaches Processing, for cash on delivery and bank transfer), the plugin sends a GA4 purchase event from your server to your sGTM container. It runs in the background, so checkout is never slowed down, and it tries again if your sGTM server is briefly unavailable.
+* **GA4 ecommerce dataLayer.** Pushes `view_item`, `view_item_list`, `search`, `add_to_cart`, `remove_from_cart`, `view_cart`, `begin_checkout`, `add_shipping_info`, `add_payment_info` and `purchase` with items, value and currency. Works with the classic checkout and the Cart and Checkout Blocks, including AJAX add to cart and quantity changes.
+* **Customer data for better matching.** Purchase events include the billing email, phone number (in international format), name and address, so your server tags can hash them and send them to Meta and TikTok. Logged-in shoppers' details are added to earlier events too.
+* **No double counting.** Browser and server events share an `event_id` (the WooCommerce order ID for purchases), which Meta and TikTok use to deduplicate them.
+* **Longer-lasting Meta identifiers.** Turns the `fbclid` from an ad click into the `_fbc` cookie on the landing page, keeps `_fbp` and `_fbc` as first-party cookies set by your server, and saves them on the order.
+* **Google Tag Manager snippet.** Adds your GTM container to every page. Turn it off if your theme or another plugin already loads GTM.
+* **Cookie consent (optional).** Show Tagioo's Accept / Reject banner with Google Consent Mode v2, or read the shopper's choice from CookieYes, Complianz, Cookiebot, OneTrust or the WP Consent API. The choice is sent with the server-side purchase hit so your sGTM tags can respect it.
+* **Custom Loader (optional).** Loads `gtm.js` from your sGTM domain instead of googletagmanager.com, for servers set up to serve it (Tagioo-hosted servers are).
 * Compatible with WooCommerce High-Performance Order Storage (HPOS).
 
-**What you need**
+= What you need =
 
-* A Google Tag Manager web container.
-* A server-side GTM container on your own domain (for the server-side purchase hit). You can host it yourself or use [Tagioo](https://tagioo.com).
-* A GA4 Measurement ID and Measurement Protocol API secret.
+* WooCommerce.
+* A Google Tag Manager web container whose tags (for example GA4, Meta Pixel and TikTok Pixel) use the dataLayer events above.
+* A server-side GTM container on your own subdomain, such as `sgtm.yourstore.com`, with a GA4 client and the server tags you want (for example GA4, Meta Conversions API and TikTok Events API). You can host it yourself or use [Tagioo](https://tagioo.com), which sets up both containers for you.
+* Your GA4 Measurement ID and a GA4 Measurement Protocol API secret.
 
-All features in the plugin are free. The plugin does not lock any feature behind a licence or account.
+Every feature in the plugin is free. Nothing is locked behind a licence or account, and it works with any server-side GTM container, not only Tagioo's.
 
 == External services ==
 
@@ -74,14 +78,22 @@ You are responsible for telling shoppers about this tracking in your privacy pol
 
 == Installation ==
 
-1. Install and activate WooCommerce.
-2. Upload the plugin through Plugins → Add New, or search for "Tagioo Server-Side Tracking for WooCommerce", then activate it.
-3. Go to WooCommerce → Tagioo.
-4. Enter your GTM Container ID.
-5. For the server-side purchase hit, enter your sGTM domain, GA4 Measurement ID and GA4 API secret.
-6. Choose the events you want, set cookie consent if your store needs it, and save.
+1. Make sure WooCommerce is installed and active.
+2. In WordPress, go to **Plugins → Add New Plugin**, search for "Tagioo Server-Side Tracking", click **Install Now**, then **Activate**.
+3. Go to **WooCommerce → Tagioo**.
+4. **GTM:** enter your GTM container ID (`GTM-XXXXXXX`). If your theme or another plugin already adds GTM, untick **Inject GTM snippet** so it doesn't load twice.
+5. **Server-side GTM:** enter your sGTM domain (for example `https://sgtm.yourstore.com`), your GA4 Measurement ID (`G-XXXXXXXXXX`) and a GA4 Measurement Protocol API secret. To create the secret, go to GA4 → Admin → Data streams → your web stream → Measurement Protocol API secrets → Create. The server-side purchase hit only runs when all three are filled in.
+6. **Events:** all events are on by default. Untick any you don't want.
+7. **Cookie consent:** leave it **Off**, choose **Show Tagioo consent banner**, or choose **Use my own cookie banner plugin** if your store already has one.
+8. Click **Save Settings**.
 
-If you already load GTM with another plugin or your theme, untick "Inject GTM snippet" so it does not load twice.
+= Check that it works =
+
+1. Open a product page with GTM Preview mode (Tag Assistant) running. You should see a `view_item` event with the product's name, price and currency.
+2. Place a test order and make sure it is paid or Processing. Within a few minutes the purchase should appear in GA4 Realtime, and in Meta Events Manager as a server event if your sGTM container sends to Meta.
+3. If it doesn't, check **WooCommerce → Status → Logs** for entries with the source `tagioo`.
+
+The server-side purchase hit is sent by WP-Cron, which runs when your site gets visits. On a store with very little traffic, a real server cron job makes the hit arrive sooner.
 
 == Frequently Asked Questions ==
 
@@ -91,7 +103,7 @@ No. The plugin works with any server-side GTM container you control. Tagioo is o
 
 = Will purchases be counted twice? =
 
-No. The browser purchase event and the server-side hit share the same `event_id` (the WooCommerce order ID), and GA4 deduplicates by `transaction_id`.
+No. The browser purchase event and the server-side hit share the same `event_id` (the WooCommerce order ID), which Meta and TikTok use to keep only one of them. Make sure your browser pixel tags in GTM pass the `event_id` from the dataLayer. Both hits also carry the same GA4 `transaction_id`.
 
 = Does it work with the Checkout Block? =
 
@@ -103,11 +115,21 @@ Yes. Use the `tagioo_server_purchase_params` filter. Return modified parameters,
 
 = Where do I see errors from the server-side hit? =
 
-Failed attempts are retried up to five times and logged in WooCommerce → Status → Logs under the source `tagioo`.
+The plugin tries each purchase up to five times, waiting a little longer each time (1, 2, 3 and 4 minutes). Failed attempts are logged in WooCommerce → Status → Logs under the source `tagioo`.
+
+== Screenshots ==
+
+1. Settings: GTM container, Custom Loader and cookie consent options.
+2. Server-side GTM settings and the ecommerce events to send to the dataLayer.
+3. The optional Tagioo cookie consent banner on a WooCommerce store.
 
 == Changelog ==
 
+= 2.7.1 =
+* Tested with WooCommerce 11.3 and WordPress 7.1.
+
 = 2.7.0 =
+* Renamed to Tagioo Server-Side Tracking for WooCommerce.
 * Inline scripts and styles now use the WordPress script and style APIs.
 * Escaping and input sanitizing hardened throughout.
 * Phone numbers sent for ad matching now get the right country code for every country (WooCommerce's calling-code table), including Bangladesh (+880), North America and the Caribbean (+1), Russia and Kazakhstan (+7) and Italian landlines. The store's base country is used when an order has no billing country.
@@ -121,6 +143,9 @@ Failed attempts are retried up to five times and logged in WooCommerce → Statu
 * Added `view_item_list`, `search`, `view_cart`, `remove_from_cart`, `add_shipping_info` and `add_payment_info` events.
 
 == Upgrade Notice ==
+
+= 2.7.1 =
+Compatibility update for WooCommerce 11.3. No settings change.
 
 = 2.7.0 =
 Security hardening and a fix for Bangladesh phone numbers sent to Meta.
