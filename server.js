@@ -18,6 +18,7 @@ import { appendProtectedDataAudit } from "./protected-data-audit.js";
 import { staffPasswordPolicyErrors } from "./staff-password-policy.js";
 import { foundingDiscountForCheckout, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 import { openPaddleInbox } from "./paddle-inbox.js";
+import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
 import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
 import { attachEventHistory, archiveEventHistory } from "./history-archive.js";
@@ -13035,6 +13036,7 @@ async function processPaddleWebhook(payload) {
   const eventData = payload.data || {};
 
   if (eventType === "subscription.trialing") {
+  rendered = withFoundingBar(rendered, foundingBarEnabled());
     const customData = eventData.custom_data || {};
     const planName = paddlePlanNameFromItems(eventData.items, config.paddlePriceIds);
     if (!eventData.id || eventData.status !== "trialing" || !eventData.next_billed_at) {
