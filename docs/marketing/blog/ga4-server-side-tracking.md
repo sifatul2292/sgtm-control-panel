@@ -5,7 +5,7 @@ description: "Set up GA4 server-side tracking in 8 steps: how the GA4 client wor
 category: Google
 keyword: ga4 server side tracking
 published: 2026-10-27
-updated: 2026-11-26
+updated: 2026-12-04
 summary: Set up GA4 through a server GTM container, track purchases with transaction_id, and fix the issues that make server-side data look wrong.
 related: server-side-gtm-setup, conversion-tracking-discrepancies, woocommerce-purchase-tracking-checklist
 featured: false
@@ -166,7 +166,7 @@ For `purchase`, these fields matter most:
 - **`value` and `currency`.** The order total as a number, plus an ISO currency code. A missing currency is a common reason revenue shows as zero.
 - **`items`.** Item ID, name, price and quantity, so product reports work.
 
-On Shopify, these events come from a Custom Pixel; our guide to [Shopify server-side tracking](/blog/shopify-server-side-tracking) walks through that setup.
+On Shopify, these events come from an app pixel, such as the Tagioo app's, or a Custom Pixel; our guide to [Shopify server-side tracking](/blog/shopify-server-side-tracking) walks through that setup.
 
 ### How does GA4 deduplicate purchases?
 

@@ -1,11 +1,11 @@
 ---
 title: "Shopify Server-Side Tracking: How It Works and How to Set It Up (2026)"
 seoTitle: "Shopify Server-Side Tracking and Tagging: Setup Guide (2026)"
-description: "How Shopify server-side tracking works with Custom Pixels in 2026: what changed, your options, a 5-step setup, and how to avoid double counting purchases."
+description: "How Shopify server-side tracking works in 2026: Custom Pixels vs app pixels, your options, a 5-step app setup, and how to avoid double counting purchases."
 category: Ecommerce
 keyword: server side tracking shopify
 published: 2026-10-26
-updated: 2026-11-26
+updated: 2026-12-04
 summary: "How Customer events, the pixel sandbox and Optimized sharing changed Shopify tracking, and how to go server-side without double counting."
 related: meta-conversions-api, server-side-gtm-setup, conversion-tracking-discrepancies
 featured: false
@@ -157,51 +157,49 @@ To pick a host for that server container, see our guide to [Stape alternatives](
 
 Not sure what your storefront runs today? The free [Website Tracking Checker](/website-tracking-checker) scans a public site for tags, IDs, consent setup and first-party routing.
 
-## How do you set up Shopify server-side tracking with a Custom Pixel?
+## How do you set up Shopify server-side tracking with an app?
 
-Here's the setup with Tagioo, which runs a dedicated server GTM container for your store and generates the Custom Pixel and container files. No theme edits or app install are needed. A Tagioo Shopify app is coming soon.
+Here's the setup with Tagioo, which runs a dedicated server GTM container for your store. The [Tagioo Server-Side Tracking app](https://apps.shopify.com/tagioo-tracking) on the Shopify App Store connects your store. No theme edits, no Custom Pixel code and no Web GTM container are needed.
 
-You'll need a Google account with a Web and a Server GTM container.
+You'll need a Google account with a **Server** GTM container.
 
 | Step | Where | What you do |
 |---|---|---|
-| 1 | Google Tag Manager + Tagioo | Copy the server container config; create a Tagioo container |
-| 2 | DNS provider | Add one CNAME for `track.yourstore.com` |
-| 3 | Setup Assistant | Choose Shopify, pick destinations, import `web.json` and `server.json` |
-| 4 | Shopify admin | Add the Custom Pixel and set its permissions |
-| 5 | GTM, Meta, Tagioo | Test one order, then publish |
+| 1 | Shopify App Store | Install the Tagioo app |
+| 2 | Tagioo app in Shopify admin | Create your free workspace, or sign in to link an existing one |
+| 3 | Tagioo app + Google Tag Manager | Add your container and click Connect |
+| 4 | DNS provider + GTM | Add one CNAME; import the server template |
+| 5 | Shopify, Meta, Tagioo | Test one order, then publish |
 
-### Step 1: Create your container
+### Step 1: Install the app
 
-In Google Tag Manager, open your **Server** container, click its container ID, choose **Manually provision tagging server** and copy the **Container Config**.
+Find [Tagioo Server-Side Tracking on the Shopify App Store](https://apps.shopify.com/tagioo-tracking) and click **Install**. You can open it any time from **Apps** in your Shopify admin.
 
-Then [sign up](/signup) for Tagioo, create a container, paste the config and choose a tracking subdomain such as `track.yourstore.com`. The Free plan includes 15,000 events per 30 days and needs no card.
+### Step 2: Create or link your workspace
 
-### Step 2: Point your subdomain at Tagioo
+Click **Create my free Tagioo workspace**. Already use Tagioo? Click **Sign in to link that account** instead.
 
-Add the CNAME record shown in your dashboard at your DNS provider. SSL is issued automatically once it resolves.
+### Step 3: Add your container and connect
 
-### Step 3: Generate and import your GTM files
+In your Server GTM container, go to **Admin → Container settings → Manually provision tagging server** and copy the Container Config.
 
-In the Setup Assistant, choose **Shopify**, enter your Web GTM container ID and pick your destinations: Meta Pixel and Conversions API, GA4, TikTok, Google Ads.
+In the app, enter a tracking subdomain such as `track.yourstore.com`, the Container Config and your GA4 Measurement ID, plus your Meta Pixel ID and Conversions API token if you use Meta. Click **Add container and connect**.
 
-Generate `web.json` and `server.json`, then import each into the matching GTM container using **Merge**.
+The app installs its app pixel, which sends the full funnel from `page_view` and `view_item` to `begin_checkout`, `add_payment_info` and `purchase`. It also listens to Shopify's `orders/paid` webhook, so every paid order is sent from Shopify's backend too. Both copies use the Shopify order ID as `transaction_id` and Meta's `event_id`.
 
-### Step 4: Add the Custom Pixel
+### Step 4: Point your subdomain and import the template
 
-In Shopify admin, go to **Settings → Customer events → Add custom pixel**. Name it "Tagioo" and paste the code from the Setup Assistant.
+Under **Finish setup**, the app shows a CNAME record. Add it at your DNS provider and click **Check DNS**. SSL is issued automatically once it resolves.
 
-Set the pixel's customer privacy permissions (for example, require Analytics and Marketing consent where applicable). Click **Save**, then **Connect**.
-
-The pixel loads your web container inside Shopify's sandbox and sends the full funnel, from `page_view` and `view_item` to `begin_checkout`, `add_payment_info` and `purchase`. The Shopify order ID is used as both `transaction_id` and Meta's `event_id`.
+Then click **Download server container template** and import it into your Server GTM container with **Merge**.
 
 ### Step 5: Test one order, then publish
 
-Use the testing checklist below. When the order shows up correctly, publish both containers.
+Use the testing checklist below. When the order shows up correctly, publish the server container.
 
-The [Shopify page](/shopify) has the overview, and the [docs](/docs) have the step-by-step reference.
+The [Shopify page](/shopify) has the overview, and the [docs](/docs#shopify) have the step-by-step reference.
 
-One honest limit: this manual pixel covers browser and checkout events. Backend order recovery from Shopify's `orders/paid` webhook will come with the Tagioo Shopify app. Until then, purchases still need `checkout_completed` to fire.
+Because purchases also arrive from the `orders/paid` webhook, an order still reaches your server container when `checkout_completed` never fires in the browser, for example when the thank-you page fails to load.
 
 Prefer to watch a full build first? Analytics Mania walks through server-side tagging for Shopify end to end:
 
@@ -235,7 +233,7 @@ Before changing anything, write down every app pixel and Custom Pixel in Custome
 Server-side tracking does **not** bypass consent.
 
 - **Pixels respect Shopify's consent signals.** Shopify's docs say that in regions where customers must consent to tracking, app pixel callbacks run only after consent is given.
-- **Custom Pixels run under the privacy permissions you set** on each pixel.
+- **Pixels run under Shopify's customer privacy settings.** Custom Pixels use the permissions you set on each one; app pixels, including Tagioo's, follow the shopper's consent choice.
 - **Your consent banner** should use Shopify's [Customer Privacy API](https://shopify.dev/docs/api/customer-privacy), so the choice reaches your pixels.
 - **Your server container** should only forward what that consent allows.
 
@@ -243,7 +241,7 @@ You remain responsible for your consent configuration. This isn't legal advice.
 
 ## How do you test Shopify server-side tracking?
 
-1. **Check Customer events.** Confirm your Custom Pixel shows as connected, and note its permissions.
+1. **Check Customer events.** Confirm your tracking pixel (the Tagioo app pixel, or your Custom Pixel) shows as connected, and note its settings.
 2. **Open server container Preview.** Browse your store: view a product, add to cart, start checkout. Requests should arrive and the Meta, GA4 and TikTok tags should fire ([Google's debugging guide](https://developers.google.com/tag-platform/tag-manager/server-side/debug)).
 3. **Place a controlled test order** you can cancel or refund.
 4. **Meta Test Events.** Browser and server Purchase events should share the order ID as `event_id` and show as deduplicated.
@@ -281,11 +279,11 @@ Some gap stays normal. Not every buyer clicked an ad, and consent and attributio
 
 [Tagioo](/features) hosts a dedicated server GTM container on your own tracking subdomain, with DNS guidance and automatic SSL.
 
-The Setup Assistant generates the Custom Pixel plus Web and Server containers for Meta CAPI, GA4, TikTok and Google Ads. Purchases go to Meta and GA4 from your own domain, with the order ID as `event_id`.
+The [Tagioo Shopify app](https://apps.shopify.com/tagioo-tracking) connects your store in one click: an app pixel for the browser funnel, plus Shopify's `orders/paid` webhook for every paid order. Purchases go to Meta and GA4 from your own domain, with the order ID as `event_id`.
 
 You also get a live event log and a **purchase gap alert** when today's tracked purchases drop well below your 7-day average.
 
-The Free plan includes 15,000 events per 30 days, with no card. Paid plans start at $30 a month with a 3-day free trial. See [pricing](/pricing).
+The Free plan includes 15,000 events per 30 days, with no card. Paid plans start at $30 a month, chosen in the app and billed through Shopify. See [Tagioo for Shopify](/shopify).
 
 ## Sources and further reading
 
@@ -303,11 +301,11 @@ The Free plan includes 15,000 events per 30 days, with no card. Paid plans start
 
 Partly. The Facebook & Instagram channel can send purchase events through Meta's Conversions API at the Enhanced or Maximum data-sharing level.
 
-For one server that feeds several platforms from your own domain, stores usually use server GTM fed by a Custom Pixel, or an app.
+For one server that feeds several platforms from your own domain, stores usually use server GTM fed by an app pixel, such as the Tagioo app, or by a Custom Pixel.
 
 ### Do I need Shopify Plus for server-side tracking?
 
-No. A server GTM setup connected through a Custom Pixel under Settings → Customer events doesn't require Plus.
+No. A server GTM setup connected through an app or a Custom Pixel under Settings → Customer events doesn't require Plus.
 
 ### Will my purchases be counted twice if I keep the Facebook & Instagram channel?
 
@@ -337,4 +335,4 @@ Yes. Each Custom Pixel runs under the customer privacy permissions you set in Sh
 
 ### How much does Shopify server-side tracking cost with Tagioo?
 
-The Free plan includes 15,000 events per 30 days with no card. Paid plans are $30, $50 and $100 a month, each with a 3-day free trial. See [pricing](/pricing).
+The Free plan includes 15,000 events per 30 days with no card. Paid plans are $30, $50 and $100 a month, chosen in the Tagioo app and billed on your Shopify invoice. See [Tagioo for Shopify](/shopify).

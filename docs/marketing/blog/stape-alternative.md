@@ -5,7 +5,7 @@ description: "Stape alternatives for server-side GTM compared: TAGGRS, Addingwel
 category: Comparisons
 keyword: stape alternative
 published: 2026-10-21
-updated: 2026-11-26
+updated: 2026-12-04
 summary: A fair look at Stape and six alternatives for server-side GTM hosting: pricing units, free tiers, limits, setup help and how to migrate.
 related: server-side-gtm-setup, server-side-tagging-cost, first-party-tracking
 featured: false
@@ -177,7 +177,7 @@ All competitor details are as of October 2026, from the linked pages. "Not liste
 | [Tracklution](https://www.tracklution.com/pricing) | Events | Up to 5,000 events/month | Grow from €39.20/month billed annually (50K events) | First-party tracking on all tiers | Plug-and-play apps listed | Tracking dashboard on all tiers |
 | [Elevar](https://apps.shopify.com/gtm-datalayer-by-elevar) | Orders | Base: 100 orders/month | Core $225/month, 2,000 orders | Not listed | Shopify app | Monitoring and alerts listed |
 | [Google Cloud Run](https://developers.google.com/tag-platform/tag-manager/server-side/cloud-run-setup-guide) | Compute (you pay Google Cloud) | None specific to sGTM | About $45/month per server by Google's estimate | You map the domain yourself | None | You build it |
-| [Tagioo](/pricing) | Events | 15,000 events per 30 days, no card | Starter $30/month (3-day free trial) | Custom subdomain with automatic SSL; Custom Loader for WooCommerce | WooCommerce plugin; Shopify Custom Pixel guide | Event Logs, Purchase Inspector, tracking test |
+| [Tagioo](/pricing) | Events | 15,000 events per 30 days, no card | Starter $30/month (3-day free trial) | Custom subdomain with automatic SSL; Custom Loader for WooCommerce | WordPress.org plugin for WooCommerce; Shopify App Store app | Event Logs, Purchase Inspector, tracking test |
 
 ## Stape vs TAGGRS: what's the difference?
 
@@ -259,8 +259,8 @@ Tagioo is a managed sGTM host for store owners and agencies who don't want to bu
 
 - **Generated containers.** The Setup Assistant produces ready-to-import Web and Server GTM files for GA4, Meta Conversions API, TikTok Events API and Google Ads (Conversion Linker, purchase, dynamic remarketing). You import, preview and publish. See [how it works](/how-it-works).
 - **A dedicated container per customer.** Your own isolated sGTM container, not a shared proxy, with preview mode, on a subdomain like `track.yourstore.com` with DNS guidance and automatic SSL.
-- **WooCommerce plugin.** [Tagioo for WooCommerce](/woocommerce) pushes a GA4 ecommerce data layer and fires a server-side purchase hit, so purchases can still be recorded when the thank-you page tag never fires (deduplicated on transaction ID). An optional Custom Loader serves gtm.js and gtag.js from your own domain, subject to the visitor's consent choices.
-- **Shopify.** A guided [Shopify setup](/shopify) uses a Custom Pixel to send purchases to Meta and GA4 from your own tracking domain.
+- **WooCommerce plugin.** [Tagioo for WooCommerce](/woocommerce), free on [WordPress.org](https://wordpress.org/plugins/tagioo-for-woocommerce/), pushes a GA4 ecommerce data layer and fires a server-side purchase hit, so purchases can still be recorded when the thank-you page tag never fires (deduplicated on transaction ID). An optional Custom Loader serves gtm.js and gtag.js from your own domain, subject to the visitor's consent choices.
+- **Shopify app.** The [Tagioo app on the Shopify App Store](https://apps.shopify.com/tagioo-tracking) connects a store in one click. Its app pixel and Shopify's `orders/paid` webhook send purchases to Meta and GA4 from your own tracking domain. On Shopify, plans are billed through Shopify.
 - **Meta CAPI deduplication.** Server events carry hashed match keys, fbp/fbc and an event_id that matches the Pixel (for purchases, the order ID). See our [deduplication checklist](/blog/meta-capi-deduplication-checklist).
 - **Visibility.** Real-time event counts, Event Logs, a Purchase Inspector, and a "Run tracking test" that checks your GA4 server container is published and your Meta CAPI credentials work.
 - **Pricing.** Free with 15,000 events per 30 days and no card. Starter $30/month, Pro $50, Enterprise $100, with a 3-day free trial on paid plans. See [pricing](/pricing).

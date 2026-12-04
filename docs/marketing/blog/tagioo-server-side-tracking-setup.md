@@ -5,7 +5,7 @@ description: The full Tagioo setup: GTM server container, tracking subdomain and
 category: Getting started
 keyword: tagioo setup
 published: 2026-10-12
-updated: 2026-10-20
+updated: 2026-12-04
 summary: From a new Tagioo account to a published, verified setup: domain, templates, store connection and your first test order.
 related: server-side-gtm-setup, woocommerce-server-side-tracking, shopify-server-side-tracking
 featured: false
@@ -26,7 +26,7 @@ The hands-on part isn't long. The main wait is usually for DNS to resolve.
 > - You need **three kinds of access**: Google Tag Manager admin, your domain's DNS, and your website (WordPress, Shopify Admin or your code).
 > - Tagioo hosts the server container and issues **SSL automatically** once one CNAME record resolves.
 > - **Setup Assistant** generates `web.json` and `server.json` for GA4, Meta CAPI, TikTok Events API and Google Ads. You import, preview and publish.
-> - On **WooCommerce**, the Tagioo plugin handles the ecommerce data layer. On **Shopify**, a Custom Pixel does the job.
+> - On **WooCommerce**, the free Tagioo plugin from WordPress.org handles the ecommerce data layer. On **Shopify**, the Tagioo app from the Shopify App Store connects your store in one click.
 > - Don't trust the numbers until **five checks** pass, ending in the platforms' own test tools.
 
 In this guide, you'll find every step from a new account to a published setup, what goes in each field, how to test a purchase end to end, and fixes for the problems we see most.
@@ -42,9 +42,9 @@ Five minutes of prep here saves a lot of back-and-forth later.
 | You'll need | Why | Where to find it |
 |---|---|---|
 | Admin access to Google Tag Manager | To create a Server container and import files | [tagmanager.google.com](https://tagmanager.google.com/) |
-| A Web GTM container | It runs on your site and sends events to your server | GTM, container ID `GTM-XXXXXXX` |
+| A Web GTM container | It runs on your site and sends events to your server (not needed on Shopify, where the app pixel does this) | GTM, container ID `GTM-XXXXXXX` |
 | DNS access for your domain | To add **one CNAME record** | Your registrar, Cloudflare or DNS host |
-| Website access | To install the plugin or pixel | WordPress admin, Shopify Admin, or your code |
+| Website access | To install the plugin or app | WordPress admin, Shopify admin, or your code |
 | Destination IDs | So the templates are pre-filled | GA4 measurement ID, Meta Pixel ID and CAPI access token, and so on |
 | One test order | To check everything end to end | A cheap product you can buy and refund |
 
@@ -125,7 +125,6 @@ Setup Assistant is a 4-step wizard in your dashboard. It builds two ready-to-imp
 |---|---|
 | GA4 Measurement ID (`G-…`) | Sends events to your GA4 property |
 | GA4 API Secret | Enables server-side purchase recovery |
-| Web GTM Container ID (`GTM-…`) | Required for the Shopify manual pixel |
 | Meta Pixel ID | Your Meta dataset |
 | Meta CAPI Access Token | Lets the server container send events to Meta |
 | Meta Test Event Code | Shows your test events in Meta's Test Events tool |
@@ -171,15 +170,15 @@ This is where your store starts sending real events. Pick the path for your plat
 
 | Platform | How it connects | Backend purchase hit |
 |---|---|---|
-| WooCommerce | Tagioo WordPress plugin, downloaded from Setup Assistant | Yes, deduplicated on `transaction_id` |
-| Shopify | Custom Pixel under **Settings → Customer events** | Not with the manual pixel |
+| WooCommerce | Tagioo plugin from the WordPress.org plugin directory | Yes, deduplicated on `transaction_id` |
+| Shopify | Tagioo app from the Shopify App Store | Yes, from Shopify's `orders/paid` webhook |
 | Laravel or custom | Self-service Laravel Bridge, or your own data layer | Laravel Bridge, after field mapping |
 
 ### WooCommerce
 
-1. **Download the plugin** from Setup Assistant.
-2. **Upload it** in WordPress under **Plugins → Add New → Upload Plugin**, then activate it.
-3. **Paste your container's tracking ID** when prompted.
+1. **Install the plugin.** In WordPress, go to **Plugins → Add New Plugin**, search for **Tagioo Server-Side Tracking** and click **Install Now**, then **Activate**. You can also find it on [WordPress.org](https://wordpress.org/plugins/tagioo-for-woocommerce/).
+2. **Open WooCommerce → Tagioo.** Enter your Web GTM container ID, your tracking domain, your GA4 Measurement ID and a GA4 API secret.
+3. **Click Save Settings.**
 
 That's it. No GTM4WP and no manual data layer coding.
 
@@ -193,14 +192,14 @@ Optionally, the **Custom Loader** serves `gtm.js` and `gtag.js` from your own do
 
 ### Shopify
 
-1. **Copy the pixel code.** In Setup Assistant, click **Copy custom pixel code**.
-2. **Add a custom pixel.** In Shopify Admin, go to **Settings → Customer events → Add custom pixel**, name it "Tagioo" and paste the code.
-3. **Set permissions** to require Analytics and Marketing consent where applicable.
-4. **Save, then Connect.**
+1. **Install the app.** Find [Tagioo Server-Side Tracking on the Shopify App Store](https://apps.shopify.com/tagioo-tracking) and click **Install**.
+2. **Link your account.** Open the app from **Apps** in Shopify admin and click **Sign in to link that account**. New to Tagioo? Click **Create my free Tagioo workspace** instead.
+3. **Connect your container.** Click **Connect** next to the container for this store, or add one from the app's form.
+4. **Finish setup.** Add the CNAME record the app shows and click **Check DNS**, then download the server container template from the app and import it into your Server GTM container.
 
-The pixel loads your Web GTM container inside Shopify's pixel sandbox and sends the standard funnel events through `purchase`. The Shopify order ID is used as both `transaction_id` and `event_id`, so Meta can deduplicate browser and server copies.
+The app installs a Shopify app pixel that sends the standard funnel events through `purchase`. It also sends every paid order from Shopify's `orders/paid` webhook, so a purchase still arrives when the browser event is lost. Both copies use the Shopify order ID as `transaction_id` and `event_id`, so each purchase counts once.
 
-One warning: don't run this pixel alongside another pixel that sends the same events to the same GTM container, or purchases will count twice.
+One warning: on Shopify you only need the **server** file. Don't import `web.json` or add another pixel that sends the same events, or purchases will count twice.
 
 > **Recommended article:** [Shopify server-side tracking guide](/blog/shopify-server-side-tracking)
 
@@ -301,11 +300,11 @@ Yes. Import with **Merge** so your existing tags stay. Then review any tags that
 
 ### Does Tagioo work with Shopify?
 
-Yes, through a Shopify Custom Pixel. You add it under **Settings → Customer events**, and it sends events to GA4 and Meta from your own tracking domain. See our [Shopify guide](/shopify).
+Yes. Install the [Tagioo app from the Shopify App Store](https://apps.shopify.com/tagioo-tracking). It connects your store in one click and sends events to GA4 and Meta from your own tracking domain, including paid orders from Shopify's backend. See our [Shopify guide](/shopify).
 
 ### Does server-side tracking with Tagioo replace my consent banner?
 
-No. Server-side tracking never bypasses consent. Keep your consent banner. The web template includes Consent Mode v2 defaults, and the Shopify pixel can require Analytics and Marketing consent.
+No. Server-side tracking never bypasses consent. Keep your consent banner. The web template includes Consent Mode v2 defaults, and the Tagioo Shopify app pixel follows Shopify's customer privacy settings.
 
 ### Is the Tagioo Free plan enough to test?
 

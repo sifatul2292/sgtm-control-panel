@@ -5,7 +5,7 @@ description: "Set up server side tracking for WooCommerce: why purchases go miss
 category: Ecommerce
 keyword: server side tracking woocommerce
 published: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-04
 summary: "Why WooCommerce stores lose purchases in the browser, what server-side GTM fixes (and what it doesn't), and a tested setup."
 related: woocommerce-purchase-tracking-checklist, meta-capi-woocommerce, server-side-gtm-setup
 featured: false
@@ -207,7 +207,7 @@ Take a minute to look through the tags so you know what was added.
 
 ### Step 5: Install the Tagioo for WooCommerce plugin
 
-In WordPress, go to **Plugins → Add New → Upload Plugin**, upload the zip and activate it.
+In WordPress, go to **Plugins → Add New Plugin**, search for **Tagioo Server-Side Tracking**, click **Install Now** and activate it. It's free on [WordPress.org](https://wordpress.org/plugins/tagioo-for-woocommerce/), so updates arrive like any other plugin.
 
 Enter your GTM container ID, tracking domain, GA4 Measurement ID and API secret, and leave the server-side purchase hit on. **Remove GTM4WP or any hand-coded GTM snippet** first, so the container doesn't load twice.
 

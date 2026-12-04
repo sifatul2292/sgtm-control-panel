@@ -5,7 +5,7 @@ description: "Set up the Facebook Conversions API on WooCommerce without code: c
 category: Meta
 keyword: facebook conversions api woocommerce
 published: 2026-10-25
-updated: 2026-10-25
+updated: 2026-12-04
 summary: "Your options for Meta CAPI on WooCommerce, a no-code server GTM setup, and how to check deduplication and match quality."
 related: meta-conversions-api, meta-capi-deduplication-checklist, woocommerce-server-side-tracking
 featured: false
@@ -127,7 +127,7 @@ Here's the no-code version with Tagioo, which hosts a dedicated server GTM conta
 2. **Create a Tagioo container.** [Sign up](/signup), add a container and choose a subdomain such as `track.yourstore.com`. Add the DNS record shown; SSL is issued automatically.
 3. **Generate the containers.** In the Setup Assistant, choose **WooCommerce**, enter your Pixel ID and access token (plus any GA4 or TikTok IDs), and download `web.json` and `server.json`.
 4. **Import both files.** Import `web.json` into your Web GTM container and `server.json` into your Server container, merging into a new workspace.
-5. **Install the Tagioo for WooCommerce plugin.** Upload and activate it, then enter your GTM container ID, tracking domain and GA4 details. **Remove any other plugin that loads the Meta Pixel** for the same events.
+5. **Install the Tagioo for WooCommerce plugin.** Install it from [WordPress.org](https://wordpress.org/plugins/tagioo-for-woocommerce/) (**Plugins → Add New Plugin**, search "Tagioo") and activate it, then enter your GTM container ID, tracking domain and GA4 details. **Remove any other plugin that loads the Meta Pixel** for the same events.
 6. **Test, then publish.** Run GTM Preview on both containers, place a test order, check it in Meta Test Events (below), then publish both containers.
 
 Here's what you end up with:

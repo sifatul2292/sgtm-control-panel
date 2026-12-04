@@ -5,7 +5,7 @@ description: Server-side GTM setup in 8 steps: create the server container, host
 category: Google
 keyword: server side GTM
 published: 2026-10-23
-updated: 2026-10-23
+updated: 2026-12-04
 summary: A step-by-step server-side GTM setup, from creating the server container to hosting, DNS, GA4, Meta CAPI, debugging and publishing.
 related: server-side-tracking-explained, server-side-tagging-cost, ga4-server-side-tracking
 featured: false
@@ -316,6 +316,6 @@ With managed hosting and pre-built container files, the infrastructure part is m
 
 ### Can I use server-side GTM with Shopify or WooCommerce?
 
-Yes. On WooCommerce, a plugin can inject GTM and push a GA4 ecommerce data layer. On Shopify, a Custom Pixel sends events to your tracking domain.
+Yes. On WooCommerce, a plugin can inject GTM and push a GA4 ecommerce data layer. On Shopify, an app pixel (for example from the Tagioo app) or a Custom Pixel sends events to your tracking domain.
 
 See our [WooCommerce](/blog/woocommerce-server-side-tracking) and [Shopify](/blog/shopify-server-side-tracking) guides.

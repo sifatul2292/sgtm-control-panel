@@ -5,7 +5,7 @@ description: "Ads Manager shows fewer or more purchases than your Shopify orders
 category: Troubleshooting
 keyword: meta purchases not matching shopify
 published: 2026-10-29
-updated: 2026-11-26
+updated: 2026-12-04
 summary: "A 10-minute test that shows which gap you have, then step-by-step fixes for lost purchases, duplicates and Shopify not crediting Meta."
 related: conversion-tracking-discrepancies, meta-capi-deduplication-checklist, shopify-server-side-tracking
 featured: false
@@ -147,7 +147,7 @@ The same goes for a Purchase tag in `theme.liquid` or a storefront GTM container
 
 **How to check it worked:** **Settings → Customer events** lists the Facebook & Instagram pixel as connected, and a test order shows the browser Purchase again.
 
-**With Tagioo:** The Shopify setup runs as a Custom Pixel under Customer events, Shopify's supported place for checkout tracking. The Thank you page upgrade doesn't touch it.
+**With Tagioo:** The Tagioo Shopify app adds an app pixel under Customer events, Shopify's supported place for checkout tracking. The Thank you page upgrade doesn't touch it.
 
 ### Fix 4: Set the Meta pixel to Always on
 
@@ -179,7 +179,7 @@ Expect a new learning phase on any ad set where you change the conversion datase
 
 **The fix:** Use Shopify's own banner, under **Settings → Customer privacy**, or a banner app that says it supports Shopify's Customer Privacy API. Then test it: connect through a VPN in an EU country, accept the banner, buy something cheap, and watch Test Events.
 
-**What not to fix:** Purchases from people who *decline* should stay missing. That's the law working, and no tracking setup should get around it. Server-side tracking doesn't change this: Tagioo's Custom Pixel runs under the Customer events permissions you choose in Shopify.
+**What not to fix:** Purchases from people who *decline* should stay missing. That's the law working, and no tracking setup should get around it. Server-side tracking doesn't change this: the Tagioo app pixel follows Shopify's customer privacy settings.
 
 ### Fix 7: Account for orders that never go through checkout
 
@@ -198,7 +198,7 @@ Then decide what you want Meta to see. If you use a COD form app, check its own 
 
 For renewals, you usually *don't* want Meta to see them, because you want it to find new customers.
 
-**With server-side tracking:** Orders with no browser session can only reach Meta from the server, built from the order itself. Tagioo's backend order recovery for Shopify comes with the Tagioo Shopify app, which is coming soon.
+**With server-side tracking:** Orders with no browser session can only reach Meta from the server, built from the order itself. The [Tagioo Shopify app](https://apps.shopify.com/tagioo-tracking) does this: it sends every paid order from Shopify's `orders/paid` webhook, with the order ID as event ID. Decide first whether you want renewals and manual orders in Meta at all.
 
 ### What you can't fix (and shouldn't try)
 
@@ -240,7 +240,7 @@ This short video shows the idea for Shopify stores:
 ### What happens to a Shopify purchase with server-side tracking?
 
 1. **The order is placed.** Shopify fires its `checkout_completed` event in checkout.
-2. **Your Custom Pixel picks it up.** It reads the order ID, value, currency, products and the customer's email, phone and address.
+2. **Your tracking pixel picks it up.** With Tagioo, that's the app pixel. It reads the order ID, value, currency, products and the customer's email, phone and address.
 3. **The event goes to your own subdomain.** One request to `track.yourstore.com`, not to Meta's domain.
 4. **Your server sends it on.** Meta gets the purchase through the Conversions API, with the order ID as event ID. GA4, Google Ads and TikTok get theirs from the same event.
 5. **Meta merges the copies.** If the browser Pixel also got through, both copies share the order ID, so Meta counts one purchase. In Events Manager, Purchase now shows a **Server** row.
@@ -252,7 +252,7 @@ Here's how that path maps to the problems in this guide:
 | Problem | Browser Pixel only | With server-side tracking |
 |---|---|---|
 | Ad blockers and browser privacy, including Safari on iPhone | Requests to Meta's domain are on most blocklists | The browser talks to your own subdomain, and the server-to-Meta step can't be blocked by a browser |
-| Shopify pausing a pixel | Marketing app pixels default to Optimized and can be paused | Shopify describes Optimized as a setting for app pixels. A Custom Pixel isn't described as covered ([Shopify's app pixels help](https://help.shopify.com/en/manual/promoting-marketing/pixels/app-pixels)) |
+| Shopify pausing a pixel | Marketing app pixels default to Optimized and can be paused | Check the pixel's data sharing setting ([Shopify's app pixels help](https://help.shopify.com/en/manual/promoting-marketing/pixels/app-pixels)) and use Always on where it's offered. With the Tagioo app, paid orders also arrive from Shopify's backend webhook, which pixel settings don't pause |
 | Weak match quality | Meta gets only what the browser can send | The server sends the customer's email, phone and address with the purchase |
 | Duplicate purchases | Each tool sends its own Purchase with its own ID | One owner. Browser and server copies share the order ID as event ID, and Meta merges them |
 | Silent breaks | Nobody notices until ROAS drops | You see purchases arrive in your own event log and can compare them with Shopify every day |
@@ -294,7 +294,7 @@ It fixes how purchases *reach* Meta. It doesn't change the rules Meta and Shopif
 - **Attribution stays the same.** Windows, view-through credit and Shopify's attribution models don't move. Ads Manager still won't equal your order count.
 - **Consent stays the same.** Server events follow the same consent choice as the Pixel. Server-side tracking never bypasses it.
 - **Meta settings stay yours to fix.** A wrong dataset, an Event Setup Tool rule or your Pixel on another site has to be fixed in Meta.
-- **The browser step still counts on Shopify.** The purchase starts in the shopper's browser, so a blocker that stops the tracking script on the page can still stop it. Only events built on the server from the order itself skip the browser completely. That's what backend order recovery does, and it comes with the Tagioo Shopify app, which is coming soon.
+- **The browser step still counts on Shopify.** The purchase starts in the shopper's browser, so a blocker that stops the tracking script on the page can still stop it. Only events built on the server from the order itself skip the browser completely. That's what backend order recovery does: the Tagioo Shopify app also sends each paid order from Shopify's `orders/paid` webhook.
 
 ### Isn't Shopify's own Conversions API enough?
 
@@ -319,8 +319,8 @@ Here's the setup, start to finish:
 
 1. **Check what's on your store first.** The free [Website Tracking Checker](/website-tracking-checker) scans your storefront for tags, Pixel IDs, consent setup and first-party routing. It's a quick way to spot a second Pixel before you add anything.
 2. **Create a free Tagioo account.** Add a container and choose your tracking subdomain.
-3. **Import the ready-made containers.** The Setup Assistant gives you web and server container files to import into GTM. Then preview and publish.
-4. **Paste the Custom Pixel.** In Shopify admin, go to **Settings → Customer events → Add custom pixel**, and paste the code from the Setup Assistant. No theme edits needed.
+3. **Install the Tagioo app.** Get [Tagioo Server-Side Tracking from the Shopify App Store](https://apps.shopify.com/tagioo-tracking), sign in with your Tagioo account and click **Connect** next to your container. It adds the app pixel and the backend order webhook. No theme edits or code.
+4. **Import the server template.** Download it from the app, import it into your Server GTM container, then preview and publish.
 5. **Make Tagioo the Purchase owner for Meta.** Lower the Facebook & Instagram channel's data sharing for those events and keep the channel for your catalog and Shops, so purchases aren't sent twice.
 6. **Test one order.** Watch it arrive in Meta's Test Events and in your Tagioo event log, with the same order ID.
 
@@ -330,7 +330,7 @@ This video walks through the whole Shopify setup:
 
 Once it's live, you have your own coverage number. Tagioo's Event Logs and Purchase Inspector show which orders reached your server container, with transaction ID, amount and currency. Compare that with Shopify before you even open Events Manager.
 
-One honest limit: on Shopify, the Custom Pixel covers browser and checkout events. Backend order recovery will come with the Tagioo Shopify app, which is coming soon. Until then, a purchase still needs `checkout_completed` to fire.
+Because the app also sends paid orders from Shopify's backend, a purchase can still reach your server container when `checkout_completed` never fires in the browser. Both copies share the order ID, so Meta counts it once.
 
 The Free plan includes 15,000 events per 30 days, with no card. See [Tagioo for Shopify](/shopify) and [pricing](/pricing), or [create an account](/signup).
 
@@ -536,7 +536,7 @@ Compare each connection method separately. If a *single* method shows double, yo
 
 It fixes the tracking side: purchases lost to ad blockers, browser privacy and failed pages, plus duplicates, once one setup owns Purchase. Purchases go to Meta from your own subdomain, deduplicated by order ID.
 
-It doesn't change attribution or consent, so some gap between Ads Manager and Shopify always stays. Tools like Tagioo set it up on Shopify with a Custom Pixel, no theme edits.
+It doesn't change attribution or consent, so some gap between Ads Manager and Shopify always stays. Tools like Tagioo set it up on Shopify with an app from the Shopify App Store, no theme edits.
 
 ### Why does Shopify show my Meta sales as Direct?
 
@@ -560,7 +560,7 @@ Sending purchases from a server with customer details, through Shopify's Maximum
 
 Usually not. Most fixes in this guide are settings in Shopify and Meta.
 
-A managed server-side setup like Tagioo needs no coding on Shopify either: you import ready-made containers and paste a Custom Pixel, in about 10 minutes. If you get stuck, email hello@tagioo.com with your store URL and the Tagioo team will help you finish.
+A managed server-side setup like Tagioo needs no coding on Shopify either: you install the Tagioo app, connect your container and import one server template, in about 10 minutes. If you get stuck, email hello@tagioo.com with your store URL and the Tagioo team will help you finish.
 
 ### Should I use Ads Manager or Shopify to calculate ROAS?
 
