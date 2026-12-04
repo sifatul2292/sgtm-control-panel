@@ -12983,6 +12983,7 @@ async function loadMarketingPage(filename, region = "intl") {
     rendered = applyMarketingContent(html, marketingContent);
   }
   rendered = renderMarketingRegion(rendered, region);
+  rendered = withFoundingBar(rendered, foundingBarEnabled());
   const content = Buffer.from(rendered.replace(INLINE_STYLESHEET_RE, (_, href) => `<style>${styles.get(href)}</style>`), "utf8");
   const entry = {
     sig: sigs.join("|"),
@@ -13036,7 +13037,6 @@ async function processPaddleWebhook(payload) {
   const eventData = payload.data || {};
 
   if (eventType === "subscription.trialing") {
-  rendered = withFoundingBar(rendered, foundingBarEnabled());
     const customData = eventData.custom_data || {};
     const planName = paddlePlanNameFromItems(eventData.items, config.paddlePriceIds);
     if (!eventData.id || eventData.status !== "trialing" || !eventData.next_billed_at) {
