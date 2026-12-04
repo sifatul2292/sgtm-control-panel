@@ -270,6 +270,22 @@ let setupAssistantStep = 1;
 let generatedAssistantTemplates = null;
 let currentSession = { role: "pending" };
 let currentViewName = "dashboard";
+let latestDataAt = 0;
+// Customers watching Home or Event Logs see new events (a Shopify purchase,
+// say) within seconds, without clicking Refresh. Paused while the tab is hidden.
+// Event Logs polls a small live feed (new access-log lines only) every few
+// seconds, so it reloads the full dashboard just once a minute.
+const LIVE_REFRESH_VIEWS = new Set(["dashboard", "logs"]);
+const LIVE_REFRESH_MS = 10000;
+const LOGS_FULL_REFRESH_MS = 60000;
+const LIVE_EVENTS_MS = 3000;
+const LIVE_EVENTS_KEEP = 300;
+let liveEventsTimer;
+let liveEventsInFlight = false;
+let liveEventsAvailable = false;
+let liveEventsCursor = "";
+let liveEventsScope = null;
+let liveEventRows = [];
 const ownerOnlyViews = new Set(["analytics", "settings", "deployment", "provisioning", "admin", "customers", "errorLogs", "integrations", "docs"]);
 const customerOnlyViews = new Set(["customerContainers", "setupAssistant", "customerAccountSettings", "offlineConversions"]);
 const customerNavViews = new Set(["support", "notifications", "dashboard", "logs", "customerContainers", "powerUps", "setupAssistant", "customerAccountSettings", "billing"]);
@@ -544,6 +560,11 @@ function setView(name, options = {}) {
   els.pageTitle.textContent = currentSession.role === "customer" ? (customerPageLabels[next] || viewTitles[next][1]) : viewTitles[next][1];
   window.location.hash = next;
   if (!options.skipRender && latestData) renderCurrentView(latestData);
+  if (currentSession.role === "customer" && LIVE_REFRESH_VIEWS.has(next) && latestData && Date.now() - latestDataAt > LIVE_REFRESH_MS) {
+    loadDashboard();
+  }
+  if (currentSession.role === "customer" && next === "logs") scheduleLiveEvents(0);
+  else clearTimeout(liveEventsTimer);
   // Payment panels load independently of the (sometimes-failing) dashboard fetch.
   if (next === "admin") { loadOwnerPayments(); loadPaymentSettings(); loadBackups(); }
   if (next === "errorLogs") loadErrorLogs();
@@ -932,6 +953,7 @@ function parseNginxAccess(line) {
     date: parseNginxTime(time),
     displayDate: displayRequestDate(time),
     client,
+    origin: requestOrigin({ referer: referer === "-" ? "" : referer }),
     requestUrl,
     tracking,
     eventName: event.name,
@@ -1031,6 +1053,7 @@ function eventDetail(item) {
 function mapServerEventRow(item) {
   return {
     source: "access",
+    origin: "referer" in item ? requestOrigin(item) : "",
     level: Number(item.status) >= 500 ? "error" : Number(item.status) >= 400 ? "warn" : "info",
     status: item.status,
     method: item.method,
@@ -1048,6 +1071,18 @@ function mapServerEventRow(item) {
     transactionId: item.transactionId,
     detail: eventDetail(item)
   };
+}
+
+// Where a request came from. Browsers send the page they were on (Referer);
+// server-to-server sends (Tagioo's order backup, the WooCommerce plugin's
+// server purchase) do not. A purchase that reaches sGTM both ways is one order
+// sent twice on purpose, and the labels keep that from reading as double tracking.
+const requestOriginTitles = {
+  Browser: "Sent from the visitor's browser.",
+  Server: "Sent server to server, for example Tagioo's backup copy of a store order. GA4 and Meta count an order sent from both the browser and the server once."
+};
+function requestOrigin(item) {
+  return item.referer ? "Browser" : "Server";
 }
 
 function serverEventRows(data) {
@@ -1185,7 +1220,7 @@ function renderEventRows(visibleItems, emptyMessage) {
       <td class="request-date-cell">${escapeHtml(requestDateLabel(item))}</td>
       <td><span class="status-code ${requestStatusClass(item.status)}"><span class="request-status-dot" aria-hidden="true"></span>${escapeHtml(item.status || "Unknown")}</span></td>
       <td><div class="event-type-cell"><strong>${escapeHtml(item.eventName || "Other")}</strong>${item.value ? `<small>${escapeHtml(formatMoney(item.value, item.currency))}</small>` : ""}</div></td>
-      <td>${escapeHtml(item.client || "Other")}</td>
+      <td><div class="event-type-cell"><span>${escapeHtml(item.client || "Other")}</span>${item.origin ? `<small title="${escapeHtml(requestOriginTitles[item.origin] || "")}">${escapeHtml(item.origin)}</small>` : ""}</div></td>
       <td class="request-url-cell"><span class="request-url" title="${escapeHtml(item.requestUrl)}">${escapeHtml(item.requestUrl)}</span></td>
       <td><button class="more-button" type="button" aria-expanded="false" aria-controls="${detailId}" aria-label="Toggle request details ${index + 1}">Details</button></td>
     `;
@@ -1259,13 +1294,14 @@ function cleanPurchaseRows(data, includeConversions = false) {
     const current = grouped.get(key);
     const ts = item.date instanceof Date ? item.date.getTime() : 0;
     if (!current) {
-      grouped.set(key, { ...item, sentCount: 1, firstDate: item.date, lastDate: item.date });
+      grouped.set(key, { ...item, sentCount: 1, origins: item.origin ? [item.origin] : [], firstDate: item.date, lastDate: item.date });
       continue;
     }
     // Keep the richest record's fields, but track how many times this transaction
     // hit sGTM and the true first/last times it was seen.
     const winner = item.completeness > current.completeness ? { ...item } : { ...current };
     winner.sentCount = current.sentCount + 1;
+    winner.origins = [...new Set([...(current.origins || []), ...(item.origin ? [item.origin] : [])])];
     const firstTs = current.firstDate instanceof Date ? current.firstDate.getTime() : Infinity;
     const lastTs = current.lastDate instanceof Date ? current.lastDate.getTime() : -Infinity;
     winner.firstDate = ts && ts < firstTs ? item.date : current.firstDate;
@@ -1287,6 +1323,20 @@ function dhakaDayStartMs(ts = Date.now()) {
 }
 function dhakaDateKey(ts = Date.now()) {
   return new Date(ts + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+// One order from the browser and from the server is the backup working, not a
+// duplicate: shown as "Browser + Server". Repeats from one side stay a warning.
+function purchaseSentFrom(item, sentCount) {
+  const origins = item.origins || [];
+  if (origins.includes("Browser") && origins.includes("Server")) {
+    return `<span class="badge ok" title="${escapeHtml(requestOriginTitles.Server)}">Browser + Server${sentCount > 2 ? ` ×${sentCount}` : ""}</span>`;
+  }
+  const origin = origins[0] || "";
+  if (sentCount > 1) {
+    return `<span class="badge warn" title="This conversion reached sGTM ${sentCount} times.">${origin ? `${escapeHtml(origin)} · ` : ""}re-sent ×${sentCount}</span>`;
+  }
+  return origin ? `<span title="${escapeHtml(requestOriginTitles[origin] || "")}">${escapeHtml(origin)}</span>` : "1";
 }
 
 function renderPurchaseInspector(data) {
@@ -1347,7 +1397,7 @@ function renderPurchaseInspector(data) {
 
   els.purchaseInspector.innerHTML = `
     <div class="purchase-table-wrap"><table class="purchase-table">
-      <thead><tr><th>Date</th><th>Conversion</th><th>Transaction ID</th><th>Client</th><th>Domain</th><th>Status</th><th>Requests</th><th>More</th></tr></thead>
+      <thead><tr><th>Date</th><th>Conversion</th><th>Transaction ID</th><th>Client</th><th>Domain</th><th>Status</th><th>Sent from</th><th>More</th></tr></thead>
       <tbody>${rows.map((item, index) => {
         const sentCount = Number(item.sentCount || 1);
         const firstDate = item.firstDate instanceof Date ? item.firstDate : item.date;
@@ -1358,7 +1408,7 @@ function renderPurchaseInspector(data) {
           <td>${escapeHtml(item.client || "Other")}</td>
           <td><span class="purchase-domain" title="${escapeHtml(item.displayHost)}">${escapeHtml(item.displayHost)}</span></td>
           <td><span class="status-code ${requestStatusClass(item.status)}">${escapeHtml(item.status || "Unknown")}</span></td>
-          <td>${sentCount > 1 ? `<span class="badge warn" title="This conversion reached sGTM ${sentCount} times.">re-sent ×${sentCount}</span>` : "1"}</td>
+          <td>${purchaseSentFrom(item, sentCount)}</td>
           <td><button type="button" class="more-button" aria-expanded="false" aria-controls="purchase-detail-${index}" aria-label="Toggle purchase details ${index + 1}">Details</button></td>
         </tr><tr id="purchase-detail-${index}" class="purchase-detail-row" hidden><td colspan="8">
           <div class="event-detail-box"><strong>Event ID:</strong> ${escapeHtml(item.eventId || "Not provided")}<br>
@@ -6407,6 +6457,132 @@ function renderLastEventFreshness(data) {
     `<span class="freshness-label">Last event <strong>${escapeHtml(label)}</strong></span>`;
 }
 
+// Event Logs live feed. New access-log lines come from /api/customer/live-events
+// and are kept for a while, because the next dashboard payload may not have
+// them yet (the event store ingests once a minute): each payload gets them merged in.
+function liveEventKey(event) {
+  return [event.date, event.method, event.path, event.status, event.host].join("|");
+}
+
+// Rows from `rows` that `list` does not contain. Counts copies, so two identical
+// requests in the same second stay two. A full list (the server caps it) cannot
+// say whether it had a row older than its oldest one, so those are left out.
+function liveRowsMissingFrom(rows, list, cap) {
+  const floor = list.length >= cap ? String(list.at(-1)?.date || "") : "";
+  if (floor) rows = rows.filter((event) => String(event.date || "") >= floor);
+  const copies = new Map();
+  for (const event of list) copies.set(liveEventKey(event), (copies.get(liveEventKey(event)) || 0) + 1);
+  return rows.filter((event) => {
+    const count = copies.get(liveEventKey(event)) || 0;
+    if (count) copies.set(liveEventKey(event), count - 1);
+    return !count;
+  });
+}
+
+const byNewestEvent = (a, b) => String(b.date || "").localeCompare(String(a.date || ""));
+
+// Adds live rows the payload does not have yet to its today and retained event
+// lists and counts new purchases. Repeating it with the same rows changes nothing.
+function mergeLiveEvents(data, rows) {
+  const nginx = data?.nginx;
+  if (!nginx || !rows?.length) return false;
+  if (!nginx.retainedEvents?.available && !nginx.todayEvents?.available) {
+    nginx.todayEvents = { available: true, count: 0, recentEvents: [], purchaseEvents: [], purchases: { rawCount: 0, uniqueCount: 0 } };
+  }
+  let added = false;
+  for (const summary of [nginx.retainedEvents, nginx.todayEvents]) {
+    if (!summary?.available) continue;
+    const recent = summary.recentEvents || [];
+    const purchases = Array.isArray(summary.purchaseEvents) ? summary.purchaseEvents : null;
+    const freshRecent = liveRowsMissingFrom(rows, recent, Number(summary.eventLogLimit || 500));
+    const freshPurchases = purchases ? liveRowsMissingFrom(rows.filter((event) => event.eventName === "Purchase"), purchases, 2000) : [];
+    if (!freshRecent.length && !freshPurchases.length) continue;
+    const knownTransactions = new Set([...recent, ...(purchases || [])]
+      .filter((event) => event.eventName === "Purchase" && event.transactionId)
+      .map((event) => event.transactionId));
+    const newPurchases = purchases ? freshPurchases : freshRecent.filter((event) => event.eventName === "Purchase");
+    summary.recentEvents = [...freshRecent, ...recent].sort(byNewestEvent).slice(0, Math.max(recent.length, LIVE_EVENTS_KEEP));
+    if (purchases) summary.purchaseEvents = [...freshPurchases, ...purchases].sort(byNewestEvent);
+    summary.count = Number(summary.count || 0) + freshRecent.length;
+    if (newPurchases.length) {
+      summary.purchases = { ...(summary.purchases || {}) };
+      summary.purchases.rawCount = Number(summary.purchases.rawCount || 0) + newPurchases.length;
+      for (const event of newPurchases) {
+        if (event.transactionId && knownTransactions.has(event.transactionId)) continue;
+        if (event.transactionId) knownTransactions.add(event.transactionId);
+        summary.purchases.uniqueCount = Number(summary.purchases.uniqueCount || 0) + 1;
+      }
+    }
+    added = true;
+  }
+  return added;
+}
+
+function newestEventDate(data) {
+  return [data?.nginx?.retainedEvents?.recentEvents?.[0]?.date, data?.nginx?.todayEvents?.recentEvents?.[0]?.date]
+    .filter(Boolean).sort().at(-1) || "";
+}
+
+// A payload for another container starts a new live buffer; otherwise the
+// buffered rows are merged in.
+function applyLiveEvents(data) {
+  const scope = data?.activeContainer?.id || "";
+  if (scope !== liveEventsScope) {
+    liveEventsScope = scope;
+    liveEventsCursor = "";
+    liveEventRows = [];
+    return;
+  }
+  mergeLiveEvents(data, liveEventRows);
+}
+
+function scheduleLiveEvents(delay = LIVE_EVENTS_MS) {
+  clearTimeout(liveEventsTimer);
+  if (currentSession.role !== "customer" || currentViewName !== "logs") return;
+  liveEventsTimer = setTimeout(pollLiveEvents, delay);
+}
+
+async function pollLiveEvents() {
+  if (liveEventsInFlight || currentSession.role !== "customer" || currentViewName !== "logs") return;
+  if (document.hidden || !latestData) {
+    scheduleLiveEvents();
+    return;
+  }
+  const scope = latestData.activeContainer?.id || "";
+  if (scope !== liveEventsScope) applyLiveEvents(latestData);
+  const params = new URLSearchParams();
+  if (scope) params.set("container", scope);
+  if (liveEventsCursor) params.set("cursor", liveEventsCursor);
+  else if (newestEventDate(latestData)) params.set("since", newestEventDate(latestData));
+  liveEventsInFlight = true;
+  try {
+    const response = await fetch(`/api/customer/live-events?${params}`, { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Live events unavailable");
+    liveEventsAvailable = Boolean(result.available);
+    // No readable access log for this container: the regular dashboard reload
+    // keeps Event Logs current and tries the live feed again afterwards.
+    if (!liveEventsAvailable) return;
+    if (scope !== (latestData.activeContainer?.id || "")) return;
+    liveEventsCursor = result.cursor || "";
+    const rows = result.events || [];
+    if (rows.length) {
+      liveEventRows = [...rows, ...liveEventRows].slice(0, LIVE_EVENTS_KEEP);
+      if (mergeLiveEvents(latestData, rows) && currentViewName === "logs") renderLogs(latestData);
+    }
+    scheduleLiveEvents();
+  } catch {
+    // A network blip: try again on the next tick.
+    scheduleLiveEvents();
+  } finally {
+    liveEventsInFlight = false;
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && currentViewName === "logs") scheduleLiveEvents(0);
+});
+
 function renderLogs(data) {
   renderEventTable(data);
   renderPurchaseInspector(data);
@@ -6670,6 +6846,14 @@ function renderAll(data) {
 }
 
 let dashboardRefreshTimer;
+function scheduleLiveRefresh() {
+  clearTimeout(dashboardRefreshTimer);
+  if (currentSession.role !== "customer") return;
+  dashboardRefreshTimer = setTimeout(() => {
+    if (document.hidden || !LIVE_REFRESH_VIEWS.has(currentViewName)) scheduleLiveRefresh();
+    else loadDashboard();
+  }, currentViewName === "logs" && liveEventsAvailable ? LOGS_FULL_REFRESH_MS : LIVE_REFRESH_MS);
+}
 async function loadDashboard(staleRetry = 0) {
   clearTimeout(dashboardRefreshTimer);
   els.refreshButton.disabled = true;
@@ -6683,9 +6867,14 @@ async function loadDashboard(staleRetry = 0) {
     const response = await fetch(`/api/dashboard${query}`, { cache: "no-store", signal: controller.signal });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || data.error || "Request failed");
+    if (currentSession.role === "customer") applyLiveEvents(data);
     latestData = data;
+    latestDataAt = Date.now();
     renderAll(data);
-    if (currentSession.role === "customer" && data.timing?.cache === "stale" && staleRetry < 3) {
+    if (currentSession.role === "customer" && LIVE_REFRESH_VIEWS.has(currentViewName)) {
+      scheduleLiveRefresh();
+      scheduleLiveEvents();
+    } else if (currentSession.role === "customer" && data.timing?.cache === "stale" && staleRetry < 3) {
       dashboardRefreshTimer = setTimeout(() => loadDashboard(staleRetry + 1), 10000);
     }
     document.body.classList.remove("app-loading");
@@ -6851,28 +7040,6 @@ els.assistantBack?.addEventListener("click", () => {
   updateSetupAssistantStep();
 });
 els.setupAssistantForm?.elements.platform?.addEventListener("change", updateLaravelAssistantFields);
-document.querySelector("#generateShopifyConnectCode")?.addEventListener("click", async (event) => {
-  const button = event.currentTarget;
-  const output = document.querySelector("#shopifyConnectCode");
-  button.disabled = true;
-  button.textContent = "Generating…";
-  if (output) output.textContent = "";
-  try {
-    const query = selectedCustomerContainerId ? `?container=${encodeURIComponent(selectedCustomerContainerId)}` : "";
-    const response = await fetch(`/api/customer/shopify/connect-code${query}`, { method: "POST" });
-    const result = await response.json();
-    if (!response.ok) throw new Error((result.errors || [result.error || "Could not generate a connection code."]).join(" "));
-    if (output) output.innerHTML = `Connection code: <strong><code>${escapeHtml(result.code)}</code></strong> · expires ${new Date(result.expiresAt).toLocaleTimeString()}`
-      + (result.connectedShop
-        ? `<br><span class="shopify-container-in-use">This container is connected to <strong>${escapeHtml(result.connectedShop)}</strong>. Use this code only to reconnect that store. Each store needs its own container, so for another store <button class="button" type="button" data-view-shortcut="customerContainers" data-scroll-target="customerContainerCreate">add a container</button> and generate its code.</span>`
-        : "");
-  } catch (error) {
-    if (output) output.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "Generate new connection code";
-  }
-});
 document.querySelector("#laravelMapOrdersTable")?.addEventListener("change", (event) => {
   const reportTable = latestData?.tracking?.laravelSelfService?.report?.orders?.table || "";
   if (event.currentTarget.value === reportTable) return;
