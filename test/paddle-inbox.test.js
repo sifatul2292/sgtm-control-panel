@@ -35,6 +35,19 @@ test("durable inbox survives restart, lease expiry and retry; deduplicates after
   } finally { inbox.close(); rmSync(dir, { recursive: true }); }
 });
 
+test("long-failing events are kept but retried every 6 hours", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tagioo-paddle-slow-"));
+  const raw = Buffer.from(JSON.stringify({ event_id: "evt_slow", occurred_at: "2026-10-07T00:00:00Z", data: {} }));
+  const inbox = openPaddleInbox(dir);
+  try {
+    inbox.accept(raw);
+    const job = inbox.claim();
+    inbox.retry(job.id, 48, "not linked");
+    assert.equal(inbox.claim(Date.now() + 5 * 3600000), null);
+    assert.ok(inbox.claim(Date.now() + 6 * 3600000 + 1000));
+  } finally { inbox.close(); rmSync(dir, { recursive: true }); }
+});
+
 test("receiver acknowledges durable acceptance, rejects signatures and never acknowledges failed storage", async () => {
   const secret = "test-only-secret";
   const dir = mkdtempSync(join(tmpdir(), "tagioo-paddle-http-"));

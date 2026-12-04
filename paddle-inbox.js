@@ -49,9 +49,12 @@ export function openPaddleInbox(dataDir, key = "") {
       db.prepare("UPDATE paddle_inbox SET status='done',payload=NULL,completed_at=?,last_error='' WHERE event_id=?").run(Date.now(), id);
     },
     retry(id, attempts, message) {
-      // Never discard a billing event after a fixed number of failures.
+      // Never discard a billing event after a fixed number of failures. After
+      // ~4 hours of failures (48 attempts) it is unlikely to resolve soon, so
+      // retry every 6 hours instead of every 5 minutes.
+      const delay = attempts >= 48 ? 6 * 3600000 : Math.min(300000, 1000 * 2 ** Math.min(attempts, 8));
       db.prepare("UPDATE paddle_inbox SET status='pending',due_at=?,last_error=? WHERE event_id=?")
-        .run(Date.now() + Math.min(300000, 1000 * 2 ** Math.min(attempts, 8)), String(message).slice(0, 240), id);
+        .run(Date.now() + delay, String(message).slice(0, 240), id);
     },
     stats() {
       return db.prepare("SELECT status,count(*) AS count FROM paddle_inbox GROUP BY status").all();
