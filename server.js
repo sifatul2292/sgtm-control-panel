@@ -1,4 +1,5 @@
 import { communicationFeed, updateCommunication } from "./communication.js";
+import { REVIEW_LINKS, buildReviewEmail, dailyPurchases, purchaseWindow, reviewAskDecision, reviewEmailMode, reviewPlatformForTenant, reviewToken, verifyReviewToken } from "./review-ask.js";
 import { scanWebsite } from "./tracking-checker.js";
 import { createServer } from "node:http";
 import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
@@ -170,6 +171,12 @@ const config = {
   brevoApiKey: process.env.BREVO_API_KEY || "",
   resendApiKey: process.env.RESEND_API_KEY || "",
   appUrl: process.env.APP_URL || `http://localhost:${process.env.PORT || 3100}`,
+  // Store-review request emails: "off" | "dry-run" (default: decide + log, send nothing) | "on".
+  reviewEmailMode: reviewEmailMode(process.env.TAGIOO_REVIEW_EMAILS),
+  // Comma-separated tenant ids or emails that must never get a review email (test, reviewer, own stores).
+  // Sign-off name on review emails (default "The Tagioo team").
+  reviewEmailSender: process.env.TAGIOO_REVIEW_EMAIL_SENDER || "",
+  reviewEmailExclude: String(process.env.TAGIOO_REVIEW_EMAIL_EXCLUDE || "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean),
   sslCertPath: process.env.SSL_CERT_PATH || "",
   sslDomain: process.env.SSL_DOMAIN || "",
   sslPort: Number(process.env.SSL_PORT || 443),
@@ -508,7 +515,7 @@ function htmlToPlainText(html) {
 // used only when RESEND_API_KEY is empty, so setting BREVO_API_KEY alone is
 // never enough to divert live mail.
 // Never throws — email failure must not break a signup or payment handler.
-async function sendEmail({ to, subject, bodyHtml }) {
+async function sendEmail({ to, subject, bodyHtml, headers }) {
   if (!config.brevoApiKey && !config.resendApiKey) {
     console.error(`[email] no provider key set — cannot send "${subject}" to ${to}`);
     return { ok: false };
@@ -537,7 +544,8 @@ async function sendEmail({ to, subject, bodyHtml }) {
             subject,
             html,
             text: htmlToPlainText(html),
-            ...(config.emailReplyTo ? { reply_to: config.emailReplyTo } : {})
+            ...(config.emailReplyTo ? { reply_to: config.emailReplyTo } : {}),
+            ...(headers ? { headers } : {})
           })
         })
       : await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -13311,6 +13319,28 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // Store-review email links (signed per tenant; see review-ask.js).
+    if ((pathname === "/r/review" && req.method === "GET") || (pathname === "/email/review-unsubscribe" && ["GET", "POST"].includes(req.method))) {
+      const tenantId = String(reqUrl.searchParams.get("t") || "");
+      const click = pathname === "/r/review";
+      const valid = verifyReviewToken(config.authSecret, tenantId, click ? "click" : "unsubscribe", reqUrl.searchParams.get("s"));
+      if (click) {
+        let platform = "";
+        if (valid) {
+          const loaded = await readDatabaseCached();
+          const tenant = loaded.available ? (loaded.data.tenants || []).find((t) => t.id === tenantId) : null;
+          platform = tenant ? reviewPlatformForTenant(tenant, shopifyShopForTenant(tenant)) : "";
+          if (tenant && !tenant.reviewAsk?.clickedAt) updateReviewAskState(tenantId, { clickedAt: new Date().toISOString() }).catch(() => {});
+        }
+        redirect(res, (REVIEW_LINKS[platform] || REVIEW_LINKS.shopify).url);
+        return;
+      }
+      if (valid) await updateReviewAskState(tenantId, { optOut: true, optOutAt: new Date().toISOString() }).catch(() => {});
+      res.writeHead(valid ? 200 : 400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" });
+      res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tagioo</title><div style="font-family:system-ui,sans-serif;max-width:480px;margin:80px auto;padding:0 24px;color:#2B303B"><h1 style="font-size:22px">${valid ? "Done. We won't ask you for a review again." : "This link is not valid."}</h1><p>${valid ? "Your Tagioo tracking and other account emails are not affected." : "If you want to stop review emails, reply to the email and we'll do it for you."}</p></div>`);
+      return;
+    }
+
     if (pathname === "/login" && req.method === "GET") {
       if (isAuthenticated(req)) {
         redirect(res, "/");
@@ -14974,6 +15004,16 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (pathname === "/api/owner/review-asks" && req.method === "GET") {
+      if (!isOwner(req)) { jsonResponse(res, 403, { error: "Owner access required." }); return; }
+      const loaded = await readDatabaseCached();
+      if (!loaded.available) { jsonResponse(res, 503, { error: "Database unavailable." }); return; }
+      // Fresh decisions for display only; sending happens solely in reviewAskTick.
+      const rows = reviewCandidates(loaded.data).map(({ name, ...row }) => row);
+      jsonResponse(res, 200, { mode: config.reviewEmailMode, lastRunAt: lastReviewRun.at, rows });
+      return;
+    }
+
     if (pathname === "/api/communication" && ["GET", "POST"].includes(req.method)) {
       const session = getSession(req);
       if (!session || !["owner", "customer"].includes(session.role) || (session.role === "customer" && !session.tenantId)) {
@@ -15656,6 +15696,113 @@ async function autoBackupTick() {
 }
 setInterval(autoBackupTick, 6 * 60 * 60 * 1000).unref();
 setTimeout(autoBackupTick, 60 * 1000).unref();
+
+// ── Store-review request emails (review-ask.js holds the rules) ─────────────
+// Every 6h: decide per Shopify/WooCommerce workspace whether to send the review
+// email or its one reminder. Mode "dry-run" (default) only records decisions in
+// memory for the owner's GET /api/owner/review-asks; nothing is sent or stored.
+// Mode "on" sends via sendEmail and stores tenant.reviewAsk {sentAt, reminderAt,
+// clickedAt, optOut}. Read-only over tracking data: never touches nginx/sGTM.
+const REVIEW_TICK_MS = 6 * 60 * 60 * 1000;
+let reviewTickRunning = false;
+let lastReviewRun = { at: "", mode: "", rows: [] };
+
+function reviewLink(tenantId, purpose) {
+  const base = String(config.appUrl || "").replace(/\/$/, "");
+  const path = purpose === "click" ? "/r/review" : "/email/review-unsubscribe";
+  return `${base}${path}?t=${encodeURIComponent(tenantId)}&s=${reviewToken(config.authSecret, tenantId, purpose)}`;
+}
+
+function reviewCandidates(data) {
+  const now = Date.now();
+  const todayKey = localDateKey();
+  const dateKeyDaysAgo = (n) => localDateKey(addDays(new Date(), -n));
+  const openTickets = new Set((data.supportTickets || []).filter((t) => t.status === "open").map((t) => t.tenantId));
+  const rows = [];
+  for (const tenant of data.tenants || []) {
+    if (!tenant?.id) continue;
+    const shop = shopifyShopForTenant(tenant);
+    const platform = reviewPlatformForTenant(tenant, shop);
+    if (!platform) continue;
+    const account = (data.customerAccounts || []).find((a) => a.tenantId === tenant.id);
+    const email = String(account?.email || account?.username || tenant.email || "").trim();
+    const name = account?.fullName || tenant.fullName || tenant.name || "";
+    const requests = customerContainerRequests(data.customerSetupRequests || [], tenant.id);
+    const storeName = shop || String(requests[0]?.websiteUrl || tenant.tracking?.domain || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    let sqliteSnaps = {};
+    let dedicatedSnaps = {};
+    try {
+      sqliteSnaps = sqliteSnapshotsForTenant(tenant.id, tenant, 30, { cachedOnly: true });
+      dedicatedSnaps = sqliteSnapshotsForTenant(tenant.id, tenant, 30, { cachedOnly: true, cacheKey: `${tenant.id}:dedicated-v2` });
+    } catch { /* cached reads only; missing cache = JSON history covers it */ }
+    const purchases = purchaseWindow(dailyPurchases(data.tenantEventHistory?.[tenant.id], sqliteSnaps, dedicatedSnaps), todayKey, dateKeyDaysAgo);
+    const excluded = tenant.id === config.tenantId || Boolean(tenant.lifetimeAccess)
+      || config.reviewEmailExclude.includes(tenant.id.toLowerCase()) || config.reviewEmailExclude.includes(email.toLowerCase())
+      || /@shopify\.com$/i.test(email);
+    const decision = reviewAskDecision({ tenant, platform, email, purchases, hasOpenTicket: openTickets.has(tenant.id), excluded, now });
+    rows.push({ tenantId: tenant.id, email, name, storeName, platform, purchases30d: purchases.last30, purchases7d: purchases.last7, ...decision, state: tenant.reviewAsk || {} });
+  }
+  return rows;
+}
+
+async function reviewAskTick({ force = false } = {}) {
+  if (reviewTickRunning || (config.reviewEmailMode === "off" && !force)) return lastReviewRun;
+  reviewTickRunning = true;
+  try {
+    const loaded = await readDatabase();
+    if (!loaded.available) return lastReviewRun;
+    const rows = reviewCandidates(loaded.data);
+    const mode = config.reviewEmailMode;
+    if (mode === "on") {
+      for (const row of rows.filter((r) => r.action)) {
+        const reminder = row.action === "remind";
+        const { subject, bodyHtml } = buildReviewEmail({
+          name: row.name, storeName: row.storeName, platform: row.platform, purchases: row.purchases30d,
+          clickUrl: reviewLink(row.tenantId, "click"), unsubscribeUrl: reviewLink(row.tenantId, "unsubscribe"), reminder, sender: config.reviewEmailSender
+        });
+        const sent = await sendEmail({
+          to: row.email, subject, bodyHtml,
+          headers: { "List-Unsubscribe": `<${reviewLink(row.tenantId, "unsubscribe")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+        });
+        row.sent = sent.ok;
+        if (!sent.ok) continue;
+        await withDbLock(async () => {
+          const fresh = await readDatabase();
+          if (!fresh.available) return;
+          const tenant = (fresh.data.tenants || []).find((t) => t.id === row.tenantId);
+          if (!tenant) return;
+          tenant.reviewAsk = { ...(tenant.reviewAsk || {}), platform: row.platform, [reminder ? "reminderAt" : "sentAt"]: new Date().toISOString() };
+          await writeDatabase(fresh.data);
+        });
+        console.log(`[review-ask] ${reminder ? "reminder" : "email"} sent to tenant ${row.tenantId} (${row.platform})`);
+      }
+    } else {
+      const due = rows.filter((r) => r.action).length;
+      if (due) console.log(`[review-ask] dry-run: ${due} workspace(s) would get a review email; nothing sent`);
+    }
+    lastReviewRun = { at: new Date().toISOString(), mode, rows };
+    return lastReviewRun;
+  } catch (error) {
+    console.error(`[review-ask] tick failed: ${error.message}`);
+    return lastReviewRun;
+  } finally {
+    reviewTickRunning = false;
+  }
+}
+
+async function updateReviewAskState(tenantId, patch) {
+  await withDbLock(async () => {
+    const loaded = await readDatabase();
+    if (!loaded.available) return;
+    const tenant = (loaded.data.tenants || []).find((t) => t.id === tenantId);
+    if (!tenant) return;
+    tenant.reviewAsk = { ...(tenant.reviewAsk || {}), ...patch };
+    await writeDatabase(loaded.data);
+  });
+}
+
+setInterval(() => { reviewAskTick(); }, REVIEW_TICK_MS).unref();
+setTimeout(() => { reviewAskTick(); }, Number(process.env.TAGIOO_REVIEW_FIRST_RUN_MS || 10 * 60 * 1000)).unref();
 
 // Catch crashes that happen outside a request (background timers, unawaited
 // promises) so they land in the same error log/email path instead of only

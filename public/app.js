@@ -2139,6 +2139,52 @@ function renderUpgradeNudge(usage) {
   });
 }
 
+// Store review ask: shown to Shopify / WooCommerce customers once tracking has
+// recorded at least one purchase. Neutral wording, no incentive (both stores ban
+// incentivised reviews). "Later" snoozes 7 days; "Leave a review" / "No thanks"
+// hide it for good on this browser.
+const REVIEW_LINKS = {
+  shopify: { store: "Shopify App Store", url: "https://apps.shopify.com/tagioo-tracking#modal-show=ReviewListingModal" },
+  woocommerce: { store: "WordPress.org", url: "https://wordpress.org/support/plugin/tagioo-for-woocommerce/reviews/#new-post" }
+};
+const REVIEW_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function reviewPlatform(data) {
+  if (externalBillingProvider(data) === "shopify") return "shopify";
+  const platform = String((data.tracking || {}).platform || "").toLowerCase();
+  return REVIEW_LINKS[platform] ? platform : "";
+}
+
+function renderReviewPrompt(data) {
+  const el = document.getElementById("customerReviewPrompt");
+  if (!el) return;
+  const hide = () => { el.hidden = true; el.innerHTML = ""; };
+  const platform = reviewPlatform(data);
+  const key = `tagioo_review_prompt_${currentSession.tenantId || currentSession.username || "me"}`;
+  let purchases = 0;
+  try { purchases = Number(metricsForRange(data, "30d").purchaseCount || 0); } catch { purchases = 0; }
+  const saved = window.localStorage.getItem(key) || "";
+  const snoozedUntil = saved.startsWith("later:") ? Number(saved.slice(6)) : 0;
+  if (!platform || purchases < 1 || saved === "done" || snoozedUntil > Date.now()) return hide();
+
+  const link = REVIEW_LINKS[platform];
+  const track = (action) => { try { window.posthog?.capture?.("review_prompt", { action, platform }); } catch {} };
+  el.hidden = false;
+  el.className = "review-prompt";
+  el.innerHTML = `<div class="rp-main"><span class="rp-icon" aria-hidden="true">★</span><div>
+      <strong>Tagioo has tracked ${purchases.toLocaleString()} purchase${purchases === 1 ? "" : "s"} for you in the last 30 days</strong>
+      <p>Would you share an honest review on the ${link.store}? It takes a minute and helps other store owners decide. Something not working? <button class="rp-link" type="button" data-open-support>Open a support ticket</button> and we'll fix it first.</p></div></div>
+    <div class="rp-actions">
+      <a class="button button-primary" href="${link.url}" target="_blank" rel="noopener" data-review-go>Leave a review</a>
+      <button class="button" type="button" data-review-later>Later</button>
+      <button class="button button-ghost" type="button" data-review-never>No thanks</button>
+    </div>`;
+  if (!el.dataset.shown) { el.dataset.shown = "1"; track("shown"); }
+  el.querySelector("[data-review-go]")?.addEventListener("click", () => { window.localStorage.setItem(key, "done"); track("clicked"); hide(); });
+  el.querySelector("[data-review-later]")?.addEventListener("click", () => { window.localStorage.setItem(key, `later:${Date.now() + REVIEW_SNOOZE_MS}`); track("later"); hide(); });
+  el.querySelector("[data-review-never]")?.addEventListener("click", () => { window.localStorage.setItem(key, "done"); track("dismissed"); hide(); });
+}
+
 function renderCustomerSetup(data) {
   const requests = (data.customerSetup?.requests || []).filter((request) => !["deleted", "delete_requested"].includes(String(request.status || "").toLowerCase()));
   const latest = requests.find((request) => request.id === data.activeContainer?.id) || requests[0];
@@ -2164,6 +2210,7 @@ function renderCustomerSetup(data) {
   if (els.customerUsageRing) els.customerUsageRing.style.setProperty("--usage-percent", usagePercent);
   customerSubscriptionStatus = String(usage.subscriptionStatus || "");
   renderUpgradeNudge(usage);
+  renderReviewPrompt(data);
   if (els.customerPlanName) els.customerPlanName.textContent = usage.plan || "Starter";
   if (els.customerMonthEvents) {
     els.customerMonthEvents.textContent = `${Number(usage.requestsMonth || 0).toLocaleString()} of ${Number(usage.requestLimit || 0).toLocaleString()} requests`;
@@ -4734,6 +4781,38 @@ function renderOwnerDashboard(data) {
 }
 
 // ── Owner: Customers management view ────────────────────────────────────────
+let reviewAsksLoadedAt = 0;
+async function loadReviewAsks() {
+  const list = document.getElementById("reviewAskList");
+  const badge = document.getElementById("reviewAskMode");
+  if (!list || Date.now() - reviewAsksLoadedAt < 60000) return;
+  reviewAsksLoadedAt = Date.now();
+  try {
+    const response = await fetch("/api/owner/review-asks", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load review emails.");
+    const modeLabel = { on: "Sending", "dry-run": "Dry run: nothing sent", off: "Off" }[data.mode] || data.mode;
+    badge.textContent = modeLabel;
+    badge.className = `badge ${data.mode === "on" ? "ok" : "warn"}`;
+    const stamp = (v) => (v ? formatDate(v) : "");
+    const status = (r) => r.state?.optOut ? "Unsubscribed"
+      : r.state?.clickedAt ? `Clicked ${stamp(r.state.clickedAt)}`
+      : r.action === "send" ? (data.mode === "on" ? "Due: next run" : "Would send")
+      : r.action === "remind" ? `${data.mode === "on" ? "Reminder due" : "Would remind"} (sent ${stamp(r.state?.sentAt)})`
+      : r.state?.reminderAt ? `Reminder sent ${stamp(r.state.reminderAt)}`
+      : r.state?.sentAt ? `Sent ${stamp(r.state.sentAt)}`
+      : "Not yet";
+    const rows = data.rows || [];
+    list.innerHTML = rows.length ? `<table class="review-ask-table"><thead><tr><th>Customer</th><th>Store</th><th>Purchases 30d</th><th>Status</th><th>Why</th></tr></thead><tbody>${rows.map((r) => `
+      <tr><td>${escapeHtml(r.email || r.tenantId)}</td><td>${escapeHtml(r.storeName || "")} <span class="muted">${r.platform === "shopify" ? "Shopify" : "WooCommerce"}</span></td>
+      <td>${Number(r.purchases30d || 0).toLocaleString()}</td><td>${escapeHtml(status(r))}</td><td class="muted">${escapeHtml(r.reason || "")}</td></tr>`).join("")}</tbody></table>`
+      : '<p class="empty-log">No Shopify or WooCommerce customers yet.</p>';
+  } catch (error) {
+    reviewAsksLoadedAt = 0;
+    list.innerHTML = `<p class="empty-log">${escapeHtml(error.message)}</p>`;
+  }
+}
+
 function renderCustomersView(data) {
   const customers = (data?.owner && data.owner.customers) || [];
   const metrics = data?.owner?.metrics || {};
@@ -6803,6 +6882,7 @@ function renderCurrentView(data) {
       break;
     case "customers":
       renderCustomersView(data);
+      loadReviewAsks();
       break;
     case "customerAccountSettings":
       renderCustomerAccountSettings();

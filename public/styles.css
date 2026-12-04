@@ -5515,6 +5515,14 @@ a.button.button-primary {
 .upgrade-nudge .un-actions { display: flex; gap: 8px; }
 .upgrade-nudge.is-warning { border: 1px solid #FED7AA; border-left: 4px solid #EA580C; background: #FFF7ED; }
 .upgrade-nudge.is-capped { border: 1px solid #FECACA; border-left: 4px solid #DC2626; background: #FEF2F2; }
+.review-prompt { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; padding: 16px 18px; border-radius: 14px; margin-bottom: 16px; border: 1px solid #C7D2FE; border-left: 4px solid #4F46E5; background: #EEF2FF; animation: planCardIn 400ms cubic-bezier(.22,1,.36,1) both; }
+.review-prompt[hidden] { display: none; }
+.review-prompt .rp-main { display: flex; gap: 12px; align-items: flex-start; flex: 1; min-width: 240px; }
+.review-prompt .rp-icon { font-size: 1.5rem; line-height: 1; color: #F59E0B; }
+.review-prompt strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+.review-prompt p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--color-text-muted, #667085); }
+.review-prompt .rp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-prompt .rp-link { background: none; border: 0; padding: 0; color: #4F46E5; font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* ── Owner: Customers management view ──────────────────────────────────── */
 .customer-directory-head { align-items: center; }
@@ -5855,7 +5863,7 @@ body.modal-open { overflow: hidden; }
   .onboard-video { margin: 0 16px; }
   .assistant-step { padding-top: 0; padding-left: 48px; min-height: 44px; }
   .assistant-step::before { top: 0; }
-  .payment-status-card .psc-main, .upgrade-nudge .un-main { min-width: 0; }
+  .payment-status-card .psc-main, .upgrade-nudge .un-main, .review-prompt .rp-main { min-width: 0; }
   .payment-status-card, .upgrade-nudge { flex-wrap: wrap; }
   .payment-modal, .powerup-modal { padding: 20px 16px; }
   .filter-row { flex-wrap: wrap; }
@@ -6535,3 +6543,11 @@ body.modal-open { overflow: hidden; }
   line-height: 1.6;
 }
 .assistant-saas-guide-body code { white-space: inherit; }
+
+/* Owner: review email log (Customers view) */
+.review-ask-panel { margin-top: 18px; }
+.review-ask-list { overflow-x: auto; }
+.review-ask-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.review-ask-table th, .review-ask-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-line, #E5E7EB); vertical-align: top; }
+.review-ask-table th { font-weight: 600; color: var(--color-text-muted, #667085); }
+.review-ask-table .muted { color: var(--color-text-muted, #667085); }
