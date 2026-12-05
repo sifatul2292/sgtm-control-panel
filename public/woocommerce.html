@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/assets/site-base.css?v=1" />
     <link rel="stylesheet" href="/assets/landing-pages.css?v=1" />
     <link rel="stylesheet" href="/assets/lp.css?v=1" />
+    <link rel="stylesheet" href="/assets/motion.css?v=1" />
     <!-- Tagioo boot + Google Tag Manager -->
     <script>(function(w,d,L,i){var q=new URLSearchParams(L.search),dm=/(^|\.)tagioo\.com$/.test(L.hostname)?';domain=.tagioo.com':'',sc=L.protocol=='https:'?';Secure':'';
     function ck(n){var m=d.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?m[1]:'';}
@@ -75,7 +76,7 @@
           <div>
             <span class="pill"><span class="pill-dot"></span>For WooCommerce stores · WordPress plugin included</span>
             <h1>Server-side tracking for <span class="hl">WooCommerce stores</span></h1>
-            <p class="hero-sub">WooCommerce records the order. Does Meta? Tagioo's plugin and managed server container send purchases through your own tracking domain, so your ads optimize on real sales.</p>
+            <p class="hero-sub">WooCommerce records the order. Does Meta? Tagioo's plugin and managed server container send purchases through <span class="m-mark">your own tracking domain<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 6.5 C 22 3.5, 48 4, 70 5.2 S 92 6.4, 99 4"/></svg></span>, so your ads optimize on real sales.</p>
             <div class="hero-ctas">
             <a class="btn btn-primary" href="/signup">Start free — no card required <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
             <a class="btn btn-secondary" href="/signup?plan=Pro&amp;cycle=monthly">Get started for $3</a>
@@ -88,7 +89,7 @@
             <div class="flow-link"></div>
             <div class="flow-step"><span class="flow-icon tg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg></span><div><strong>track.yourstore.com</strong><span>Your Tagioo server container</span></div></div>
             <div class="flow-link"></div>
-            <div class="flow-dests">
+            <div class="flow-dests" data-stagger style="--d:1.2s">
               <div class="flow-dest"><span>Meta Conversions API</span><span class="badge badge-ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Deduplicated</span></div>
               <div class="flow-dest"><span>Google Analytics 4</span><span class="badge badge-ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Received</span></div>
               <div class="flow-dest"><span>Browser pixel blocked?</span><span class="badge badge-muted">Server copy still sent</span></div>
@@ -129,7 +130,7 @@
             <li><strong>Create your free account</strong>Add a container and choose a tracking subdomain.</li>
             <li><strong>Add one DNS record</strong>A single CNAME. SSL is issued automatically.</li>
             <li><strong>Generate your GTM files</strong>In Setup Assistant choose WooCommerce, then import web.json and server.json.</li>
-            <li><strong>Install the plugin</strong>WordPress → Plugins → Add New → Upload, activate and paste your tracking ID.</li>
+            <li><strong>Install the plugin</strong>WordPress → Plugins → Add New Plugin → search "Tagioo Server-Side Tracking" → Install and activate. <a href="https://wordpress.org/plugins/tagioo-for-woocommerce/" target="_blank" rel="noopener">View it on WordPress.org</a>.</li>
             <li><strong>Test one order</strong>Confirm it in Meta Test Events and your Tagioo event log.</li>
             </ol>
             <p class="setup-note">No GTM4WP or manual dataLayer code. The plugin sends page_view, view_item, add_to_cart, begin_checkout and purchase.</p>
@@ -145,7 +146,7 @@
         <div class="wrap">
           <div class="sec-head" data-reveal><span class="eyebrow">What you get</span><h2>Built for store owners, not tag engineers</h2></div>
           <div class="grid grid-4">
-          <article class="card" data-reveal><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z"/></svg></span><h3>WordPress plugin</h3><p>Upload, activate, paste your tracking ID. No custom code.</p></article>
+          <article class="card" data-reveal><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z"/></svg></span><h3>WordPress plugin</h3><p>Free on <a href="https://wordpress.org/plugins/tagioo-for-woocommerce/" target="_blank" rel="noopener">WordPress.org</a>. Install from your dashboard, updates automatically. No custom code.</p></article>
           <article class="card" data-reveal><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg></span><h3>Purchase recovery</h3><p>On paid plans, completed orders are also sent from your store's backend.</p></article>
           <article class="card" data-reveal><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6 4-4 4 4M12 2v10.3a4 4 0 0 1-1.17 2.83L4 22M20 22l-5-5"/></svg></span><h3>Meta CAPI + dedup</h3><p>Browser and server copies share the order ID as event_id, so Meta counts each purchase once.</p></article>
           <article class="card" data-reveal><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><h3>Purchase gap alerts</h3><p>A dashboard alert when today's tracked purchases drop well below your 7-day average.</p></article>
@@ -233,5 +234,6 @@
     <script src="/assets/geo.js?v=1" defer></script>
     <script src="/assets/video.js?v=1" defer></script>
     <script src="/assets/lp.js?v=1" defer></script>
+    <script src="/assets/motion.js?v=1" defer></script>
   </body>
 </html>
