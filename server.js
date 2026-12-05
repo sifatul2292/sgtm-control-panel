@@ -9,14 +9,14 @@ import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeE
 import { brotliCompress, constants as zlibConstants, deflateRawSync, gzip } from "node:zlib";
 import { promisify } from "node:util";
 import { customerContainerRequests, primaryContainerId, scopedTrackingEntries, selectedContainer, setTrackingForContainer, trackingForContainer } from "./container-scope.js";
-import { SHOPIFY_HANDOFF_TTL_MS, SIGNUP_STORE_PLATFORMS, highestActiveShopifyPlan, makeShopifyHandoffCookie, normalizeShopDomain, normalizeShopifyBillingState, readShopifyHandoffCookie, requiresShopifyBilling, shopifyAdoptionBlocker, shopifyPlanSelectionUrl, shopifyShopForTenant } from "./shopify-billing.js";
+import { SHOPIFY_HANDOFF_TTL_MS, SIGNUP_STORE_PLATFORMS, highestActiveShopifyPlan, makeShopifyHandoffCookie, normalizeShopDomain, normalizeShopifyBillingState, readShopifyHandoffCookie, requiresShopifyBilling, shopifyAdoptionBlocker, shopifyFoundingEligible, shopifyHandoverFor, shopifyPlanSelectionUrl, shopifyShopForTenant } from "./shopify-billing.js";
 import { redactShopifyBackups, privacySafeBackupData } from "./shopify-privacy-backups.js";
 import { findShopifyWorkspace, tenantShopifyShops, usableShopifyAppSecret, verifyShopifyAppToken } from "./shopify-workspace.js";
 import { privacyTokenHash, retainShopifyPrivacyRoute, removeShopifyOrders, shopifyCustomerOrders } from "./shopify-privacy.js";
 import { parseDataProtectionKey, parseProtectedJson, serializeProtectedJson } from "./data-protection.js";
 import { appendProtectedDataAudit } from "./protected-data-audit.js";
 import { staffPasswordPolicyErrors } from "./staff-password-policy.js";
-import { foundingDiscountForCheckout, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
+import { foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 import { openPaddleInbox } from "./paddle-inbox.js";
 import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
 import { renderMarketingRegion } from "./marketing-region.js";
@@ -7504,8 +7504,13 @@ async function adoptShopifyBilling(tenantId, shop) {
     if (blocker) return { ok: false, status: tenant ? 409 : 404, errors: [blocker] };
     const now = new Date();
     const base = unpaidSignupReleasable(tenant, data) ? unpaidSignupReleasedToFree(tenant, data, now) : tenant;
+    // A plan paid on tagioo.com stays active; the Shopify app starts the Shopify
+    // charge after that period (trial days) and the Paddle renewal is cancelled
+    // when the merchant approves it (syncShopifySubscription).
+    const handover = tenant.paymentProvider === "shopify" ? null : shopifyHandoverFor(base, now.getTime());
     data.tenants[index] = {
       ...base,
+      ...(handover ? { shopifyHandover: { ...handover, shop: normalizeShopDomain(shop), startedAt: now.toISOString() } } : {}),
       shopifyBillingRequired: true,
       shopifyShop: tenant.shopifyShop || normalizeShopDomain(shop),
       shopifyShops: [...new Set([...(tenant.shopifyShops || []), normalizeShopDomain(shop)].filter(Boolean))],
@@ -7518,6 +7523,28 @@ async function adoptShopifyBilling(tenantId, shop) {
     await writeDatabase(data);
     return { ok: true, tenant: data.tenants[index] };
   });
+}
+
+// A tagioo.com-paid workspace linked to the Shopify app, waiting for the
+// merchant to approve the Shopify charge that takes over after the paid period.
+function shopifyHandoverPending(tenant) {
+  return Boolean(tenant?.shopifyHandover && !tenant.shopifyHandover.completedAt && tenant.paymentProvider !== "shopify");
+}
+
+// What the Shopify app offers when the merchant picks a plan: the founding $3
+// first month (shared limit with Paddle) and, for a plan paid on tagioo.com,
+// trial days covering the time already paid for.
+function shopifyBillingOffer(data, tenant, now = Date.now()) {
+  const pending = shopifyHandoverPending(tenant);
+  const handover = pending ? shopifyHandoverFor(tenant, now) : null;
+  const founding = foundingOfferState(data.tenants || [], config.foundingOfferLimit);
+  const foundingEligible = !handover && shopifyFoundingEligible(tenant, founding.open);
+  return {
+    plan: tenant.plan || "Free",
+    paymentProvider: tenant.paymentProvider || "",
+    founding: foundingEligible ? { firstMonthUsd: FOUNDING_FIRST_MONTH_USD, remaining: founding.remaining } : null,
+    handover: handover ? { plan: handover.plan, paidThrough: handover.paidThrough, trialDays: handover.trialDays } : null
+  };
 }
 
 // Nonces of one-click Shopify sign-in links already used, kept until they expire.
@@ -8048,7 +8075,15 @@ async function activatePaddleTenantLocked({ tenantId, planName, amount, currency
 
   const now = new Date();
   const tenant = data.tenants[tenantIndex];
-  if (requiresShopifyBilling(tenant)) return { ok: false, status: 409, errors: ["Shopify workspace payments must use Shopify billing."] };
+  if (tenant.paymentProvider === "shopify" && tenant.shopifyHandover?.completedAt
+    && paddleSubscriptionId && paddleSubscriptionId === tenant.shopifyHandover.paddleSubscriptionId) {
+    // Paddle renewed after the move to Shopify (its cancel failed): refund it in Paddle.
+    console.error(`[shopify-handover] Paddle charged ${tenant.id} after the move to Shopify (${paddleTransactionId}); refund it in Paddle.`);
+    tenant.shopifyHandover = { ...tenant.shopifyHandover, paddleChargedAfterHandover: paddleTransactionId };
+    await writeDatabase(data);
+    return { ok: true, ignored: "shopify_handover" };
+  }
+  if (requiresShopifyBilling(tenant) && !shopifyHandoverPending(tenant)) return { ok: false, status: 409, errors: ["Shopify workspace payments must use Shopify billing."] };
   const checkoutMatch = paddleCheckoutMatchesTenant(tenant, {
     subscriptionId: paddleSubscriptionId,
     invoiceNo: paddleInvoiceNo,
@@ -8292,7 +8327,7 @@ async function cancelPaddleSubscription(tenant) {
 }
 
 async function createPaddlePortalSession(tenant) {
-  if (requiresShopifyBilling(tenant)) return { ok: false, status: 409, errors: ["Manage Shopify workspace charges in Shopify Admin."] };
+  if (requiresShopifyBilling(tenant) && !shopifyHandoverPending(tenant)) return { ok: false, status: 409, errors: ["Manage Shopify workspace charges in Shopify Admin."] };
   if (!tenant.paddleCustomerId) return { ok: false, status: 400, errors: ["No Paddle customer is linked to this account."] };
   const body = tenant.paddleSubscriptionId ? { subscription_ids: [tenant.paddleSubscriptionId] } : {};
   const result = await callPaddleApi(`/customers/${tenant.paddleCustomerId}/portal-sessions`, "POST", body);
@@ -8333,6 +8368,8 @@ async function syncPaddleSubscriptionPlanLocked(paddleSubscription = {}, occurre
 
   const tenant = data.tenants[tenantIndex];
   if (paddleEventIsStale(tenant, paddleSubscriptionId, occurredAt)) return { ok: true, stale: true };
+  // After a move to Shopify billing, Paddle's scheduled cancel still sends updates.
+  if (tenant.paymentProvider === "shopify") return { ok: true, skipped: true };
   const now = new Date();
   const profile = resourceProfileForPlan(planName);
   const nextBilledAt = String(paddleSubscription.next_billed_at || "");
@@ -8574,8 +8611,12 @@ async function redeemShopifyConnectionCode(input) {
     if (connectedShop && connectedShop !== shop && setup.status !== "disconnected") {
       return { ok: false, status: 409, code: "container_in_use", errors: [`This code is for a Tagioo container already connected to ${connectedShop}. Each store needs its own container: in your Tagioo dashboard open Containers, add a container for this store, then generate a connection code for it.`] };
     }
-    if (tenant.plan !== "Free" && tenant.paymentStatus === "paid" && tenant.paymentProvider !== "shopify" && !tenant.lifetimeAccess) {
-      return { ok: false, status: 409, errors: ["This workspace has an externally billed paid plan. Cancel that subscription and move the workspace to Free before connecting Shopify, or use a separate Free workspace. All Shopify hosting charges must use Shopify billing."] };
+    const adoptionBlocker = shopifyAdoptionBlocker(tenant, []);
+    if (adoptionBlocker) return { ok: false, status: 409, errors: [adoptionBlocker] };
+    // A plan paid on tagioo.com is carried into Shopify billing (see adoptShopifyBilling).
+    if (tenant.paymentProvider !== "shopify" && !shopifyHandoverPending(tenant)) {
+      const handover = shopifyHandoverFor(tenant);
+      if (handover) tenant.shopifyHandover = { ...handover, shop, startedAt: new Date().toISOString() };
     }
     retainShopifyPrivacyRoute(data, tenant, matchedContainerId, matchedTracking,
       matchedContainerId === primaryContainerId(tenant, data.customerSetupRequests || []) ? "" : matchedContainerId);
@@ -8624,7 +8665,8 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
     if (billingState.plan !== "Free"
       && tenant.plan !== "Free"
       && tenant.paymentProvider
-      && tenant.paymentProvider !== "shopify") {
+      && tenant.paymentProvider !== "shopify"
+      && !shopifyHandoverPending(tenant)) {
       return { ok: false, status: 409, errors: ["This Tagioo account already has a paid subscription through another billing provider."] };
     }
 
@@ -8692,6 +8734,16 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
         pendingInvoiceNo: "",
         scheduledPlan: "",
         scheduledPlanCycle: "",
+        // First founding redemption wins; Shopify and Paddle share the limit.
+        foundingOffer: tenant.foundingOffer
+          || (billingState.founding && effective.shop === billingState.shop
+            ? { discountId: `shopify:${billingState.shop}`, source: "shopify", plan: effective.plan, claimedAt: now.toISOString() }
+            : null),
+        ...(shopifyHandoverPending(tenant) ? {
+          shopifyHandover: { ...tenant.shopifyHandover, completedAt: now.toISOString(), shopifyPlan: effective.plan },
+          paddleSubscriptionId: "",
+          lastPaddleSubscriptionId: tenant.paddleSubscriptionId || tenant.lastPaddleSubscriptionId || ""
+        } : {}),
         updatedAt: now.toISOString()
       };
       lifecycleAction = activateContainer ? "activate" : "";
@@ -8739,17 +8791,24 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
       tenant.updatedAt = now.toISOString();
     }
 
+    const handoverCompleted = shopifyHandoverPending(tenant) && data.tenants[tenantIndex].shopifyHandover?.completedAt
+      ? data.tenants[tenantIndex].shopifyHandover
+      : null;
     await writeDatabase(data);
     return {
       ok: true,
       tenant: data.tenants[tenantIndex],
       lifecycleAction,
       profile,
-      containerName: managedContainerName
+      containerName: managedContainerName,
+      handoverCompleted
     };
   });
 
   if (!result.ok) return result;
+  if (result.handoverCompleted?.paddleSubscriptionId) {
+    await finishPaddleHandover(result.tenant.id, result.handoverCompleted.paddleSubscriptionId);
+  }
   const containerName = result.containerName;
   if (containerName && result.lifecycleAction === "activate") {
     const resumed = await controlContainerLifecycle(containerName, "start").catch(() => null);
@@ -8759,6 +8818,26 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
     await resizeContainer(containerName, { memoryMb: result.profile.memoryMb, cpuLimit: result.profile.cpuLimit }).catch(() => null);
   }
   return { ok: true, tenant: result.tenant };
+}
+
+// The Shopify charge now covers the workspace: stop the Paddle renewal at the
+// end of the period already paid. A failure is kept on the tenant for the owner
+// to cancel by hand in Paddle; access is unaffected either way.
+async function finishPaddleHandover(tenantId, paddleSubscriptionId) {
+  const cancel = await cancelPaddleSubscription({ paddleSubscriptionId });
+  if (!cancel.ok) console.error(`[shopify-handover] Paddle cancel failed for ${tenantId} (${paddleSubscriptionId}): ${(cancel.errors || []).join(" ")}`);
+  await withDbLock(async () => {
+    const loaded = await readDatabase();
+    if (!loaded.available) return;
+    const tenant = (loaded.data.tenants || []).find((item) => item.id === tenantId);
+    if (!tenant?.shopifyHandover) return;
+    tenant.shopifyHandover = {
+      ...tenant.shopifyHandover,
+      paddleCanceledAt: cancel.ok ? new Date().toISOString() : "",
+      paddleCancelError: cancel.ok ? "" : (cancel.errors || []).join(" ").slice(0, 300)
+    };
+    await writeDatabase(loaded.data);
+  }).catch((error) => console.error(`[shopify-handover] could not record Paddle cancel for ${tenantId}: ${error.message}`));
 }
 
 async function requestLaravelManagedSetup(input, session) {
@@ -14262,6 +14341,10 @@ const server = createServer(async (req, res) => {
         return;
       }
       const tenant = findShopifyWorkspace(loaded.data, shop, sanitizeId(payload.tenantId || ""));
+      if (payload.intent === "billing-offer") {
+        jsonResponse(res, 200, tenant ? { linked: true, tenantId: tenant.id, offer: shopifyBillingOffer(loaded.data, tenant) } : { linked: false });
+        return;
+      }
       jsonResponse(res, 200, tenant ? { linked: true, tenantId: tenant.id, tenantName: tenant.name || tenant.id } : { linked: false });
       return;
     }

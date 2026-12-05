@@ -22,7 +22,8 @@ test("accepts a signed-source paid-plan payload after normalization", () => {
       cycleEnd: "2026-10-13T00:00:00.000Z",
       cancelAtEndOfCycle: false,
       amount: 30,
-      currency: "USD"
+      currency: "USD",
+      founding: false
     }
   });
 });

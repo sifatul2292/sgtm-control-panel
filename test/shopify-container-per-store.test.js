@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { normalizeShopDomain } from "../shopify-billing.js";
+import { normalizeShopDomain, shopifyAdoptionBlocker, shopifyHandoverFor } from "../shopify-billing.js";
 import { customerContainerRequests, primaryContainerId, scopedTrackingEntries, setTrackingForContainer, trackingForContainer } from "../container-scope.js";
 
 const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
@@ -27,6 +27,7 @@ function setup(shopify) {
     trackingForContainer, customerContainerRequests,
     safeEqual: (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b)),
     retainShopifyPrivacyRoute: () => {},
+    shopifyAdoptionBlocker, shopifyHandoverFor, shopifyHandoverPending: () => false,
     withDbLock: async (fn) => fn(),
     readDatabase: async () => ({ available: true, data }),
     writeDatabase: async () => { writes++; },

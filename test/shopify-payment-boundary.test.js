@@ -43,7 +43,7 @@ test("manual plans, claims, add-ons, owner confirmation and Paddle activation re
     const data = { tenants: [tenant], payments: [{ id: "old-claim", tenantId: "review", status: "pending" }] };
     let writes = 0;
     const ctx = vm.createContext({
-      requiresShopifyBilling,
+      requiresShopifyBilling, shopifyHandoverPending: () => false,
       readDatabase: async () => ({ available: true, data }),
       writeDatabase: async () => { writes++; },
       billingCycleConfig: { monthly: {} }, planResourceProfiles: { Pro: {} },
@@ -67,7 +67,7 @@ test("manual plans, claims, add-ons, owner confirmation and Paddle activation re
 });
 
 test("Shopify workspaces cannot request a Paddle plan change or portal", async () => {
-  const ctx = vm.createContext({ requiresShopifyBilling });
+  const ctx = vm.createContext({ requiresShopifyBilling, shopifyHandoverPending: () => false });
   vm.runInContext(["updatePaddleSubscriptionPlan", "createPaddlePortalSession"].map((name) => extract(name, true)).join("\n"), ctx);
   for (const tenant of shopifyTenants) {
     assert.equal((await ctx.updatePaddleSubscriptionPlan(tenant, "Pro")).status, 409);

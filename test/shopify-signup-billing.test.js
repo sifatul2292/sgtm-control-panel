@@ -11,6 +11,8 @@ import {
   readShopifyHandoffCookie,
   requiresShopifyBilling,
   shopifyAdoptionBlocker,
+  shopifyFoundingEligible,
+  shopifyHandoverFor,
   shopifyPlanSelectionUrl,
   shopifyShopForTenant
 } from "../shopify-billing.js";
@@ -40,7 +42,7 @@ test("handoff cookie carries only a signed, unexpired myshopify shop", () => {
 test("plan selection URL points at Shopify App Pricing in the merchant's admin", () => {
   assert.equal(
     shopifyPlanSelectionUrl("review-store.myshopify.com"),
-    "https://admin.shopify.com/store/review-store/charges/tagioo-tracking/pricing_plans"
+    "https://admin.shopify.com/store/review-store/apps/tagioo-tracking"
   );
   assert.equal(shopifyPlanSelectionUrl(""), "");
   assert.equal(shopifyShopForTenant({ shopifyShop: "a.myshopify.com", tracking: { shopify: { shop: "b.myshopify.com" } } }), "b.myshopify.com");
@@ -57,7 +59,7 @@ test("externally paid or pending-claim workspaces cannot be switched to Shopify 
 function adoptionContext(data) {
   let writes = 0;
   const ctx = vm.createContext({
-    requiresShopifyBilling, shopifyAdoptionBlocker, normalizeShopDomain,
+    requiresShopifyBilling, shopifyAdoptionBlocker, shopifyHandoverFor, normalizeShopDomain,
     withDbLock: async (fn) => fn(),
     readDatabase: async () => ({ available: true, data }),
     writeDatabase: async () => { writes++; },
@@ -103,6 +105,38 @@ test("adoption refuses an externally paid workspace without writing", async () =
   assert.equal(result.status, 409);
   assert.equal(writes(), 0);
   assert.equal(data.tenants[0].shopifyBillingRequired, undefined);
+});
+
+test("a Paddle-paid workspace keeps its plan and records the Shopify handover", async () => {
+  const renewalDate = new Date(Date.now() + 20.5 * 86400000).toISOString();
+  const data = { tenants: [{ id: "paid", plan: "Starter", paymentStatus: "paid", paymentProvider: "paddle", subscriptionStatus: "active", paddleSubscriptionId: "sub_test", renewalDate }], payments: [] };
+  const { ctx, writes } = adoptionContext(data);
+  const result = await ctx.adoptShopifyBilling("paid", "review-store.myshopify.com");
+  assert.equal(result.ok, true);
+  assert.equal(writes(), 1);
+  const adopted = data.tenants[0];
+  assert.equal(adopted.plan, "Starter");
+  assert.equal(adopted.paymentProvider, "paddle");
+  assert.equal(adopted.shopifyBillingRequired, true);
+  assert.equal(adopted.shopifyHandover.plan, "Starter");
+  assert.equal(adopted.shopifyHandover.trialDays, 21);
+  assert.equal(adopted.shopifyHandover.paddleSubscriptionId, "sub_test");
+  assert.equal(adopted.shopifyHandover.shop, "review-store.myshopify.com");
+});
+
+test("handover trial days cover the paid period and founding is once per store", () => {
+  const now = Date.parse("2026-12-05T00:00:00Z");
+  const paid = { plan: "Pro", paymentStatus: "paid", paymentProvider: "paddle", paddleSubscriptionId: "sub", renewalDate: "2027-01-05T00:00:00Z" };
+  assert.equal(shopifyHandoverFor(paid, now).trialDays, 31);
+  assert.equal(shopifyHandoverFor({ ...paid, renewalDate: "2026-12-04T00:00:00Z" }, now), null);
+  assert.equal(shopifyHandoverFor({ ...paid, paymentProvider: "shopify" }, now), null);
+  assert.equal(shopifyHandoverFor({ ...paid, lifetimeAccess: true }, now), null);
+  assert.equal(shopifyHandoverFor({ ...paid, paymentProvider: "", paddleSubscriptionId: "" }, now).paddleSubscriptionId, "");
+  assert.equal(shopifyFoundingEligible({ plan: "Free", paymentStatus: "free" }, true), true);
+  assert.equal(shopifyFoundingEligible({ plan: "Free", paymentStatus: "free" }, false), false);
+  assert.equal(shopifyFoundingEligible({ plan: "Free", foundingOffer: { discountId: "x" } }, true), false);
+  assert.equal(shopifyFoundingEligible({ plan: "Free", lastPaddleSubscriptionId: "sub" }, true), false);
+  assert.equal(shopifyFoundingEligible(paid, true), false);
 });
 
 const signupFunctions = [
@@ -173,7 +207,7 @@ test("Free-tier emails send Shopify-billed workspaces to Shopify plan selection"
   const ctx = vm.createContext({ requiresShopifyBilling, shopifyPlanSelectionUrl, shopifyShopForTenant });
   vm.runInContext(extractFunction("upgradeCta"), ctx);
   const shopify = ctx.upgradeCta({ shopifyBillingRequired: true, shopifyShop: "review-store.myshopify.com" }, "Upgrade now");
-  assert.equal(shopify.href, "https://admin.shopify.com/store/review-store/charges/tagioo-tracking/pricing_plans");
+  assert.equal(shopify.href, "https://admin.shopify.com/store/review-store/apps/tagioo-tracking");
   assert.match(shopify.note, /billed through Shopify/);
   assert.doesNotMatch(shopify.note + shopify.label, /bKash|Nagad|Paddle|card/i);
   assert.equal(ctx.upgradeCta({ plan: "Free" }, "Upgrade now").href, "https://tagioo.com/#billing");

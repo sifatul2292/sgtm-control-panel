@@ -10,10 +10,11 @@ export function normalizeShopDomain(value) {
   return /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop) ? shop : "";
 }
 
-// Shopify App Pricing hosts plan selection in the merchant's own admin.
+// Plans are picked inside the Tagioo app in the merchant's Shopify admin
+// (Billing API: the app creates the charge, Shopify shows the approval page).
 export function shopifyPlanSelectionUrl(shop) {
   const handle = normalizeShopDomain(shop).replace(/\.myshopify\.com$/, "");
-  return handle ? `https://admin.shopify.com/store/${encodeURIComponent(handle)}/charges/${SHOPIFY_APP_HANDLE}/pricing_plans` : "";
+  return handle ? `https://admin.shopify.com/store/${encodeURIComponent(handle)}/apps/${SHOPIFY_APP_HANDLE}` : "";
 }
 
 // The embedded app links merchants here with their shop. The cookie only marks
@@ -37,12 +38,44 @@ export function readShopifyHandoffCookie(value, sign, now = Date.now()) {
   return normalizeShopDomain(shop);
 }
 
-// A workspace already paying outside Shopify (or waiting on a manual claim) must
-// settle that first; flipping it to Shopify billing would strand the payment.
-export function shopifyAdoptionBlocker(tenant, payments = []) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Shopify caps trial days on a recurring app charge; a paid month is at most 31.
+export const SHOPIFY_HANDOVER_MAX_TRIAL_DAYS = 31;
+
+// A workspace paid on tagioo.com (Paddle card or confirmed bKash/Nagad) that
+// moves to the Shopify app keeps the period it already paid for: the Shopify
+// subscription starts with trial days up to that date, and the Paddle renewal is
+// cancelled once the merchant approves it. Null when there is nothing to carry.
+export function shopifyHandoverFor(tenant, now = Date.now()) {
+  if (!tenant || tenant.plan === "Free" || tenant.paymentStatus !== "paid" || tenant.lifetimeAccess) return null;
+  if (!["paddle", "manual", "bkash", "nagad", ""].includes(String(tenant.paymentProvider || ""))) return null;
+  const paidThrough = Date.parse(tenant.renewalDate || "");
+  if (!Number.isFinite(paidThrough) || paidThrough <= now) return null;
+  return {
+    provider: tenant.paymentProvider || "manual",
+    plan: tenant.plan,
+    paidThrough: new Date(paidThrough).toISOString(),
+    trialDays: Math.min(SHOPIFY_HANDOVER_MAX_TRIAL_DAYS, Math.ceil((paidThrough - now) / DAY_MS)),
+    paddleSubscriptionId: tenant.paymentProvider === "paddle" ? String(tenant.paddleSubscriptionId || "") : ""
+  };
+}
+
+// Founding $3 first month on Shopify: same shared limit and once-per-store rule
+// as the Paddle checkout (a store that already paid a subscription doesn't get it).
+export function shopifyFoundingEligible(tenant, foundingOpen) {
+  if (!tenant || !foundingOpen) return false;
+  if (tenant.foundingOffer || tenant.paddleSubscriptionId || tenant.lastPaddleSubscriptionId) return false;
+  return !(tenant.paymentStatus === "paid" && tenant.plan !== "Free");
+}
+
+// A workspace waiting on a manual claim must settle that first; flipping it to
+// Shopify billing would strand the payment. A paid tagioo.com plan is carried
+// over (shopifyHandoverFor) instead of blocking.
+export function shopifyAdoptionBlocker(tenant, payments = [], now = Date.now()) {
   if (!tenant) return "Customer account was not found.";
-  if (tenant.plan !== "Free" && tenant.paymentStatus === "paid" && tenant.paymentProvider !== "shopify" && !tenant.lifetimeAccess) {
-    return "This workspace has a paid plan billed outside Shopify. Cancel that subscription and move the workspace to Free first, or create a separate Tagioo account for your Shopify store.";
+  if (tenant.plan !== "Free" && tenant.paymentStatus === "paid" && tenant.paymentProvider !== "shopify"
+    && !tenant.lifetimeAccess && !shopifyHandoverFor(tenant, now)) {
+    return "This workspace has a paid plan billed outside Shopify that Tagioo cannot carry over. Contact Tagioo support to move it to Shopify billing.";
   }
   if (payments.some((payment) => payment.tenantId === tenant.id && payment.status === "pending")) {
     return "This workspace has a payment waiting for confirmation. Contact Tagioo support before connecting it to Shopify.";
@@ -85,7 +118,9 @@ export function normalizeShopifyBillingState(payload) {
       cycleEnd,
       cancelAtEndOfCycle: Boolean(payload?.cancelAtEndOfCycle),
       amount,
-      currency
+      currency,
+      // The approved Shopify charge carries the founding $3 first-month discount.
+      founding: plan !== "Free" && Boolean(payload?.founding)
     }
   };
 }
