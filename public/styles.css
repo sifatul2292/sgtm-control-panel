@@ -6535,3 +6535,15 @@ body.modal-open { overflow: hidden; }
   line-height: 1.6;
 }
 .assistant-saas-guide-body code { white-space: inherit; }
+
+/* GTM server Preview card (customer container detail) */
+.preview-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.preview-panel-message {
+  color: var(--color-accent-deep);
+}

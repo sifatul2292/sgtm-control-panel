@@ -2516,6 +2516,11 @@ function renderCustomerContainers(data) {
   if (els.customerContainerDetail) {
     const selected = requests.find((request) => request.id === selectedCustomerContainerId) || requests[0];
     els.customerContainerDetail.innerHTML = customerContainerDetail(selected, data, dnsTarget);
+    hydratePreviewPanel(els.customerContainerDetail.querySelector("[data-preview-panel]"));
+    if (!els.customerContainerDetail.dataset.previewWired) {
+      els.customerContainerDetail.dataset.previewWired = "1";
+      els.customerContainerDetail.addEventListener("click", handlePreviewAction);
+    }
   }
 
   els.customerContainersTable.querySelectorAll("[data-container-select]").forEach((button) => {
@@ -2683,6 +2688,7 @@ function customerContainerDetail(request, data, dnsTarget) {
           <span>Tracking URL</span>
           <strong>Pending — DNS not yet configured</strong>
         </div>` : ""}
+        ${request.provisioningRequestId && isLive ? `<div class="container-url-block" data-preview-panel data-preview-id="${escapeHtml(request.provisioningRequestId)}" hidden></div>` : ""}
       </article>
 
       <article class="panel container-detail-panel domain-detail-panel">
@@ -2737,6 +2743,65 @@ function customerContainerRequestCount(request, data) {
   const activeContainers = (data.customerSetup?.requests || [])
     .filter((item) => !["deleted", "delete_requested"].includes(String(item.status || "").toLowerCase())).length;
   return activeContainers <= 1 ? Number(data.usage?.requestsToday || data.nginx?.todayEvents?.count || 0) : 0;
+}
+
+// ── GTM server Preview (on demand) ──────────────────────────────────────────
+// Shown only when Tagioo enabled Preview for this container. Starting it runs a
+// separate preview server for a limited session; the server caps how many run.
+function previewPanelHtml(state, message = "") {
+  const note = message ? `<small class="preview-panel-message" role="status">${escapeHtml(message)}</small>` : "";
+  if (state.running) {
+    const until = state.expiresAt ? new Date(state.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    return `<span>Server Preview</span>
+      <strong>Running${until ? ` until ${escapeHtml(until)}` : ""}</strong>
+      <small>Open Preview in your Server GTM container now.${state.managed === false ? "" : " Click Extend to keep it longer."}</small>
+      ${state.managed === false ? "" : `<div class="preview-panel-actions">
+        <button class="button button-primary" type="button" data-preview-action="start">Extend 1 hour</button>
+        <button class="button" type="button" data-preview-action="stop">Stop Preview</button>
+      </div>`}${note}`;
+  }
+  const slots = state.slots ? `${Math.max(0, state.slots.max - state.slots.used)} of ${state.slots.max} preview slots free on this server.` : "";
+  return `<span>Server Preview</span>
+    <strong>Off</strong>
+    <small>Start it before clicking Preview in your Server GTM container. It stops by itself after an hour. ${escapeHtml(slots)}</small>
+    <div class="preview-panel-actions"><button class="button button-primary" type="button" data-preview-action="start">Start Server Preview</button></div>${note}`;
+}
+
+async function hydratePreviewPanel(panel, message = "") {
+  if (!panel) return;
+  try {
+    const response = await fetch(`/api/preview/${encodeURIComponent(panel.dataset.previewId)}`, { cache: "no-store" });
+    const state = await response.json().catch(() => ({}));
+    if (!response.ok || !state.enabled) { panel.hidden = true; return; }
+    panel.innerHTML = previewPanelHtml(state, message);
+    panel.hidden = false;
+  } catch {
+    panel.hidden = true;
+  }
+}
+
+async function handlePreviewAction(event) {
+  const button = event.target.closest("[data-preview-action]");
+  if (!button) return;
+  const panel = button.closest("[data-preview-panel]");
+  if (!panel) return;
+  const action = button.dataset.previewAction;
+  panel.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  button.textContent = action === "start" ? "Starting…" : "Stopping…";
+  try {
+    const response = await fetch(`/api/preview/${encodeURIComponent(panel.dataset.previewId)}/${action}`, { method: "POST" });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      await hydratePreviewPanel(panel, result.error || "Preview request failed. Try again.");
+      return;
+    }
+    const message = action === "stop" ? "Preview stopped."
+      : result.healthy === false ? "Preview is still starting. Give it a minute before opening GTM Preview."
+      : result.extended ? "Preview extended." : "Preview is ready. Open Preview in Server GTM.";
+    panel.innerHTML = previewPanelHtml(result, message);
+  } catch {
+    await hydratePreviewPanel(panel, "Preview request failed. Try again.");
+  }
 }
 
 function detailSetting(label, value) {
