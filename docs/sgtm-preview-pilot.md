@@ -77,7 +77,16 @@ it only when asked (`preview-sessions.js`, routes in `server.js`):
   (`tagioo-preview-sgtm-alukohv-happy`) is reported as running and left alone.
 - Local worker only (remote workers answer 409).
 
-One-time enablement per tenant stays operator work (it recreates the tagging
+**New containers (December 7, 2026):** containers created on the local worker
+get `preview.port` automatically at creation (first free port from
+`PREVIEW_PORT_START`=18210 to `PREVIEW_PORT_END`=18999, skipping every tagging
+and preview port on the worker). Their first launch already writes the
+`/__tagioo_preview/` route and `PREVIEW_SERVER_URL`, so the customer's Start
+button works with no later tracking restart. Customers still set "Server
+container URL" in GTM. Turn off with `PREVIEW_AUTO_ENABLE=false`. Existing
+containers are unchanged.
+
+One-time enablement per EXISTING tenant stays operator work (it recreates the tagging
 container): record the port, regen nginx for that tenant, set
 `PREVIEW_SERVER_URL` on the tagging container. No need to start a preview
 container yourself after that; the customer's Start button does it.

@@ -15,7 +15,7 @@ function extractFunction(name) {
 
 function load(powerUpsActive = false) {
   const ctx = vm.createContext({ powerUpsActive });
-  vm.runInContext(["previewServerPort", "previewServerUrl", "buildPreviewLocation", "validatePreviewPortChange", "buildNginxConfig"]
+  vm.runInContext(["previewServerPort", "previewServerUrl", "buildPreviewLocation", "validatePreviewPortChange", "allocatePreviewPort", "buildNginxConfig"]
     .map(extractFunction).join("\n"), ctx);
   return ctx;
 }
@@ -79,4 +79,26 @@ test("provisioning plan wires PREVIEW_SERVER_URL and the preview route from one 
   assert.match(plan, /PREVIEW_SERVER_URL=\$\{previewUrl\}/);
   assert.match(plan, /RUN_AS_PREVIEW_SERVER=false/);
   assert.match(plan, /previewPort: previewServerPort\(request\)/);
+});
+
+test("new containers on the local worker get the first free preview port", () => {
+  const ctx = load();
+  const r = { enabled: true, start: 18210, end: 18213, tagStart: 8200, tagEnd: 8999, localWorkerId: "local" };
+  const requests = [
+    { workerId: "local", port: 8203, preview: { port: 18210 } },
+    { workerId: "", port: 18211 }, // empty workerId = local worker
+    { workerId: "remote", port: 8204, preview: { port: 18212 } }
+  ];
+  assert.equal(ctx.allocatePreviewPort(requests, "local", r), 18212); // remote worker's port does not block
+  assert.equal(ctx.allocatePreviewPort(requests, "remote", r), null); // on-demand runs on the local worker only
+  assert.equal(ctx.allocatePreviewPort(requests, "local", { ...r, enabled: false }), null);
+  assert.equal(ctx.allocatePreviewPort([...requests, { workerId: "local", port: 1, preview: { port: 18212 } }, { workerId: "local", port: 18213 }], "local", r), null);
+  assert.equal(ctx.allocatePreviewPort([], "local", { ...r, start: 8998, end: 9001 }), 9000); // never inside the tagging range
+});
+
+test("both container creation paths record an auto-assigned preview port", () => {
+  assert.equal((source.match(/allocatePreviewPort\(data\.provisioning\.requests, worker\.id, previewPortRange\(\)\)/g) || []).length, 2);
+  assert.match(source, /\.\.\.\(previewPort \? \{ preview: \{ port: previewPort, autoAssigned: true \} \} : \{\}\)/);
+  assert.match(source, /if \(previewPort\) request\.preview = \{ port: previewPort, autoAssigned: true \};/);
+  assert.match(source, /previewAutoEnable: process\.env\.PREVIEW_AUTO_ENABLE !== "false"/);
 });

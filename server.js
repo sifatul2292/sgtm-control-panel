@@ -139,6 +139,13 @@ const config = {
   previewCpus: String(process.env.PREVIEW_CPUS || "0.5"),
   previewSessionMinutes: Number(process.env.PREVIEW_SESSION_MINUTES || 60),
   previewMinFreeMb: Number(process.env.PREVIEW_MIN_FREE_MB || 768),
+  // New containers on the local worker get a preview port at creation, so their
+  // first launch already carries the nginx route + PREVIEW_SERVER_URL and the
+  // customer's Start button works without a later tracking restart.
+  // 18200/18201 are the Oct 2026 pilot + test store, hence the 18210 start.
+  previewAutoEnable: process.env.PREVIEW_AUTO_ENABLE !== "false",
+  previewPortStart: Number(process.env.PREVIEW_PORT_START || 18210),
+  previewPortEnd: Number(process.env.PREVIEW_PORT_END || 18999),
   autoLaunchRequireDns: process.env.AUTO_LAUNCH_REQUIRE_DNS !== "false",
   autoLaunchCertbot: process.env.AUTO_LAUNCH_CERTBOT === "true",
   autoLaunchCertbotEmail: process.env.AUTO_LAUNCH_CERTBOT_EMAIL || "",
@@ -4294,6 +4301,35 @@ function validatePreviewPortChange(requests, target, rawPort, range) {
   );
   if (clash) return { error: "Preview port is already used by another container on this worker." };
   return { port };
+}
+
+// First free preview port for a NEW container, or null (disabled, remote worker,
+// or range exhausted). Skips every tagging and preview port on the worker.
+function allocatePreviewPort(requests, workerId, range) {
+  if (!range.enabled || !workerId || workerId !== range.localWorkerId) return null;
+  const used = new Set();
+  for (const item of requests || []) {
+    if ((item.workerId || range.localWorkerId) !== workerId) continue;
+    used.add(Number(item.port));
+    const preview = previewServerPort(item);
+    if (preview) used.add(preview);
+  }
+  for (let port = range.start; port <= range.end; port += 1) {
+    if (port >= range.tagStart && port <= range.tagEnd) continue;
+    if (!used.has(port)) return port;
+  }
+  return null;
+}
+
+function previewPortRange() {
+  return {
+    enabled: config.previewAutoEnable,
+    start: config.previewPortStart,
+    end: config.previewPortEnd,
+    tagStart: config.provisionPortStart,
+    tagEnd: config.provisionPortEnd,
+    localWorkerId: config.localWorkerId
+  };
 }
 
 function buildNginxConfig({ domain, port, accessLogLine, errorLog, previewPort = null }) {
@@ -9447,6 +9483,7 @@ async function addCustomerSetupRequestLocked(input, session) {
     if (!worker) return { ok: false, errors: ["No healthy worker node has available capacity. Add a worker or increase worker capacity from Admin."] };
     const port = allocateProvisionPort(data.provisioning.requests, worker.id);
     if (!port) return { ok: false, errors: [`No available provisioning ports in ${config.provisionPortStart}-${config.provisionPortEnd}.`] };
+    const previewPort = allocatePreviewPort(data.provisioning.requests, worker.id, previewPortRange());
     request.workerId = worker.id;
     request.workerName = worker.name;
     request.resourceLimits = resourceLimits;
@@ -9474,6 +9511,7 @@ async function addCustomerSetupRequestLocked(input, session) {
       requestLimit: resourceLimits.monthlyRequestLimit,
       resourceLimits,
       previewUrl: "",
+      ...(previewPort ? { preview: { port: previewPort, autoAssigned: true } } : {}),
       containerConfig: request.containerConfig,
       notes: `Customer-created container for ${request.websiteUrl}${request.notes ? `\n${request.notes}` : ""}`
     };
@@ -10530,6 +10568,8 @@ async function addProvisioningRequest(input) {
     autoAssignedPort: true,
     ...validated.value
   };
+  const previewPort = allocatePreviewPort(data.provisioning.requests, worker.id, previewPortRange());
+  if (previewPort) request.preview = { port: previewPort, autoAssigned: true };
   request.plan = provisioningPlan(request);
   data.provisioning.requests.unshift(request);
   data.provisioning.requests = data.provisioning.requests.slice(0, config.maxProvisioningRecords);
