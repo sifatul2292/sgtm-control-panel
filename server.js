@@ -7542,6 +7542,7 @@ function shopifyBillingOffer(data, tenant, now = Date.now()) {
   return {
     plan: tenant.plan || "Free",
     paymentProvider: tenant.paymentProvider || "",
+    paused: Boolean(tenant.shopifyPausedAt),
     founding: foundingEligible ? { firstMonthUsd: FOUNDING_FIRST_MONTH_USD, remaining: founding.remaining } : null,
     handover: handover ? { plan: handover.plan, paidThrough: handover.paidThrough, trialDays: handover.trialDays } : null
   };
@@ -8722,6 +8723,8 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
         lifetimeRevokedAt: tenant.lifetimeAccess ? now.toISOString() : (tenant.lifetimeRevokedAt || ""),
         paidAt: effective.cycleStart || tenant.paidAt || now.toISOString(),
         renewalDate: effective.cycleEnd,
+        shopifyPausedAt: "",
+        cappedAt: "",
         renewalReminder: 99,
         overdueAt: "",
         expiredAt: "",
@@ -8751,6 +8754,10 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
       profile = resourceProfileForPlan("Free");
       const resetFreeCycle = tenant.paymentProvider === "shopify" && tenant.plan !== "Free";
       const resizeForFree = tenant.plan !== "Free" || Number(tenant.requestLimit || 0) !== profile.monthlyRequestLimit;
+      // A paid Shopify plan ended while the store is still connected (cancelled
+      // in the app, or the charge lapsed): pause tracking, no new Free allowance.
+      const pauseAfterCancel = resetFreeCycle && billingState.status !== "disconnected" && hasConnectedShopify;
+      const keepPaused = !resetFreeCycle && hasConnectedShopify && Boolean(tenant.shopifyPausedAt);
       data.tenants[tenantIndex] = {
         ...tenant,
         plan: "Free",
@@ -8760,9 +8767,10 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
         domainLimit: profile.domainLimit,
         monthlyAmount: 0,
         resourceLimits: { ...(tenant.resourceLimits || {}), memoryMb: profile.memoryMb, cpuLimit: profile.cpuLimit },
-        subscriptionStatus: "free",
+        subscriptionStatus: pauseAfterCancel || (!resetFreeCycle && tenant.subscriptionStatus === "free_capped") ? "free_capped" : "free",
         paymentStatus: "free",
         paymentProvider: hasConnectedShopify ? "shopify" : "",
+        shopifyPausedAt: pauseAfterCancel ? now.toISOString() : (keepPaused ? tenant.shopifyPausedAt : ""),
         lifetimeAccess: false,
         lifetimePreviousBilling: null,
         lifetimeGrantedAt: "",
@@ -8782,11 +8790,11 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
           : Number(tenant.cycleBaseline || 0),
         nudgedAt: resetFreeCycle ? "" : (tenant.nudgedAt || ""),
         cycleNudge: resetFreeCycle ? 0 : Number(tenant.cycleNudge || 0),
-        cappedAt: resetFreeCycle ? "" : (tenant.cappedAt || ""),
+        cappedAt: pauseAfterCancel ? now.toISOString() : (resetFreeCycle ? "" : (tenant.cappedAt || "")),
         suspensionEnforcedAt: tenant.suspensionEnforcedAt || "",
         updatedAt: now.toISOString()
       };
-      lifecycleAction = resizeForFree ? "free" : "";
+      lifecycleAction = pauseAfterCancel ? "pause" : (resizeForFree ? "free" : "");
     } else {
       tenant.updatedAt = now.toISOString();
     }
@@ -8814,10 +8822,25 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
     const resumed = await controlContainerLifecycle(containerName, "start").catch(() => null);
     if (resumed?.ok) await clearTenantRuntimeMarkers(result.tenant.id, { suspension: true }).catch(() => false);
     await resizeContainer(containerName, { memoryMb: result.profile.memoryMb, cpuLimit: result.profile.cpuLimit }).catch(() => null);
+  } else if (containerName && result.lifecycleAction === "pause") {
+    // On failure the Free-tier sweep keeps retrying the stop.
+    const stopped = await controlContainerLifecycle(containerName, "stop").catch(() => null);
+    if (stopped?.ok) await markShopifyPauseEnforced(result.tenant.id);
   } else if (containerName && result.lifecycleAction === "free") {
     await resizeContainer(containerName, { memoryMb: result.profile.memoryMb, cpuLimit: result.profile.cpuLimit }).catch(() => null);
   }
   return { ok: true, tenant: result.tenant };
+}
+
+async function markShopifyPauseEnforced(tenantId) {
+  await withDbLock(async () => {
+    const loaded = await readDatabase();
+    if (!loaded.available) return;
+    const tenant = (loaded.data.tenants || []).find((item) => item.id === tenantId);
+    if (!tenant?.shopifyPausedAt || tenant.suspensionEnforcedAt) return;
+    tenant.suspensionEnforcedAt = new Date().toISOString();
+    await writeDatabase(loaded.data);
+  }).catch((error) => console.error(`[shopify-pause] could not record pause for ${tenantId}: ${error.message}`));
 }
 
 // The Shopify charge now covers the workspace: stop the Paddle renewal at the
@@ -10959,6 +10982,16 @@ async function enforceFreeTierUsage(data) {
     const status = tenant.subscriptionStatus;
     const isFreeTier = tenant.plan === "Free" || status === "free" || status === "free_capped";
     if (!isFreeTier) continue;
+
+    // Cancelled paid Shopify plan: stay paused until a plan is approved again.
+    if (tenant.shopifyPausedAt) {
+      if (!tenant.suspensionEnforcedAt) {
+        const name = tenantContainerName(data, tenant.id);
+        const stopped = name ? await controlContainerLifecycle(name, "stop").catch(() => null) : { ok: true };
+        if (stopped?.ok) tenant.suspensionEnforcedAt = now.toISOString();
+      }
+      continue;
+    }
 
     // Initialise the cycle window for tenants that don't have one yet.
     if (!tenant.cycleStart || !tenant.cycleEnd) {
