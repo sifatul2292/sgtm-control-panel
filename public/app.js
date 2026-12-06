@@ -2064,6 +2064,19 @@ function renderUpgradeNudge(usage) {
   if (!el) return;
   const plan = String(usage.plan || "");
   const pct = Math.max(0, Number(usage.usagePercent || 0));
+  // A cancelled (or lapsed) paid Shopify plan pauses tracking whatever the usage.
+  if (plan === "Free" && usage.shopifyPaused) {
+    el.hidden = false;
+    el.className = "upgrade-nudge is-capped";
+    el.innerHTML = `<div class="un-main"><span class="un-icon">🛑</span><div><strong>Tracking paused — your paid Shopify plan ended</strong>
+         <p>New conversions are not reaching Meta, GA4, or Google Ads. Choose a plan in the Tagioo app in Shopify to resume tracking.</p></div></div>
+       <button class="button button-primary" type="button" data-nudge-upgrade>Choose a plan in Shopify</button>`;
+    el.querySelector("[data-nudge-upgrade]")?.addEventListener("click", () => {
+      if (usage.shopifyPlanSelectionUrl) window.location.assign(usage.shopifyPlanSelectionUrl);
+      else setView("billing");
+    });
+    return;
+  }
   if (plan !== "Free" || pct < 80) { el.hidden = true; el.innerHTML = ""; return; }
 
   const capped = pct >= 100;

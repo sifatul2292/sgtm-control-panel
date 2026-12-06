@@ -118,3 +118,17 @@ test("a store that never paid keeps the normal Free behaviour", async () => {
   assert.equal(data.tenants[0].shopifyPausedAt, "");
   assert.deepEqual(lifecycle, []);
 });
+
+test("the billing offer reports why tracking is paused", () => {
+  const start = source.indexOf("function shopifyBillingOffer(");
+  const fn = source.slice(start, source.indexOf("\n}\n", start) + 3);
+  const ctx = vm.createContext({
+    shopifyHandoverPending: () => false, shopifyHandoverFor: () => null, shopifyFoundingEligible: () => false,
+    foundingOfferState: () => ({ open: false, remaining: 0 }), config: { foundingOfferLimit: 0 }, FOUNDING_FIRST_MONTH_USD: 3,
+  });
+  vm.runInContext(fn, ctx);
+  const offer = (tenant) => ctx.shopifyBillingOffer({ tenants: [tenant] }, tenant).paused;
+  assert.equal(offer({ plan: "Free", subscriptionStatus: "free_capped", shopifyPausedAt: "2026-12-07" }), "cancelled");
+  assert.equal(offer({ plan: "Free", subscriptionStatus: "free_capped" }), "limit");
+  assert.equal(offer({ plan: "Free", subscriptionStatus: "free" }), "");
+});

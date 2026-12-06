@@ -7542,7 +7542,8 @@ function shopifyBillingOffer(data, tenant, now = Date.now()) {
   return {
     plan: tenant.plan || "Free",
     paymentProvider: tenant.paymentProvider || "",
-    paused: Boolean(tenant.shopifyPausedAt),
+    // "cancelled": a paid Shopify plan ended; "limit": the Free cap was reached.
+    paused: tenant.shopifyPausedAt ? "cancelled" : (tenant.subscriptionStatus === "free_capped" ? "limit" : ""),
     founding: foundingEligible ? { firstMonthUsd: FOUNDING_FIRST_MONTH_USD, remaining: founding.remaining } : null,
     handover: handover ? { plan: handover.plan, paidThrough: handover.paidThrough, trialDays: handover.trialDays } : null
   };
@@ -12729,6 +12730,7 @@ async function customerDashboardData(data, session, requestedContainerId = "") {
     paymentProvider: requiresShopifyBilling(tenant) ? "shopify" : (tenant?.paymentProvider || ""),
     billingCurrency: billingCurrencyForTenant(tenant),
     shopifyPlanSelectionUrl: requiresShopifyBilling(tenant) ? shopifyPlanSelectionUrl(connectedShopifyShop || tenant?.shopifyShop) : "",
+    shopifyPaused: Boolean(tenant?.shopifyPausedAt),
     requestsToday: todayLiveCount,
     requestsMonth,
     requestLimit,
