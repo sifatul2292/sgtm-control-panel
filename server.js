@@ -11352,11 +11352,7 @@ async function persistDailySummaryLocked(summary) {
     });
     for (const tenant of allTenants) {
       if (!tenant?.id) continue;
-      const tenantHostCount = summaryHasHostInfo
-        ? summary.hosts
-          .filter((h) => hostMatchesTenant(h.key || h.name, tenant))
-          .reduce((s, h) => s + Number(h.count || 0), 0)
-        : Number(summary.count || 0);
+      const tenantHostCount = sharedLogCountForTenant(summary, tenant, summaryHasHostInfo);
       if (!data.tenantDailyRequests[tenant.id]) data.tenantDailyRequests[tenant.id] = {};
       if (tenantHostCount > 0) {
         // Only overwrite if the shared log actually has data for this tenant,
@@ -12613,11 +12609,15 @@ function tenantBillingUsageMap(data, tenants = []) {
     const weekStartKey = localDateKey(new Date(Date.now() - 6 * 86400000));
     let lastEventDate = "";
     let events7d = 0;
+    const hasTrackingSource = tenant.source === "environment" || tenantSetupRequests.length > 0
+      || getTenantContainers(tenant.id, tenant, [], data.provisioning?.requests || []).length > 0;
     for (const d of dayKeys) {
       if (d > todayKey) continue;
       const dayCount = Math.max(Number(tenantDailyReqs[d] || 0), Number(sqliteSnaps[d]?.total || 0));
-      if (dayCount > 0 && d > lastEventDate) lastEventDate = d;
-      if (d >= weekStartKey) events7d += dayCount;
+      // No container = no real events; older stored days may still hold
+      // shared-log counts that were credited to every tenant (fixed 2026-12-08).
+      if (hasTrackingSource && dayCount > 0 && d > lastEventDate) lastEventDate = d;
+      if (hasTrackingSource && d >= weekStartKey) events7d += dayCount;
       if (d < startKey) continue;
       accumulatedCount += dayCount;
     }
@@ -12905,6 +12905,18 @@ async function customerDashboardData(data, session, requestedContainerId = "") {
     integrations: getIntegrationSummary({ orders: tenantOrders, requestSummary: todayEventsSummary }),
     config: { ...publicCustomerConfig(data), cpanelBridgeEnabled: cpanelBridgeAvailableFor(session.tenantId) }
   };
+}
+
+// Today's count from the shared access log for one tenant. Without host info
+// the log can't say whose hits they are, so they belong to the default
+// (environment) account only. Giving them to every tenant credited each
+// customer ~7 phantom events a day, even with no container, which ate Free
+// quotas and made every customer look active today.
+function sharedLogCountForTenant(summary, tenant, hasHostInfo) {
+  if (!hasHostInfo) return tenant?.source === "environment" ? Number(summary?.count || 0) : 0;
+  return (summary?.hosts || [])
+    .filter((h) => hostMatchesTenant(h.key || h.name, tenant))
+    .reduce((sum, h) => sum + Number(h.count || 0), 0);
 }
 
 function hostMatchesTenant(host, tenant) {
