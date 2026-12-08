@@ -13,7 +13,7 @@
     <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
     <link rel="stylesheet" href="/tokens.css?v=6" />
-    <link rel="stylesheet" href="/styles.css?v=70" />
+    <link rel="stylesheet" href="/styles.css?v=86" />
     <!-- PostHog product analytics: autocapture, session replay, error tracking.
          Watches how customers use the panel — completely separate from tenant
          sGTM tracking. Skipped entirely until a real project key is pasted. -->
@@ -90,10 +90,6 @@
             <span>Admin</span>
             <span id="ownerPaymentsNavBadge" class="nav-badge" hidden>0</span>
           </button>
-          <button class="nav-item" type="button" data-view-target="customers" data-owner-only aria-label="Customers" title="Customers">
-            <span class="nav-icon" aria-hidden="true">☰</span>
-            <span>Customers</span>
-          </button>
           <button class="nav-item" type="button" data-view-target="errorLogs" data-owner-only aria-label="Error Logs" title="Error Logs">
             <span class="nav-icon" aria-hidden="true">⚠</span>
             <span>Error Logs</span>
@@ -117,14 +113,9 @@
             <span class="nav-icon" aria-hidden="true">□</span>
             <span>Docs</span>
           </button>
+          <p class="nav-section-label nav-owner-group" data-owner-only>System</p>
         </nav>
 
-        <div class="sidebar-group" data-owner-only>
-          <p>Tracking</p>
-          <a class="side-link" href="#containers">Containers</a>
-          <a class="side-link" href="#nginx">Nginx Logs</a>
-          <a class="side-link" href="#docker">Docker Logs</a>
-        </div>
 
         <div class="sidebar-footer"><a class="customer-help-link" href="/docs" data-customer-only hidden>Help &amp; documentation ↗</a></div>
       </aside>
@@ -150,13 +141,6 @@
         </header>
 
         <section id="dashboardView" class="view is-active" data-view="dashboard">
-          <section class="notice" aria-label="System mode" data-owner-only>
-            <div>
-              <strong>Read-only operations</strong>
-              <p>This dashboard reads Docker, Nginx, and SSL status. It does not restart, create, or delete anything.</p>
-            </div>
-            <span id="systemMode" class="status-dot">Live</span>
-          </section>
 
           <section class="customer-home" data-customer-only hidden>
             <div id="customerUpgradeNudge" class="upgrade-nudge" hidden></div>
@@ -248,106 +232,91 @@
             </article>
           </section>
 
-          <section class="metrics-grid" aria-label="Server summary">
-            <article class="metric-card">
-              <span class="metric-label">Containers</span>
-              <strong id="containerTotal">--</strong>
-              <small id="containerDetail">Waiting for Docker</small>
-            </article>
-            <article class="metric-card">
-              <span class="metric-label">Infrastructure</span>
-              <strong id="dockerHealth">--</strong>
-              <small id="dockerDetail">Waiting for status</small>
-            </article>
-            <article class="metric-card">
-              <span class="metric-label">Events today</span>
-              <strong id="requestCount">--</strong>
-              <small id="requestDetail">Waiting for Nginx</small>
-            </article>
-            <article class="metric-card">
-              <span class="metric-label">SSL expiry</span>
-              <strong id="sslDays">--</strong>
-              <small id="sslDetail">Waiting for certificate</small>
-            </article>
-          </section>
+          <!-- Owner: customer hub — segment cards, one searchable/sortable table, detail drawer -->
+          <section class="oc" data-owner-only>
+            <div id="ocNotice" class="oc-notice" hidden></div>
+            <div id="ocSegments" class="oc-segments" role="tablist" aria-label="Customer segments"></div>
 
-          <!-- Owner: SaaS business overview -->
-          <section class="owner-home-section" data-owner-only>
-            <section class="metrics-grid owner-metrics" id="ownerHomeMetrics" aria-label="Business overview"></section>
-
-            <section class="panel">
-              <div class="panel-header">
-                <div>
-                  <h2>Customers</h2>
-                  <p>Plan, containers, and request usage for each customer this billing period.</p>
+            <section class="oc-card" aria-labelledby="ocTableTitle">
+              <div class="oc-toolbar">
+                <div class="oc-toolbar-title">
+                  <h2 id="ocTableTitle">All customers</h2>
+                  <span id="ocCount" class="oc-count">0</span>
                 </div>
-                <span id="ownerHomeBadge" class="badge">Loading</span>
+                <div class="oc-toolbar-tools">
+                  <div id="ocNewWindow" class="oc-toggle" role="group" aria-label="New customer window" hidden>
+                    <button type="button" data-oc-new-window="7">7 days</button>
+                    <button type="button" data-oc-new-window="30">30 days</button>
+                  </div>
+                  <label class="oc-sort-select">
+                    <span class="sr-only">Sort customers</span>
+                    <select id="ocSortSelect">
+                      <option value="signup:desc">Newest sign-ups</option>
+                      <option value="signup:asc">Oldest sign-ups</option>
+                      <option value="activity:desc">Recently active</option>
+                      <option value="activity:asc">Least active</option>
+                      <option value="usage:desc">Most events</option>
+                      <option value="plan:desc">Highest price</option>
+                      <option value="name:asc">Name A–Z</option>
+                    </select>
+                  </label>
+                  <label class="oc-search">
+                    <span class="sr-only">Search customers</span>
+                    <input id="ocSearch" type="search" placeholder="Search name, email, domain, tenant ID" autocomplete="off" />
+                  </label>
+                </div>
               </div>
-              <div class="event-table-wrap">
-                <table class="event-table owner-table">
+              <div class="oc-table-wrap">
+                <table class="oc-table">
+                  <colgroup><col class="oc-c-cust" /><col class="oc-c-plan" /><col class="oc-c-status" /><col class="oc-c-bill" /><col class="oc-c-signup" /><col class="oc-c-act" /><col class="oc-c-usage" /><col class="oc-c-ct" /></colgroup>
                   <thead>
                     <tr>
-                      <th>Customer</th>
-                      <th>Plan</th>
-                      <th>Containers</th>
-                      <th>Requests (month)</th>
-                      <th>Requests (today)</th>
-                      <th>Status</th>
+                      <th scope="col"><button type="button" data-oc-sort="name">Customer</button></th>
+                      <th scope="col"><button type="button" data-oc-sort="plan">Plan</button></th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Billing</th>
+                      <th scope="col"><button type="button" data-oc-sort="signup">Signed up</button></th>
+                      <th scope="col"><button type="button" data-oc-sort="activity">Last activity</button></th>
+                      <th scope="col"><button type="button" data-oc-sort="usage">Events used</button></th>
+                      <th scope="col">Containers</th>
                     </tr>
                   </thead>
-                  <tbody id="ownerHomeCustomerTable">
-                    <tr><td colspan="6">Loading customers...</td></tr>
-                  </tbody>
+                  <tbody id="ocRows"><tr><td colspan="8" class="oc-empty">Loading customers…</td></tr></tbody>
                 </table>
               </div>
             </section>
 
-            <section class="split-grid">
-              <article class="panel">
-                <div class="panel-header">
-                  <div>
-                    <h2>VPS Health</h2>
-                    <p>Live server resource usage and Docker container status.</p>
-                  </div>
-                  <span id="vpsHealthBadge" class="badge">Checking</span>
-                </div>
-                <div id="vpsHealthGrid" class="summary-list"></div>
-              </article>
-
-              <article class="panel">
-                <div class="panel-header">
-                  <div>
-                    <h2>Infrastructure</h2>
-                    <p>Docker containers, SSL status, and service availability.</p>
-                  </div>
-                  <span id="infraStatusBadge" class="badge">Checking</span>
-                </div>
-                <div id="infraStatusList" class="summary-list"></div>
-              </article>
-            </section>
-
-            <section id="alertPanel" class="panel">
-              <div class="panel-header">
-                <div>
-                  <h2>Alerts</h2>
-                  <p>Issues that need attention.</p>
-                </div>
-                <span id="alertBadge" class="badge">Checking</span>
+            <details id="ocServer" class="oc-card oc-server">
+              <summary>
+                <span class="oc-server-title">Server</span>
+                <span id="ocServerChips" class="oc-chips"></span>
+                <span id="vpsHealthBadge" class="badge">Checking</span>
+              </summary>
+              <div class="oc-server-body">
+                <div class="oc-server-head"><strong id="ocContainersTitle">Docker containers</strong><span id="dockerBadge" class="badge">Read only</span></div>
+                <div class="container-list" id="containerCards">Open to load containers.</div>
               </div>
-              <div id="alertList" class="summary-list"></div>
-            </section>
-
-            <section id="containers" class="panel">
-              <div class="panel-header">
-                <div>
-                  <h2>Docker Containers</h2>
-                  <p>Live container inventory on this server.</p>
-                </div>
-                <span id="dockerBadge" class="badge">Read only</span>
-              </div>
-              <div class="container-list" id="containerCards">Loading containers...</div>
-            </section>
+            </details>
           </section>
+
+          <div id="ocDrawerBackdrop" class="oc-backdrop" hidden></div>
+          <aside id="ocDrawer" class="oc-drawer" aria-label="Customer details" aria-hidden="true" hidden>
+            <div class="oc-drawer-bar">
+              <span>Customer</span>
+              <button id="ocDrawerClose" class="button" type="button" aria-label="Close customer details">Close ✕</button>
+            </div>
+            <div id="manageCustomerDetail" class="oc-drawer-body"></div>
+          </aside>
+
+          <!-- Owner compat refs (legacy renderers still write here; kept hidden) -->
+          <div hidden>
+            <strong id="containerTotal"></strong><small id="containerDetail"></small>
+            <strong id="dockerHealth"></strong><small id="dockerDetail"></small>
+            <strong id="requestCount"></strong><small id="requestDetail"></small>
+            <strong id="sslDays"></strong><small id="sslDetail"></small>
+            <span id="systemMode"></span>
+            <span id="alertBadge"></span><div id="alertList"></div>
+          </div>
 
           <!-- Customer: tracking + event health panels (owner sees these via Event Logs / Analytics) -->
           <section class="customer-tracking-section" data-customer-only hidden>
@@ -2142,16 +2111,6 @@ window.dataLayer.push({
             </article>
           </section>
 
-          <!-- Hidden refs kept for renderAdmin() JS compatibility -->
-          <div hidden>
-            <section id="ownerMetricGrid"></section>
-            <span id="ownerWatchBadge"></span><div id="ownerIssueList"></div>
-            <span id="ownerInfraBadge"></span><div id="ownerInfraList"></div>
-            <span id="ownerCustomerBadge"></span>
-            <table><tbody id="ownerCustomerTable"></tbody></table>
-            <span id="customersBadge"></span><div id="customersList"></div>
-            <div id="adminActions"></div>
-          </div>
 
           <section class="split-grid">
             <article class="panel">
@@ -2321,48 +2280,6 @@ window.dataLayer.push({
               <div id="backupsList" class="summary-list"></div>
             </article>
           </section>
-        </section>
-
-        <section id="customersView" class="view" data-view="customers">
-          <section class="customer-page-head customer-directory-head">
-            <div>
-              <h2>Customers</h2>
-              <p>Find an account, review its health, then manage its plan and containers.</p>
-            </div>
-            <div class="customer-directory-controls">
-              <label class="customer-filter-field" for="manageCustomersSearch">
-                <span>Find customer</span>
-                <input id="manageCustomersSearch" class="input" type="search" placeholder="Name, email, or tenant ID" autocomplete="off" />
-              </label>
-              <label class="customer-filter-field" for="manageCustomersFilter">
-                <span>Show</span>
-                <select id="manageCustomersFilter">
-                  <option value="all">All customers</option>
-                  <option value="paying">Current subscriptions</option>
-                  <option value="lifetime">Lifetime access</option>
-                  <option value="trial">Trial</option>
-                  <option value="attention">Needs attention</option>
-                  <option value="nonpaying">Free / non-paying</option>
-                </select>
-              </label>
-            </div>
-          </section>
-          <div id="customerStats" class="customer-stats"></div>
-          <div class="customers-layout">
-            <aside class="customer-directory" aria-label="Customer directory">
-              <div class="customer-list-head">
-                <div>
-                  <span>Directory</span>
-                  <strong id="customerResultsCount">0 customers</strong>
-                </div>
-                <span>Current subscriptions appear first</span>
-              </div>
-              <div id="manageCustomersList" class="customers-list"></div>
-            </aside>
-            <div id="manageCustomerDetail" class="customer-detail-pane">
-              <div class="customer-detail-empty">Select a customer to view details.</div>
-            </div>
-          </div>
         </section>
 
         <section id="errorLogsView" class="view" data-view="errorLogs">
@@ -2643,6 +2560,6 @@ window.dataLayer.push({
       <div id="customerSearchResults" class="customer-search-results"></div>
       <p class="customer-search-hint">↑ ↓ to choose · Enter to open · Esc to close</p>
     </dialog>
-    <script src="/app.js?v=122" type="module"></script>
+    <script src="/app.js?v=145" type="module"></script>
   </body>
 </html>

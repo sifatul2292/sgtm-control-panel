@@ -123,30 +123,13 @@ const els = {
   provisioningFormMessage: document.querySelector("#provisioningFormMessage"),
   provisioningQueueBadge: document.querySelector("#provisioningQueueBadge"),
   provisioningRequests: document.querySelector("#provisioningRequests"),
-  ownerHomeMetrics: document.querySelector("#ownerHomeMetrics"),
-  ownerHomeBadge: document.querySelector("#ownerHomeBadge"),
-  ownerHomeCustomerTable: document.querySelector("#ownerHomeCustomerTable"),
-  vpsHealthBadge: document.querySelector("#vpsHealthBadge"),
-  vpsHealthGrid: document.querySelector("#vpsHealthGrid"),
-  infraStatusBadge: document.querySelector("#infraStatusBadge"),
-  infraStatusList: document.querySelector("#infraStatusList"),
   alertBadgeCustomer: document.querySelector("#alertBadgeCustomer"),
   alertListCustomer: document.querySelector("#alertListCustomer"),
   adminBadge: document.querySelector("#adminBadge"),
-  ownerMetricGrid: document.querySelector("#ownerMetricGrid"),
-  ownerWatchBadge: document.querySelector("#ownerWatchBadge"),
-  ownerIssueList: document.querySelector("#ownerIssueList"),
-  ownerInfraBadge: document.querySelector("#ownerInfraBadge"),
-  ownerInfraList: document.querySelector("#ownerInfraList"),
-  ownerCustomerBadge: document.querySelector("#ownerCustomerBadge"),
-  ownerCustomerTable: document.querySelector("#ownerCustomerTable"),
   workerNodesBadge: document.querySelector("#workerNodesBadge"),
   workerNodesList: document.querySelector("#workerNodesList"),
   workerNodeForm: document.querySelector("#workerNodeForm"),
   workerNodeFormMessage: document.querySelector("#workerNodeFormMessage"),
-  customersBadge: document.querySelector("#customersBadge"),
-  customersList: document.querySelector("#customersList"),
-  adminActions: document.querySelector("#adminActions"),
   customerAccountForm: document.querySelector("#customerAccountForm"),
   customerAccountFormMessage: document.querySelector("#customerAccountFormMessage"),
   customerAccountsBadge: document.querySelector("#customerAccountsBadge"),
@@ -207,7 +190,6 @@ const viewTitles = {
   deployment: ["Operations / Deployment", "Deployment Health"],
   provisioning: ["Operations / Provisioning", "Container Provisioning"],
   admin: ["Service / Admin", "Admin"],
-  customers: ["Service / Customers", "Customers"],
   errorLogs: ["Service / Error Logs", "Error Logs"],
   integrations: ["Service / Integrations", "Integrations"],
   billing: ["Account & Billing", "My Subscription"],
@@ -243,14 +225,14 @@ function configureCustomerWorkspace(customerMode) {
     const icon = item.querySelector(".nav-icon");
     if (icon) {
       icon.dataset.originalIcon ||= icon.textContent;
-      const path = customerNavIcons[item.dataset.viewTarget];
-      if (customerMode && path) icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+      const path = (customerMode ? customerNavIcons : ownerNavIcons)[item.dataset.viewTarget];
+      if (path) icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
       else icon.textContent = icon.dataset.originalIcon;
     }
     const label = item.querySelector(".nav-icon + span");
     if (!label) return;
     item.dataset.originalLabel ||= label.textContent;
-    const text = customerMode ? (customerPageLabels[item.dataset.viewTarget] || item.dataset.originalLabel) : item.dataset.originalLabel;
+    const text = customerMode ? (customerPageLabels[item.dataset.viewTarget] || item.dataset.originalLabel) : (ownerPageLabels[item.dataset.viewTarget] || item.dataset.originalLabel);
     label.textContent = text;
     item.setAttribute("aria-label", text);
     item.title = text;
@@ -270,10 +252,30 @@ let setupAssistantStep = 1;
 let generatedAssistantTemplates = null;
 let currentSession = { role: "pending" };
 let currentViewName = "dashboard";
-const ownerOnlyViews = new Set(["analytics", "settings", "deployment", "provisioning", "admin", "customers", "errorLogs", "integrations", "docs"]);
-const customerOnlyViews = new Set(["customerContainers", "setupAssistant", "customerAccountSettings", "offlineConversions"]);
+// Event Logs and My Subscription are customer-only pages; the owner reads
+// customer data from the customer hub on the dashboard view.
+const ownerOnlyViews = new Set(["analytics", "settings", "deployment", "provisioning", "admin", "errorLogs", "integrations", "docs"]);
+const customerOnlyViews = new Set(["customerContainers", "setupAssistant", "customerAccountSettings", "offlineConversions", "logs", "billing"]);
 const customerNavViews = new Set(["support", "notifications", "dashboard", "logs", "customerContainers", "powerUps", "setupAssistant", "customerAccountSettings", "billing"]);
-const ownerNavViews = new Set(["support", "notifications", "dashboard", "admin", "customers", "errorLogs", "provisioning", "logs", "billing", "settings", "deployment", "analytics", "integrations", "docs", "powerUps"]);
+const ownerNavViews = new Set(["dashboard", "admin", "provisioning", "support", "notifications", "errorLogs", "analytics", "deployment", "integrations", "settings", "docs"]);
+const ownerPageLabels = {
+  dashboard: "Customers", admin: "Admin & payments", provisioning: "Provisioning", support: "Support tickets",
+  notifications: "Notifications", errorLogs: "Error logs", analytics: "Analytics", deployment: "Deployment",
+  integrations: "Integrations", settings: "Settings", docs: "Docs"
+};
+const ownerNavIcons = {
+  dashboard: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.6.1 4.4 1.7 5 4.4"/>',
+  admin: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+  provisioning: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  support: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 1v-9.5A8.5 8.5 0 0 1 11.5 3h1a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M8 9h8M8 13h5"/>',
+  notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  errorLogs: '<path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/>',
+  analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  deployment: '<path d="M20 6 9 17l-5-5"/>',
+  integrations: '<path d="M7 7h10l-3-3M17 17H7l3 3"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+  docs: '<path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-3H4zm16 0h-4a3 3 0 0 0-3 3v14a4 4 0 0 1 4-3h3z"/>'
+};
 try {
   const cachedRole = window.localStorage.getItem("tagioo_session_role");
   if (cachedRole === "customer" || cachedRole === "owner") {
@@ -541,7 +543,7 @@ function setView(name, options = {}) {
     else item.removeAttribute("aria-current");
   });
   els.breadcrumb.textContent = currentSession.role === "customer" && next === "dashboard" ? "Dashboard" : viewTitles[next][0];
-  els.pageTitle.textContent = currentSession.role === "customer" ? (customerPageLabels[next] || viewTitles[next][1]) : viewTitles[next][1];
+  els.pageTitle.textContent = currentSession.role === "customer" ? (customerPageLabels[next] || viewTitles[next][1]) : (ownerPageLabels[next] || viewTitles[next][1]);
   window.location.hash = next;
   if (!options.skipRender && latestData) renderCurrentView(latestData);
   // Payment panels load independently of the (sometimes-failing) dashboard fetch.
@@ -3904,6 +3906,10 @@ function renderReconciliation(data) {
 }
 
 function renderDashboard(data) {
+  if (currentSession.role !== "customer") {
+    renderOwnerCustomers(data);
+    return;
+  }
   renderCustomerSetup(data);
   const docker = data.docker;
   const totals = docker.totals || { total: 0, running: 0, stopped: 0, unhealthy: 0 };
@@ -3946,13 +3952,8 @@ function renderDashboard(data) {
     { label: "Nginx error log", value: data.nginx.errorLog.available ? "Readable" : "Blocked", status: data.nginx.errorLog.available ? "healthy" : "error" },
     { label: "SSL check", value: data.ssl.available ? "Configured" : "Missing", status: data.ssl.available ? "healthy" : "warning" }
   ]);
-  const isOwner = currentSession.role === "owner" || currentSession.role !== "customer";
-  if (isOwner) {
-    renderOwnerHome(data);
-  } else {
-    renderEventHealth(data);
-    renderCustomerAlerts(data);
-  }
+  renderEventHealth(data);
+  renderCustomerAlerts(data);
   // Always render these for JS refs (elements may be hidden)
   renderAlerts(data);
   renderHostBreakdown(data);
@@ -3976,129 +3977,457 @@ function renderCustomerAlerts(data) {
   );
 }
 
-function renderVpsHealth(data) {
+
+
+// ── Owner: customer hub (segments, one table, detail drawer) ────────────────
+// Everything here derives from data.owner.customers, already in the payload, so
+// segment/search/sort changes re-render locally with no extra requests.
+const OWNER_NEW_DAYS = 30;
+const OWNER_INACTIVE_DAYS = 14;
+let ownerPendingPayments = [];
+let ownerErrorTotal = null;
+const ocState = { segment: "all", newWindow: 30, q: "", sort: "signup", dir: "desc" };
+try {
+  const saved = JSON.parse(window.localStorage.getItem("tagioo_owner_customers") || "{}");
+  if (saved.segment) ocState.segment = saved.segment;
+  if ([7, 30].includes(saved.newWindow)) ocState.newWindow = saved.newWindow;
+  if (saved.sort) { ocState.sort = saved.sort; ocState.dir = saved.dir === "asc" ? "asc" : "desc"; }
+} catch { /* optional */ }
+function saveOcState() {
+  try { window.localStorage.setItem("tagioo_owner_customers", JSON.stringify({ segment: ocState.segment, newWindow: ocState.newWindow, sort: ocState.sort, dir: ocState.dir })); } catch { /* optional */ }
+}
+
+function customerJoinedAt(c) {
+  const t = Date.parse(c?.customerSince || "");
+  return Number.isFinite(t) ? t : 0;
+}
+
+function customerAgeDays(c) {
+  const t = customerJoinedAt(c);
+  return t ? Math.floor((Date.now() - t) / 86400000) : null;
+}
+
+function isNewCustomer(c, days = OWNER_NEW_DAYS) {
+  const age = customerAgeDays(c);
+  return c?.source !== "environment" && age !== null && age <= days;
+}
+
+// One plain-language setup stage per customer, from container status + today's traffic.
+function customerSetupStage(c) {
+  const containers = (c?.customerContainers || []).filter((ct) => !["deleted", "delete_requested", "rejected"].includes(String(ct.status || "")));
+  if (!containers.length) return { key: "no_container", label: "No container yet", status: "warning" };
+  const statuses = containers.map((ct) => String(ct.status || "requested"));
+  if (statuses.some((s) => s.endsWith("_failed"))) return { key: "failed", label: "Launch failed", status: "error" };
+  const live = statuses.some((s) => ["live", "running", "active", "connected"].includes(s));
+  if (live) {
+    return Number(c.requestsToday || 0) > 0 || c.lastEventDate === dhakaDateKey()
+      ? { key: "tracking", label: "Tracking", status: "healthy" }
+      : { key: "live_quiet", label: "Live · no events today", status: "warning" };
+  }
+  if (statuses.includes("dns_pending")) return { key: "dns", label: "Waiting for DNS", status: "warning" };
+  if (statuses.some((s) => ["stopped", "exited", "paused"].includes(s))) return { key: "stopped", label: "Stopped", status: "warning" };
+  return { key: "setting_up", label: "Setting up", status: "warning" };
+}
+
+// Billing lifecycle → one label + the segment it belongs to.
+function customerLifecycle(c) {
+  const status = String(c.subscriptionStatus || "");
+  if (c.source === "environment") return { key: "default", label: "Default", tone: "healthy", segment: "other" };
+  if (c.lifetimeAccess) return { key: "lifetime", label: "Lifetime", tone: "healthy", segment: "paying" };
+  if (c.shopifyPausedAt) return { key: "paused", label: "Paused · Shopify", tone: "warning", segment: "paused" };
+  if (status === "free_capped") return { key: "capped", label: "Capped", tone: "warning", segment: "paused" };
+  if (["expired", "cancelled", "canceled", "suspended", "paused"].includes(status)) {
+    return { key: status, label: status === "canceled" ? "Cancelled" : status.charAt(0).toUpperCase() + status.slice(1), tone: status === "paused" ? "warning" : "error", segment: "paused" };
+  }
+  if (c.unpaid || status === "overdue") return { key: "overdue", label: "Overdue", tone: "error", segment: "paying" };
+  if (["pending_payment", "pending"].includes(status)) return { key: "awaiting", label: "Awaiting payment", tone: "warning", segment: "other" };
+  if (status === "trial") return { key: "trial", label: "Trial", tone: "warning", segment: "paying" };
+  if (c.plan === "Free" || status === "free") return { key: "free", label: "Free", tone: "neutral", segment: "free" };
+  return { key: "paying", label: "Paying", tone: "healthy", segment: "paying" };
+}
+
+function customerBillingCurrency(c) {
+  return ["paddle", "shopify"].includes(c.paymentProvider) ? "USD" : "BDT";
+}
+
+function customerPrice(c) {
+  if (c.lifetimeAccess) return "Lifetime access";
+  const amount = Number(c.monthlyAmount || 0);
+  if (!amount || c.plan === "Free") return "Free";
+  return customerBillingCurrency(c) === "USD" ? `$${amount.toLocaleString()}/mo` : `৳${amount.toLocaleString()}/mo`;
+}
+
+function customerProvider(c) {
+  const p = String(c.paymentProvider || "").toLowerCase();
+  if (p === "paddle") return { key: "paddle", label: "Paddle" };
+  if (p === "shopify") return { key: "shopify", label: "Shopify" };
+  if (p === "manual") return { key: "manual", label: "bKash/Nagad" };
+  if (c.plan === "Free" || c.subscriptionStatus === "free" || c.subscriptionStatus === "free_capped") return { key: "none", label: "No billing" };
+  return { key: "manual", label: "Manual" };
+}
+
+// Last activity = newest of last login and last day with tracked events.
+function customerActivity(c) {
+  const login = Date.parse(c.lastLoginAt || "") || 0;
+  const today = dhakaDateKey();
+  let eventMs = 0;
+  if (c.lastEventDate) eventMs = c.lastEventDate === today ? Date.now() : Date.parse(`${c.lastEventDate}T23:59:59+06:00`) || 0;
+  const ms = Math.max(login, eventMs);
+  if (!ms) return { ms: 0, label: "Never", via: "No login or events yet" };
+  const days = Math.floor((Date.now() - ms) / 86400000);
+  const via = eventMs >= login ? (c.lastEventDate === today ? "Events today" : "Last events") : "Logged in";
+  let label;
+  if (eventMs >= login && c.lastEventDate === today) label = "Today";
+  else if (days < 1) label = relativeTime(new Date(ms));
+  else if (days === 1) label = "Yesterday";
+  else if (days < 60) label = `${days} days ago`;
+  else label = ocDate(ms);
+  return { ms, label, via, days };
+}
+
+function isInactiveCustomer(c) {
+  if (c.source === "environment" || isNewCustomer(c, OWNER_INACTIVE_DAYS)) return false;
+  const activity = customerActivity(c);
+  return !activity.ms || activity.days >= OWNER_INACTIVE_DAYS;
+}
+
+function customerAttention(c) {
+  if (c.source === "environment") return [];
+  const out = [];
+  const stage = customerSetupStage(c);
+  const age = customerAgeDays(c);
+  const lc = customerLifecycle(c);
+  if (ownerPendingPayments.some((p) => p.tenantId === c.id)) out.push("Payment to confirm");
+  if (lc.key === "overdue") out.push("Payment overdue");
+  if (stage.key === "failed") out.push("Container launch failed");
+  if (Number(c.containers?.unhealthy || 0) > 0) out.push("Unhealthy container");
+  if (age !== null && age >= 2 && ["no_container", "setting_up", "dns"].includes(stage.key) && lc.segment !== "paused") out.push(stage.key === "dns" ? "Stalled on DNS" : stage.key === "no_container" ? "No container after 2d" : "Setup stalled");
+  if (Number(c.usagePercent || 0) >= 80 && lc.segment !== "paused") out.push(`${c.usagePercent}% of event limit`);
+  if (hasValue(c.sslDaysRemaining) && Number(c.sslDaysRemaining) <= 14) out.push(`SSL expires in ${c.sslDaysRemaining}d`);
+  return out;
+}
+
+// "Nov 29" this year, "Nov 29, 2025" otherwise — fits a table cell.
+function ocDate(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return "—";
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat(undefined, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).format(date);
+}
+
+function hasValue(v) {
+  return v !== null && v !== undefined && v !== "";
+}
+
+function compactNumber(n) {
+  return Number(n || 0).toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 1 });
+}
+
+// Derived fields are computed once per payload, not on every keystroke.
+const ocDerivedCache = new WeakMap();
+function ocRows(data) {
+  const owner = data?.owner;
+  if (!owner) return [];
+  const key = owner.customers || [];
+  const cached = ocDerivedCache.get(key);
+  if (cached && cached.payments === ownerPendingPayments) return cached.rows;
+  const rows = key.map((c) => {
+    const lifecycle = customerLifecycle(c);
+    const activity = customerActivity(c);
+    const containers = (c.customerContainers || []).filter((ct) => !["deleted", "delete_requested"].includes(String(ct.status || "")));
+    const domains = containers.map((ct) => ct.domain || ct.websiteUrl).filter(Boolean);
+    const provider = customerProvider(c);
+    return {
+      c,
+      lifecycle,
+      activity,
+      provider,
+      stage: customerSetupStage(c),
+      attention: customerAttention(c),
+      joined: customerJoinedAt(c),
+      containers,
+      domains,
+      inactive: isInactiveCustomer(c),
+      search: [c.fullName, c.name, c.email, c.phone, c.id, c.plan, c.username, provider.label, c.paymentProvider, lifecycle.label, ...domains].filter(Boolean).join(" ").toLowerCase()
+    };
+  });
+  ocDerivedCache.set(key, { rows, payments: ownerPendingPayments });
+  return rows;
+}
+
+const OC_SEGMENTS = [
+  { key: "all", label: "All customers" },
+  { key: "new", label: "New" },
+  { key: "paying", label: "Paying" },
+  { key: "free", label: "Free" },
+  { key: "paused", label: "Paused / capped" },
+  { key: "inactive", label: "Inactive" },
+  { key: "attention", label: "Needs attention" }
+];
+
+function ocSegmentMatch(row, segment) {
+  if (segment === "all") return true;
+  if (row.c.source === "environment") return false;
+  if (segment === "new") return isNewCustomer(row.c, ocState.newWindow);
+  if (segment === "paying") return row.lifecycle.segment === "paying";
+  if (segment === "free") return row.lifecycle.segment === "free";
+  if (segment === "paused") return row.lifecycle.segment === "paused";
+  if (segment === "inactive") return row.inactive;
+  if (segment === "attention") return row.attention.length > 0;
+  return true;
+}
+
+function ocMrrLabel(rows) {
+  let bdt = 0;
+  let usd = 0;
+  rows.forEach((r) => {
+    if (r.lifecycle.key !== "paying" && r.lifecycle.key !== "trial") return;
+    if (customerBillingCurrency(r.c) === "USD") usd += Number(r.c.monthlyAmount || 0);
+    else bdt += Number(r.c.monthlyAmount || 0);
+  });
+  const parts = [];
+  if (usd) parts.push(`$${usd.toLocaleString()}`);
+  if (bdt) parts.push(`৳${bdt.toLocaleString()}`);
+  return parts.length ? `${parts.join(" + ")} MRR` : "No MRR yet";
+}
+
+function renderOcSegments(rows) {
+  const el = document.getElementById("ocSegments");
+  if (!el) return;
+  const count = (key) => rows.filter((r) => ocSegmentMatch(r, key)).length;
+  const real = rows.filter((r) => r.c.source !== "environment");
+  const weekNew = real.filter((r) => isNewCustomer(r.c, 7)).length;
+  const nearLimit = rows.filter((r) => r.lifecycle.segment === "free" && Number(r.c.usagePercent || 0) >= 80).length;
+  const capped = rows.filter((r) => r.lifecycle.key === "capped").length;
+  const pausedOther = count("paused") - capped;
+  const sub = {
+    all: weekNew ? `+${weekNew} this week` : "No sign-ups this week",
+    new: `Last ${ocState.newWindow} days`,
+    paying: ocMrrLabel(rows),
+    free: nearLimit ? `${nearLimit} near the 15K limit` : "On the Free plan",
+    paused: `${capped} capped · ${pausedOther} paused/ended`,
+    inactive: `No activity ${OWNER_INACTIVE_DAYS}+ days`,
+    attention: ownerPendingPayments.length ? `${ownerPendingPayments.length} payment${ownerPendingPayments.length === 1 ? "" : "s"} to confirm` : "Payments, setups, limits"
+  };
+  el.innerHTML = OC_SEGMENTS.map((s) => {
+    const n = count(s.key);
+    const tone = s.key === "attention" && n ? " oc-seg-alert" : "";
+    const active = ocState.segment === s.key;
+    return `<button type="button" role="tab" class="oc-seg${active ? " is-active" : ""}${tone}" data-oc-segment="${s.key}" aria-selected="${active}">
+      <span class="oc-seg-label">${escapeHtml(s.label)}</span>
+      <strong>${n.toLocaleString()}</strong>
+      <small>${escapeHtml(sub[s.key])}</small>
+    </button>`;
+  }).join("");
+}
+
+const ocSorters = {
+  name: (a, b) => String(a.c.name || a.c.fullName || a.c.id).localeCompare(String(b.c.name || b.c.fullName || b.c.id)),
+  plan: (a, b) => Number(a.c.monthlyAmount || 0) - Number(b.c.monthlyAmount || 0),
+  signup: (a, b) => a.joined - b.joined,
+  activity: (a, b) => a.activity.ms - b.activity.ms,
+  usage: (a, b) => Number(a.c.requestsMonth || 0) - Number(b.c.requestsMonth || 0)
+};
+
+function ocRowHtml(r) {
+  const c = r.c;
+  const name = c.name || c.fullName || c.id;
+  const person = c.fullName && c.fullName !== name ? c.fullName : "";
+  const usagePct = Math.max(0, Math.min(100, Number(c.usagePercent || 0)));
+  const usageTone = usagePct >= 100 ? "error" : usagePct >= 80 ? "warning" : "ok";
+  const ageDays = customerAgeDays(c);
+  const joined = r.joined ? ocDate(r.joined) : "—";
+  const joinedAgo = ageDays === null ? "Unknown" : ageDays === 0 ? "Today" : ageDays === 1 ? "Yesterday" : `${ageDays} days ago`;
+  const firstDomain = r.domains[0] || "";
+  const containerCell = r.containers.length
+    ? `<strong>${r.containers.length}</strong><span class="oc-sub" title="${escapeHtml(r.domains.join(", "))}">${escapeHtml(firstDomain || "No domain")}${r.domains.length > 1 ? ` +${r.domains.length - 1}` : ""}</span>`
+    : `<strong class="oc-dim">0</strong><span class="oc-sub">No container</span>`;
+  const renew = c.renewalDate && !c.lifetimeAccess && r.lifecycle.segment === "paying" ? `Renews ${ocDate(c.renewalDate)}` : "";
+  return `<tr class="oc-row${c.id === selectedManageCustomerId && ocDrawerOpen() ? " is-selected" : ""}" data-oc-id="${escapeHtml(c.id)}" tabindex="0">
+    <td data-label="Customer"><div class="oc-cust"><div><strong><span class="oc-cust-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${isNewCustomer(c, 7) ? '<em class="oc-new">New</em>' : ""}</strong><span class="oc-sub" title="${escapeHtml([person, c.email].filter(Boolean).join(" · "))}">${escapeHtml(c.email || c.id)}</span></div></div></td>
+    <td data-label="Plan"><strong>${escapeHtml(c.plan || "—")}</strong>${customerPrice(c) !== c.plan ? `<span class="oc-sub">${escapeHtml(customerPrice(c))}</span>` : ""}</td>
+    <td data-label="Status"><span class="oc-pill oc-${r.lifecycle.tone}">${escapeHtml(r.lifecycle.label)}</span>${r.attention.length ? `<span class="oc-sub oc-warn-text" title="${escapeHtml(r.attention.join(" · "))}">${escapeHtml(r.attention[0])}${r.attention.length > 1 ? ` +${r.attention.length - 1}` : ""}</span>` : `<span class="oc-sub">${escapeHtml(r.stage.label)}</span>`}</td>
+    <td data-label="Billing"><span class="oc-provider oc-provider-${r.provider.key}">${escapeHtml(r.provider.label)}</span>${renew ? `<span class="oc-sub">${escapeHtml(renew)}</span>` : ""}</td>
+    <td data-label="Signed up"><strong>${escapeHtml(joined)}</strong><span class="oc-sub">${escapeHtml(joinedAgo)}</span></td>
+    <td data-label="Last activity"><strong${r.inactive ? ' class="oc-dim"' : ""}>${escapeHtml(r.activity.label)}</strong><span class="oc-sub">${escapeHtml(r.activity.via)}</span></td>
+    <td data-label="Events used"><div class="oc-usage"><span><strong>${compactNumber(c.requestsMonth)}</strong> / ${compactNumber(c.requestLimit)}</span><i class="oc-bar oc-bar-${usageTone}"><b style="width:${usagePct}%"></b></i></div><span class="oc-sub">${usagePct}% · ${compactNumber(c.events7d)} last 7d</span></td>
+    <td data-label="Containers">${containerCell}</td>
+  </tr>`;
+}
+
+function renderOwnerCustomers(data) {
+  const rows = ocRows(data);
+  renderOcSegments(rows);
+
+  const q = ocState.q.trim().toLowerCase();
+  const list = rows.filter((r) => ocSegmentMatch(r, ocState.segment) && (!q || r.search.includes(q)));
+  const sorter = ocSorters[ocState.sort] || ocSorters.signup;
+  list.sort((a, b) => (ocState.dir === "asc" ? 1 : -1) * (sorter(a, b) || ocSorters.name(b, a)));
+
+  const seg = OC_SEGMENTS.find((s) => s.key === ocState.segment) || OC_SEGMENTS[0];
+  const title = document.getElementById("ocTableTitle");
+  if (title) title.textContent = ocState.segment === "new" ? `New in the last ${ocState.newWindow} days` : seg.label;
+  const countEl = document.getElementById("ocCount");
+  if (countEl) countEl.textContent = list.length === rows.length || ocState.segment === "all" && !q
+    ? `${list.length.toLocaleString()} customer${list.length === 1 ? "" : "s"}`
+    : `${list.length.toLocaleString()} of ${rows.length.toLocaleString()}`;
+  const windowEl = document.getElementById("ocNewWindow");
+  if (windowEl) {
+    windowEl.hidden = ocState.segment !== "new";
+    windowEl.querySelectorAll("[data-oc-new-window]").forEach((b) => b.classList.toggle("is-active", Number(b.dataset.ocNewWindow) === ocState.newWindow));
+  }
+  const sortSelect = document.getElementById("ocSortSelect");
+  if (sortSelect) sortSelect.value = `${ocState.sort}:${ocState.dir}`;
+  document.querySelectorAll("[data-oc-sort]").forEach((b) => {
+    const active = b.dataset.ocSort === ocState.sort;
+    b.classList.toggle("is-sorted", active);
+    b.dataset.dir = active ? ocState.dir : "";
+    b.closest("th")?.setAttribute("aria-sort", active ? (ocState.dir === "asc" ? "ascending" : "descending") : "none");
+  });
+
+  const body = document.getElementById("ocRows");
+  if (body) {
+    body.innerHTML = list.length
+      ? list.map(ocRowHtml).join("")
+      : `<tr><td colspan="8" class="oc-empty"><strong>${rows.length ? "No customers match" : "No customers yet"}</strong><span>${rows.length ? "Try another segment or clear the search." : "Sign-ups appear here as soon as they create an account."}</span></td></tr>`;
+  }
+
+  const notice = document.getElementById("ocNotice");
+  if (notice) {
+    const n = ownerPendingPayments.length;
+    notice.hidden = !n;
+    notice.innerHTML = n
+      ? `<span><strong>${n} manual payment${n === 1 ? "" : "s"} to confirm</strong> · ${escapeHtml(ownerPendingPayments.slice(0, 3).map((p) => `${p.tenantId} (${p.plan}, ৳${Number(p.amount || 0).toLocaleString()})`).join(", "))}</span><button class="button button-primary" type="button" data-view-shortcut="admin">Review payments</button>`
+      : "";
+  }
+
+  renderOwnerSystemStrip(data);
+  if (document.getElementById("ocServer")?.open) renderContainers(data.docker);
+  if (ocDrawerOpen()) {
+    const current = rows.find((r) => r.c.id === selectedManageCustomerId);
+    if (current) renderCustomerDetail(current.c);
+    else closeCustomerDrawer();
+  }
+}
+
+function renderOwnerSystemStrip(data) {
+  const el = document.getElementById("ocServerChips");
+  if (!el) return;
   const sys = data.system || {};
   const docker = data.docker || {};
-  const ssl = data.ssl || {};
   const totals = docker.totals || {};
-
-  if (els.vpsHealthGrid) {
-    const memLabel = sys.memTotalMb
-      ? `${sys.memUsedMb || 0} / ${sys.memTotalMb} MB (${sys.memPercent || 0}%)`
-      : "Unavailable";
-    const diskLabel = sys.diskTotalMb
-      ? `${sys.diskUsedMb || 0} / ${sys.diskTotalMb} MB (${sys.diskPercent || 0}%)`
-      : "Unavailable";
-    const loadLabel = sys.load1 !== null && sys.load1 !== undefined
-      ? `${sys.load1} (1m) / ${sys.load5} (5m)`
-      : "Unavailable";
-    const memStatus = sys.memPercent > 90 ? "error" : sys.memPercent > 75 ? "warning" : "healthy";
-    const diskStatus = sys.diskPercent > 90 ? "error" : sys.diskPercent > 80 ? "warning" : "healthy";
-    const loadStatus = sys.load1 > 4 ? "warning" : "healthy";
-    renderSummaryList(els.vpsHealthGrid, [
-      { label: "Memory", value: memLabel, status: sys.available ? memStatus : "warning" },
-      { label: "Disk", value: diskLabel, status: sys.available ? diskStatus : "warning" },
-      { label: "CPU load", value: loadLabel, status: sys.available ? loadStatus : "warning" },
-      { label: "Uptime", value: sys.uptimeLabel || "Unavailable", status: "healthy" }
-    ]);
-    if (els.vpsHealthBadge) {
-      const bad = (sys.memPercent > 90) || (sys.diskPercent > 90);
-      els.vpsHealthBadge.className = `badge ${!sys.available ? "warn" : bad ? "danger" : "ok"}`;
-      els.vpsHealthBadge.textContent = !sys.available ? "No data" : bad ? "Attention" : "Healthy";
-    }
+  const ssl = data.ssl || {};
+  const unhealthy = Number(totals.unhealthy || 0);
+  const chip = (label, value, status) => `<span class="oc-chip oc-${status}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></span>`;
+  const pctStatus = (p, warn, bad) => (p > bad ? "error" : p > warn ? "warning" : "ok");
+  el.innerHTML = [
+    chip("Docker", docker.available ? `${Number(totals.running || 0)}/${Number(totals.total || 0)}${unhealthy ? ` · ${unhealthy} unhealthy` : ""}` : "Offline", !docker.available || unhealthy ? "error" : "ok"),
+    chip("Memory", sys.available && hasValue(sys.memPercent) ? `${sys.memPercent}%` : "—", sys.available ? pctStatus(sys.memPercent, 75, 90) : "neutral"),
+    chip("Disk", sys.available && hasValue(sys.diskPercent) ? `${sys.diskPercent}%` : "—", sys.available ? pctStatus(sys.diskPercent, 80, 90) : "neutral"),
+    chip("SSL", ssl.available ? `${ssl.daysRemaining}d` : "—", ssl.available ? (Number(ssl.daysRemaining) > 14 ? "ok" : "warning") : "neutral"),
+    chip("Errors", ownerErrorTotal === null ? "—" : String(ownerErrorTotal), ownerErrorTotal ? "warning" : "ok"),
+    chip("Events today", Number(data.owner?.metrics?.requestsToday || 0).toLocaleString(), "neutral")
+  ].join("");
+  const badge = document.getElementById("vpsHealthBadge");
+  if (badge) {
+    const bad = !docker.available || unhealthy || sys.memPercent > 90 || sys.diskPercent > 90;
+    badge.className = `badge ${bad ? "danger" : "ok"}`;
+    badge.textContent = bad ? "Attention" : "Healthy";
   }
-
-  if (els.infraStatusList) {
-    const unhealthy = Number(totals.unhealthy || 0);
-    const sslDays = Number(ssl.daysRemaining || 0);
-    renderSummaryList(els.infraStatusList, [
-      { label: "Docker", value: docker.available ? "Connected" : "Unavailable", status: docker.available ? "healthy" : "error" },
-      { label: "Containers running", value: `${Number(totals.running || 0)} / ${Number(totals.total || 0)} total`, status: unhealthy ? "warning" : "healthy" },
-      { label: "Unhealthy containers", value: unhealthy.toLocaleString(), status: unhealthy ? "error" : "healthy" },
-      { label: "SSL", value: ssl.available ? `${sslDays} days remaining` : "Not configured", status: ssl.available && sslDays > 14 ? "healthy" : "warning" },
-      { label: "Nginx access log", value: data.nginx?.accessLog?.available ? "Readable" : "Unavailable", status: data.nginx?.accessLog?.available ? "healthy" : "warning" }
-    ]);
-    if (els.infraStatusBadge) {
-      els.infraStatusBadge.className = `badge ${unhealthy ? "danger" : "ok"}`;
-      els.infraStatusBadge.textContent = unhealthy ? `${unhealthy} unhealthy` : "All healthy";
-    }
-  }
+  const title = document.getElementById("ocContainersTitle");
+  if (title) title.textContent = `Docker containers (${Number(totals.total || 0)})`;
 }
 
-function renderOwnerHome(data) {
-  const owner = data.owner || {};
-  const metrics = owner.metrics || {};
-  const customers = owner.customers || [];
-  const currency = owner.currency || "BDT";
-
-  if (els.ownerHomeMetrics) {
-    renderMetricCards(els.ownerHomeMetrics, [
-      { label: "Total customers", value: Number(metrics.totalCustomers || 0).toLocaleString(), detail: `${Number(metrics.activeCustomers || 0)} active · ${Number(metrics.trialCustomers || 0)} trial` },
-      { label: "Total containers", value: Number(metrics.totalCustomerContainers || 0).toLocaleString(), detail: `${Number(metrics.pendingCustomerContainers || 0)} pending launch` },
-      { label: "Requests this month", value: Number(metrics.requestsMonth || 0).toLocaleString(), detail: `${Number(metrics.requestsToday || 0).toLocaleString()} today across all customers` },
-      { label: "MRR", value: formatMoney(metrics.mrr || 0, currency), detail: `${Number(metrics.healthySubscriptions || 0)} paid subscriptions` },
-      { label: "Payment issues", value: Number(metrics.overdueCustomers || 0).toLocaleString(), detail: `${Number(metrics.cancelledCustomers || 0)} cancelled` },
-      { label: "Launch failures", value: Number(metrics.failedLaunches || 0).toLocaleString(), detail: `${Number(metrics.dnsPendingContainers || 0)} DNS pending` }
-    ]);
-  }
-
-  if (els.ownerHomeBadge) {
-    els.ownerHomeBadge.className = `badge ${customers.length ? "ok" : "warn"}`;
-    els.ownerHomeBadge.textContent = `${customers.length} customer${customers.length === 1 ? "" : "s"}`;
-  }
-
-  if (els.ownerHomeCustomerTable) {
-    if (!customers.length) {
-      els.ownerHomeCustomerTable.innerHTML = '<tr><td colspan="6">No customers yet. Use Provisioning to add one.</td></tr>';
-    } else {
-      els.ownerHomeCustomerTable.innerHTML = customers.map((customer) => {
-        const containers = customer.customerContainers || [];
-        const usagePercent = Number(customer.usagePercent || 0);
-        const subStatus = String(customer.subscriptionStatus || "unknown");
-        const subClass = lifecycleStatusClass(subStatus);
-        const containerNames = containers.length
-          ? containers.map((c) => escapeHtml(c.name || c.domain || "container")).join(", ")
-          : "None";
-        return `<tr>
-          <td>
-            <strong>${escapeHtml(customer.name || customer.id)}</strong>
-            <span class="owner-subtext">${escapeHtml(customer.id || "")}</span>
-          </td>
-          <td>
-            <strong>${escapeHtml(customer.plan || "No plan")}</strong>
-            <span class="owner-subtext">${statusPill(subStatus.replaceAll("_", " "), subClass)}</span>
-          </td>
-          <td>
-            <strong>${containers.length}</strong>
-            <span class="owner-subtext">${containerNames}</span>
-          </td>
-          <td>
-            <strong>${Number(customer.requestsMonth || 0).toLocaleString()}</strong>
-            <span class="owner-subtext">${usagePercent}% of ${Number(customer.requestLimit || 0).toLocaleString()}</span>
-          </td>
-          <td><strong>${Number(customer.requestsToday || 0).toLocaleString()}</strong></td>
-          <td>${statusPill(subStatus.replaceAll("_", " "), subClass)}</td>
-        </tr>`;
-      }).join("");
-    }
-  }
-
-  renderVpsHealth(data);
-
-  const alerts = collectAlerts(data);
-  const hasError = alerts.some((a) => a.status === "error");
-  if (els.alertBadge) {
-    els.alertBadge.className = "badge";
-    els.alertBadge.classList.add(hasError ? "danger" : alerts.length ? "warn" : "ok");
-    els.alertBadge.textContent = alerts.length ? `${alerts.length} issue${alerts.length === 1 ? "" : "s"}` : "Clear";
-  }
-  if (els.alertList) {
-    renderSummaryList(
-      els.alertList,
-      alerts.length ? alerts : [{ label: "System health", value: "No immediate issues", status: "healthy" }]
-    );
-  }
+function ocDrawerOpen() {
+  return !document.getElementById("ocDrawer")?.hidden;
 }
+
+function openCustomerDrawer(customerId) {
+  const row = ocRows(latestData).find((r) => r.c.id === customerId);
+  if (!row) return;
+  selectedManageCustomerId = customerId;
+  const drawer = document.getElementById("ocDrawer");
+  const backdrop = document.getElementById("ocDrawerBackdrop");
+  renderCustomerDetail(row.c);
+  drawer.hidden = false;
+  backdrop.hidden = false;
+  drawer.setAttribute("aria-hidden", "false");
+  document.body.classList.add("oc-drawer-open");
+  document.querySelectorAll("#ocRows .oc-row").forEach((tr) => tr.classList.toggle("is-selected", tr.dataset.ocId === customerId));
+  document.getElementById("ocDrawerClose")?.focus({ preventScroll: true });
+}
+
+function closeCustomerDrawer() {
+  const drawer = document.getElementById("ocDrawer");
+  if (!drawer || drawer.hidden) return;
+  drawer.hidden = true;
+  drawer.setAttribute("aria-hidden", "true");
+  document.getElementById("ocDrawerBackdrop").hidden = true;
+  document.body.classList.remove("oc-drawer-open");
+  const row = document.querySelector(`#ocRows .oc-row[data-oc-id="${CSS.escape(selectedManageCustomerId)}"]`);
+  document.querySelectorAll("#ocRows .oc-row.is-selected").forEach((tr) => tr.classList.remove("is-selected"));
+  row?.focus({ preventScroll: true });
+}
+
+(() => {
+  const rerender = () => { if (latestData && currentSession.role !== "customer") renderOwnerCustomers(latestData); };
+  document.getElementById("ocSegments")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-oc-segment]");
+    if (!btn) return;
+    ocState.segment = btn.dataset.ocSegment;
+    saveOcState();
+    rerender();
+  });
+  document.getElementById("ocNewWindow")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-oc-new-window]");
+    if (!btn) return;
+    ocState.newWindow = Number(btn.dataset.ocNewWindow);
+    saveOcState();
+    rerender();
+  });
+  const search = document.getElementById("ocSearch");
+  let searchTimer;
+  search?.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { ocState.q = search.value; rerender(); }, 80);
+  });
+  document.querySelector(".oc-table thead")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-oc-sort]");
+    if (!btn) return;
+    const key = btn.dataset.ocSort;
+    if (ocState.sort === key) ocState.dir = ocState.dir === "asc" ? "desc" : "asc";
+    else { ocState.sort = key; ocState.dir = key === "name" ? "asc" : "desc"; }
+    saveOcState();
+    rerender();
+  });
+  document.getElementById("ocSortSelect")?.addEventListener("change", (event) => {
+    const [sort, dir] = String(event.target.value).split(":");
+    ocState.sort = sort;
+    ocState.dir = dir === "asc" ? "asc" : "desc";
+    saveOcState();
+    rerender();
+  });
+  const body = document.getElementById("ocRows");
+  body?.addEventListener("click", (event) => {
+    const tr = event.target.closest("[data-oc-id]");
+    if (tr && !event.target.closest("a, button")) openCustomerDrawer(tr.dataset.ocId);
+  });
+  body?.addEventListener("keydown", (event) => {
+    const tr = event.target.closest("[data-oc-id]");
+    if (!tr) return;
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openCustomerDrawer(tr.dataset.ocId); }
+    if (event.key === "ArrowDown") { event.preventDefault(); tr.nextElementSibling?.focus(); }
+    if (event.key === "ArrowUp") { event.preventDefault(); tr.previousElementSibling?.focus(); }
+  });
+  document.getElementById("ocDrawerClose")?.addEventListener("click", closeCustomerDrawer);
+  document.getElementById("ocDrawerBackdrop")?.addEventListener("click", closeCustomerDrawer);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && ocDrawerOpen() && !document.querySelector("dialog[open]")) closeCustomerDrawer();
+  });
+  document.getElementById("ocServer")?.addEventListener("toggle", (event) => {
+    if (event.target.open && latestData?.docker) renderContainers(latestData.docker);
+  });
+})();
 
 function eventCounts(items) {
   return items.reduce((counts, item) => {
@@ -4368,7 +4697,7 @@ function renderAllCustomersAnalytics(data) {
       { label: "Total requests today", value: totalToday.toLocaleString(), detail: "Across all customer containers" },
       { label: "Total requests this month", value: totalMonth.toLocaleString(), detail: "All customers combined" },
       { label: "Total customers", value: Number(metrics.totalCustomers || 0).toLocaleString(), detail: `${Number(metrics.activeCustomers || 0)} active` },
-      { label: "MRR", value: formatMoney(metrics.mrr || 0, currency), detail: `${Number(metrics.healthySubscriptions || 0)} paying` }
+      { label: "MRR", value: ocMrrLabel(ocRows(data)).replace(/ MRR$/, ""), detail: `${Number(metrics.healthySubscriptions || 0)} paying · Paddle/Shopify in $, manual in ৳` }
     ]);
   }
   if (els.allCustomersTable) {
@@ -4670,188 +4999,6 @@ function trackingStatusLabel(customer) {
   return ["Healthy", "healthy"];
 }
 
-function renderOwnerDashboard(data) {
-  const owner = data.owner || {};
-  const metrics = owner.metrics || {};
-  const customers = owner.customers || [];
-  const infra = owner.infrastructure || {};
-  const currency = owner.currency || "BDT";
-  const issueCount = (owner.issues || []).filter((issue) => issue.status !== "healthy").length;
-
-  renderMetricCards(els.ownerMetricGrid, [
-    { label: "Customers", value: Number(metrics.totalCustomers || 0).toLocaleString(), detail: `${Number(metrics.activeCustomers || 0)} active · ${Number(metrics.trialCustomers || 0)} trial` },
-    { label: "MRR", value: formatMoney(metrics.mrr || 0, currency), detail: `${Number(metrics.healthySubscriptions || 0)} paid or good subscriptions` },
-    { label: "Containers", value: Number(metrics.totalCustomerContainers || 0).toLocaleString(), detail: `${Number(metrics.pendingCustomerContainers || 0)} waiting for provisioning` },
-    { label: "Launch failures", value: Number(metrics.failedLaunches || 0).toLocaleString(), detail: `${Number(metrics.dnsPendingContainers || 0)} DNS pending` },
-    { label: "Requests month", value: Number(metrics.requestsMonth || 0).toLocaleString(), detail: `${Number(metrics.requestsToday || 0).toLocaleString()} requests today` },
-    { label: "Payment issues", value: Number(metrics.overdueCustomers || 0).toLocaleString(), detail: `${Number(metrics.cancelledCustomers || 0)} cancelled` }
-  ]);
-
-  els.ownerWatchBadge.className = `badge ${issueCount ? "warn" : "ok"}`;
-  els.ownerWatchBadge.textContent = issueCount ? `${issueCount} issue${issueCount === 1 ? "" : "s"}` : "Clear";
-  renderSummaryList(els.ownerIssueList, owner.issues?.length ? owner.issues : [
-    { label: "Owner watchlist", value: "No owner dashboard data yet", status: "warning" }
-  ]);
-
-  const unhealthyContainers = Number(infra.unhealthyContainers || 0);
-  els.ownerInfraBadge.className = `badge ${unhealthyContainers ? "danger" : "ok"}`;
-  els.ownerInfraBadge.textContent = unhealthyContainers ? `${unhealthyContainers} unhealthy` : "Healthy";
-  renderSummaryList(els.ownerInfraList, [
-    { label: "Docker", value: infra.dockerAvailable ? "Available" : "Unavailable", status: infra.dockerAvailable ? "healthy" : "error" },
-    { label: "Containers", value: `${Number(infra.runningContainers || 0).toLocaleString()} running / ${Number(infra.totalContainers || 0).toLocaleString()} total`, status: unhealthyContainers ? "warning" : "healthy" },
-    { label: "Worker pool", value: `${Number(infra.workerMetrics?.currentContainers || 0).toLocaleString()} assigned / ${Number(infra.workerMetrics?.totalCapacity || 0).toLocaleString()} capacity`, status: Number(infra.workerMetrics?.failedContainers || 0) ? "warning" : "healthy" },
-    { label: "Unhealthy containers", value: unhealthyContainers.toLocaleString(), status: unhealthyContainers ? "error" : "healthy" },
-    { label: "SSL", value: infra.sslAvailable ? `${infra.sslDaysRemaining} days remaining` : "Not configured", status: infra.sslAvailable && Number(infra.sslDaysRemaining) > 14 ? "healthy" : "warning" }
-  ]);
-
-  els.ownerCustomerBadge.className = `badge ${customers.length ? "ok" : "warn"}`;
-  els.ownerCustomerBadge.textContent = `${customers.length} customer${customers.length === 1 ? "" : "s"}`;
-  if (!customers.length) {
-    els.ownerCustomerTable.innerHTML = '<tr><td colspan="7">No customers yet.</td></tr>';
-    return;
-  }
-
-  els.ownerCustomerTable.innerHTML = customers.map((customer) => {
-    const [trackingLabel, trackingStatus] = trackingStatusLabel(customer);
-    const usagePercent = Number(customer.usagePercent || 0);
-    const containers = customer.customerContainers || [];
-    const containerSummary = containers.length
-      ? containers.map((container) => `${container.name} (${container.domain || "no domain"} · ${String(container.status || "requested").replaceAll("_", " ")})`).join(" | ")
-      : "No containers";
-    return `
-      <tr>
-        <td>
-          <strong>${escapeHtml(customer.name || customer.id)}</strong>
-          <span class="owner-subtext">${escapeHtml(customer.id || "No tenant id")}</span>
-        </td>
-        <td>
-          ${statusPill(customer.subscriptionStatus || "unknown", lifecycleStatusClass(customer.subscriptionStatus))}
-          <span class="owner-subtext">${escapeHtml(customer.plan || "No plan")}${customer.renewalDate ? ` · renews ${escapeHtml(formatShortDate(customer.renewalDate))}` : ""}</span>
-        </td>
-        <td>
-          <strong>${containers.length.toLocaleString()}</strong>
-          <span class="owner-subtext">${escapeHtml(containerSummary)}</span>
-        </td>
-        <td>
-          <strong>${Number(customer.requestsMonth || 0).toLocaleString()}</strong>
-          <span class="owner-subtext">${usagePercent}% of ${Number(customer.requestLimit || 0).toLocaleString()} · ${Number(customer.requestsToday || 0).toLocaleString()} today</span>
-        </td>
-        <td>
-          ${statusPill(customer.paymentStatus || "unknown", lifecycleStatusClass(customer.paymentStatus))}
-          <span class="owner-subtext">${customer.unpaid ? "Needs billing follow-up" : "Payment okay"}</span>
-        </td>
-        <td>${escapeHtml(formatMoney(customer.monthlyAmount || 0, currency))}</td>
-        <td>
-          ${statusPill(trackingLabel, trackingStatus)}
-          <span class="owner-subtext">${Number(customer.requestsToday || 0).toLocaleString()} requests today${customer.purchaseCoverage !== null ? ` · ${customer.purchaseCoverage}% purchase coverage` : ""}</span>
-        </td>
-      </tr>
-    `;
-  }).join("");
-}
-
-// ── Owner: Customers management view ────────────────────────────────────────
-function renderCustomersView(data) {
-  const customers = (data?.owner && data.owner.customers) || [];
-  const metrics = data?.owner?.metrics || {};
-  const listEl = document.getElementById("manageCustomersList");
-  const searchEl = document.getElementById("manageCustomersSearch");
-  const filterEl = document.getElementById("manageCustomersFilter");
-  if (!listEl) return;
-
-  const q = (searchEl?.value || "").trim().toLowerCase();
-  const filter = filterEl?.value || "all";
-  const isCurrent = (c) => c.source !== "environment"
-    && !c.lifetimeAccess
-    && ["active", "trial"].includes(c.subscriptionStatus)
-    && !c.unpaid;
-  const needsAttention = (c) => !c.lifetimeAccess && (c.unpaid
-    || ["pending", "pending_payment", "attention", "expired", "overdue", "suspended", "cancelled"].includes(c.subscriptionStatus)
-    || ["failed", "overdue", "unpaid", "expired"].includes(c.paymentStatus));
-  const matchesFilter = (c) => filter === "all"
-    || (filter === "paying" && isCurrent(c))
-    || (filter === "lifetime" && c.lifetimeAccess)
-    || (filter === "trial" && c.subscriptionStatus === "trial" && !c.unpaid)
-    || (filter === "attention" && needsAttention(c))
-    || (filter === "nonpaying" && !c.lifetimeAccess && !isCurrent(c));
-  const matchedBySearch = q
-    ? customers.filter((c) => [c.fullName, c.name, c.email, c.phone, c.id, c.plan]
-        .some((v) => String(v || "").toLowerCase().includes(q)))
-    : customers.slice();
-  const matched = matchedBySearch.filter(matchesFilter);
-
-  // Current subscriptions first, then accounts needing attention, then the rest.
-  const rankOf = (c) => isCurrent(c) ? 0 : needsAttention(c) ? 1 : 2;
-  const filtered = matched.sort((a, b) =>
-    rankOf(a) - rankOf(b)
-    || Number(b.monthlyAmount || 0) - Number(a.monthlyAmount || 0)
-    || String(a.fullName || a.name || a.id).localeCompare(String(b.fullName || b.name || b.id)));
-
-  if (!filtered.some((c) => c.id === selectedManageCustomerId)) {
-    selectedManageCustomerId = filtered[0]?.id || "";
-  }
-
-  // Use the same canonical subscription and MRR definitions as the owner overview.
-  const statsEl = document.getElementById("customerStats");
-  if (statsEl) {
-    const current = Number(metrics.healthySubscriptions ?? customers.filter(isCurrent).length);
-    const total = Number(metrics.totalCustomers ?? customers.length);
-    const mrr = Number(metrics.mrr ?? customers.filter(isCurrent).reduce((sum, c) => sum + Number(c.monthlyAmount || 0), 0));
-    const lifetime = Number(metrics.lifetimeCustomers ?? customers.filter((c) => c.lifetimeAccess).length);
-    const stat = (label, value) => `<div class="cstat"><span>${label}</span><strong>${value}</strong></div>`;
-    statsEl.innerHTML =
-      stat("Current subscriptions", current.toLocaleString())
-      + stat("Monthly revenue", `৳${mrr.toLocaleString()}`)
-      + stat("Lifetime access", lifetime.toLocaleString())
-      + stat("Total customers", total.toLocaleString());
-  }
-
-  const countEl = document.getElementById("customerResultsCount");
-  if (countEl) {
-    countEl.textContent = `${filtered.length.toLocaleString()} ${filtered.length === 1 ? "customer" : "customers"}`;
-  }
-
-  listEl.innerHTML = filtered.length
-    ? filtered.map((c) => `
-        <button type="button" class="customer-row${c.id === selectedManageCustomerId ? " is-selected" : ""}" data-manage-customer="${escapeHtml(c.id)}" aria-pressed="${c.id === selectedManageCustomerId}" aria-controls="manageCustomerDetail">
-          <div class="cr-main">
-            <strong>${escapeHtml(c.fullName || c.name || c.id)}</strong>
-            <span>${escapeHtml(c.email || "no email")}</span>
-          </div>
-          <div class="cr-meta">
-            ${statusPill(c.subscriptionStatus || "unknown", lifecycleStatusClass(c.subscriptionStatus))}
-            <span>${escapeHtml(c.plan || "—")}${c.lifetimeAccess ? " · Lifetime" : (c.monthlyAmount ? ` · ৳${Number(c.monthlyAmount).toLocaleString()}` : "")}</span>
-          </div>
-        </button>`).join("")
-    : `<div class="customer-detail-empty customer-search-empty">
-        <strong>No matching customers</strong>
-        <span>Try a different search or filter.</span>
-        <button class="button" type="button" id="clearCustomerSearch">Clear filters</button>
-      </div>`;
-
-  listEl.querySelectorAll("[data-manage-customer]").forEach((b) => {
-    b.onclick = () => { selectedManageCustomerId = b.dataset.manageCustomer; renderCustomersView(latestData); };
-  });
-
-  if (searchEl && !searchEl.dataset.wired) {
-    searchEl.dataset.wired = "1";
-    searchEl.addEventListener("input", () => renderCustomersView(latestData));
-  }
-  if (filterEl && !filterEl.dataset.wired) {
-    filterEl.dataset.wired = "1";
-    filterEl.addEventListener("change", () => renderCustomersView(latestData));
-  }
-  listEl.querySelector("#clearCustomerSearch")?.addEventListener("click", () => {
-    if (searchEl) searchEl.value = "";
-    if (filterEl) filterEl.value = "all";
-    renderCustomersView(latestData);
-    searchEl?.focus();
-  });
-
-  const detail = filtered.find((c) => c.id === selectedManageCustomerId) || null;
-  renderCustomerDetail(detail);
-}
-
 function renderCustomerDetail(customer) {
   const pane = document.getElementById("manageCustomerDetail");
   if (!pane) return;
@@ -4860,21 +5007,26 @@ function renderCustomerDetail(customer) {
     return;
   }
   const c = customer;
-  const money = (n) => `৳${Number(n || 0).toLocaleString()}`;
   const containers = c.customerContainers || [];
+  const lifecycle = customerLifecycle(c);
+  const activity = customerActivity(c);
+  const provider = customerProvider(c);
+  const attention = customerAttention(c);
   const accountInfo = [
     ["Email", c.email || "—"],
     ["Phone", c.phone || "—"],
     ["Tenant ID", c.id],
-    ["Customer since", formatCalendarDate(c.customerSince)],
-    ["Using Tagioo", formatCustomerTenure(c.customerSince)],
-    ["Last login", c.lastLoginAt ? formatShortDate(c.lastLoginAt) : "—"]
+    ["Signed up", c.customerSince ? `${formatCalendarDate(c.customerSince)} · ${formatCustomerTenure(c.customerSince)}` : "—"],
+    ["Last login", c.lastLoginAt ? formatShortDate(c.lastLoginAt) : "Never"],
+    ["Last events", c.lastEventDate ? (c.lastEventDate === dhakaDateKey() ? "Today" : formatCalendarDate(`${c.lastEventDate}T12:00:00+06:00`)) : "None yet"]
   ];
   const billingInfo = [
     ["Plan", c.plan || "—"],
-    ["Payment", c.lifetimeAccess ? "Included" : (c.paymentStatus || "—")],
-    ["Renews", c.lifetimeAccess ? "Never" : (c.renewalDate ? formatShortDate(c.renewalDate) : "—")],
-    ["Monthly", c.lifetimeAccess ? "Lifetime access" : money(c.monthlyAmount)]
+    ["Price", customerPrice(c)],
+    ["Billed through", provider.label],
+    ["Payment", c.lifetimeAccess ? "Included" : String(c.paymentStatus || "—").replaceAll("_", " ")],
+    ["Renews", c.lifetimeAccess ? "Never" : (c.renewalDate ? formatCalendarDate(c.renewalDate) : "—")],
+    ["Paused / capped", c.shopifyPausedAt ? `Shopify plan cancelled ${formatCalendarDate(c.shopifyPausedAt)}` : c.subscriptionStatus === "free_capped" ? `Free limit hit${c.cappedAt ? ` ${formatCalendarDate(c.cappedAt)}` : ""}` : "No"]
   ];
   const usagePercent = Math.max(0, Math.min(100, Number(c.usagePercent || 0)));
   const infoGrid = (items) => items.map(([k, v]) => `<div class="cd-cell"><span>${escapeHtml(k)}</span><strong>${escapeHtml(String(v))}</strong></div>`).join("");
@@ -4915,11 +5067,28 @@ function renderCustomerDetail(customer) {
         </div>`).join("")
     : `<div class="customer-detail-empty">No containers yet.</div>`;
 
+  const stage = customerSetupStage(c);
+  const quickActions = [
+    c.email ? `<a class="button" href="mailto:${escapeHtml(c.email)}">Email</a>` : "",
+    c.phone ? `<a class="button" href="https://wa.me/${escapeHtml(String(c.phone).replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : "",
+    c.accountId ? `<button class="button" type="button" id="cdResetPassword">Reset password</button>` : "",
+    `<button class="button" type="button" id="cdCopyId">Copy tenant ID</button>`
+  ].filter(Boolean).join("");
   pane.innerHTML = `
     <div class="cd-head">
-      <div><span class="cd-kicker">Customer account</span><h3>${escapeHtml(c.fullName || c.name || c.id)}</h3><span>${escapeHtml(c.email || "No email address")}</span></div>
-      ${statusPill(c.subscriptionStatus || "unknown", lifecycleStatusClass(c.subscriptionStatus))}
+      <div><span class="cd-kicker">${escapeHtml(c.fullName && c.fullName !== c.name ? c.fullName : "Customer account")}</span><h3>${escapeHtml(c.name || c.fullName || c.id)}</h3><span>${escapeHtml(c.email || "No email address")}</span></div>
+      <div class="cd-head-pills">
+        <span class="oc-pill oc-${lifecycle.tone}">${escapeHtml(lifecycle.label)}</span>
+        ${c.source === "environment" ? "" : statusPill(stage.label, stage.status)}
+      </div>
     </div>
+    <div class="cd-quick">${quickActions}</div>
+    <div class="cd-facts">
+      <div><span>Last activity</span><strong>${escapeHtml(activity.label)}</strong><small>${escapeHtml(activity.via)}</small></div>
+      <div><span>Events today</span><strong>${Number(c.requestsToday || 0).toLocaleString()}</strong><small>${compactNumber(c.events7d)} in the last 7 days</small></div>
+      <div><span>This cycle</span><strong>${compactNumber(c.requestsMonth)} / ${compactNumber(c.requestLimit)}</strong><small>${Number(c.usagePercent || 0)}% used</small></div>
+    </div>
+    ${attention.length ? `<div class="cd-attention"><strong>Needs attention</strong><ul>${attention.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ul></div>` : ""}
     <section class="cd-section" aria-labelledby="cdAccountHeading">
       <h4 id="cdAccountHeading">Account details</h4>
       <div class="cd-grid cd-grid-account">${infoGrid(accountInfo)}</div>
@@ -4940,6 +5109,12 @@ function renderCustomerDetail(customer) {
       <div class="cd-containers">${containerRows}</div>
     </section>
     ${dangerZone}`;
+
+  pane.querySelector("#cdCopyId")?.addEventListener("click", async (event) => {
+    try { await navigator.clipboard.writeText(c.id); event.target.textContent = "Copied"; }
+    catch { window.prompt("Tenant ID", c.id); }
+  });
+  pane.querySelector("#cdResetPassword")?.addEventListener("click", () => resetCustomerPassword(c.accountId, { stayOnView: true }));
 
   if (!canManage) return;
 
@@ -4969,7 +5144,8 @@ function renderCustomerDetail(customer) {
         owner.metrics.lifetimeCustomers = owner.customers.filter((customer) => customer.lifetimeAccess).length;
         owner.metrics.mrr = current.reduce((sum, customer) => sum + Number(customer.monthlyAmount || 0), 0);
       }
-      renderCustomersView(latestData);
+      if (owner?.customers) ocDerivedCache.delete(owner.customers);
+      renderOwnerCustomers(latestData);
       const updatedMsg = pane.querySelector("#cdActionMsg");
       if (updatedMsg) {
         updatedMsg.textContent = enabled ? "Lifetime access enabled." : "Lifetime access disabled; the previous billing state was restored.";
@@ -5077,7 +5253,7 @@ function renderCustomerAccounts(data) {
   });
 }
 
-async function resetCustomerPassword(accountId) {
+async function resetCustomerPassword(accountId, options = {}) {
   const password = window.prompt("Enter a new customer password. Minimum 8 characters.");
   if (password === null) return;
   if (password.length < 8) {
@@ -5097,10 +5273,15 @@ async function resetCustomerPassword(accountId) {
     if (els.customerAccountFormMessage) {
       els.customerAccountFormMessage.textContent = `Password reset for ${result.account.username}.`;
     }
+    if (options.stayOnView) {
+      window.alert(`Password reset for ${result.account.username}.`);
+      return;
+    }
     await loadDashboard();
     setView("admin");
   } catch (error) {
     if (els.customerAccountFormMessage) els.customerAccountFormMessage.textContent = error.message;
+    if (options.stayOnView) window.alert(error.message);
   }
 }
 
@@ -5122,40 +5303,10 @@ function renderWorkerNodes(data) {
 }
 
 function renderAdmin(data) {
-  renderOwnerDashboard(data);
   renderCustomerAccounts(data);
   renderWorkerNodes(data);
-  loadOwnerPayments();
-  loadPaymentSettings();
-  loadBackups();
-  const customers = data.owner?.customers || data.customers?.tenants || [];
+  const customers = data.owner?.customers || [];
   els.adminBadge.textContent = customers.length ? `${customers.length} tenant${customers.length === 1 ? "" : "s"}` : "No tenants";
-  els.customersBadge.className = `badge ${customers.length ? "ok" : "warn"}`;
-  els.customersBadge.textContent = `${customers.length} customer${customers.length === 1 ? "" : "s"}`;
-
-  renderSummaryList(
-    els.customersList,
-    customers.length
-      ? customers.map((customer) => {
-        const offline = customer.offlineUploads30d
-          ? `Offline ${customer.offlineEventsSent30d || 0} sent/30d${customer.offlineLastStatus === "error" ? " ⚠" : ""}`
-          : "Offline none";
-        const cookie = customer.cookieExtensionEnabled ? `Cookie ${customer.cookieExtensionDays}d` : "Cookie default";
-        return {
-          label: customer.name || customer.id,
-          value: `${customer.domain || "No domain"} · ${customer.plan || "No plan"} · ${String(customer.subscriptionStatus || customer.status || "unknown").replaceAll("_", " ")} · ${offline} · ${cookie}`,
-          status: customer.subscriptionStatus === "active" && !customer.unpaid ? "healthy" : "warning"
-        };
-      })
-      : [{ label: "Customer model", value: "Configure TENANT_* or create provisioning requests", status: "warning" }]
-  );
-
-  renderSummaryList(els.adminActions, [
-    { label: "Provisioning", value: "Generate plans and files before launch", status: "healthy" },
-    { label: "Docker/Nginx mutation", value: "Manual/admin approved only", status: "warning" },
-    { label: "Webhook secrets", value: data.config?.orderWebhookEnabled ? "Configured" : "Missing", status: data.config?.orderWebhookEnabled ? "healthy" : "warning" },
-    { label: "Log isolation", value: data.config?.usingDedicatedLogs ? "Dedicated SGTM logs" : "Shared log warning", status: data.config?.usingDedicatedLogs ? "healthy" : "warning" }
-  ]);
 
   const wizard = data.setupWizard || { complete: 0, total: 0, steps: [] };
   els.wizardBadge.className = `badge ${wizard.complete === wizard.total ? "ok" : "warn"}`;
@@ -5926,6 +6077,9 @@ async function loadOwnerPayments() {
     const { payments } = await response.json();
     const all = Array.isArray(payments) ? payments : [];
     const pending = all.filter((p) => p.status === "pending");
+    const pendingChanged = pending.map((p) => p.id).join() !== ownerPendingPayments.map((p) => p.id).join();
+    ownerPendingPayments = pending;
+    if (pendingChanged && currentViewName === "dashboard" && latestData && currentSession.role === "owner") renderOwnerCustomers(latestData);
     if (badge) badge.textContent = `${pending.length} pending`;
     // Global nav badge so the owner sees new claims to confirm from any view.
     if (navBadge) {
@@ -5969,6 +6123,7 @@ async function actOnPayment(id, action) {
     const result = await response.json();
     if (!response.ok) throw new Error((result.errors || [result.error || "Action failed."]).join(" "));
     await loadOwnerPayments();
+    loadDashboard();
   } catch (error) {
     window.alert(error.message);
   }
@@ -6132,6 +6287,8 @@ async function loadErrorLogs() {
     if (!response.ok) return;
     const { errors, total } = await response.json();
     const all = Array.isArray(errors) ? errors : [];
+    ownerErrorTotal = Number(total || 0);
+    if (currentViewName === "dashboard" && latestData) renderOwnerSystemStrip(latestData);
     if (dot) { dot.textContent = total ? `${total} logged` : "Clear"; dot.className = `status-dot ${total ? "warn" : ""}`; }
     if (navBadge) {
       navBadge.hidden = !total;
@@ -6692,9 +6849,6 @@ function renderCurrentView(data) {
     case "admin":
       renderAdmin(data);
       break;
-    case "customers":
-      renderCustomersView(data);
-      break;
     case "customerAccountSettings":
       renderCustomerAccountSettings();
       break;
@@ -6722,7 +6876,6 @@ function renderCurrentView(data) {
     case "dashboard":
     default:
       renderDashboard(data);
-      renderContainers(data.docker);
       break;
   }
 }
@@ -7597,6 +7750,7 @@ document.getElementById("notificationsReadButton").addEventListener("click", eve
   // Owner: keep the pending-payments nav badge fresh so new claims surface fast
   // from any view (the activation bottleneck is owner awareness, not clicks).
   if (currentSession.role === "owner") {
+    loadErrorLogs();
     loadOwnerPayments();
     setInterval(() => { loadOwnerPayments().catch(() => {}); }, 30000);
   }
