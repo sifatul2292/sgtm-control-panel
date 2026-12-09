@@ -5874,7 +5874,7 @@ function browserPurchaseSeen(tenantId, tracking, transactionId) {
 // (no Meta creds, no user data, Meta error) the container's Meta tag sends it.
 async function recoverOrderPurchase(tenant, order, tracking) {
   const metaDirect = await sendOrderToMetaCapi(tenant, order).catch(() => false);
-  await forwardOrderToSgtm(order, tracking, { metaDirect: metaDirect === true });
+  await forwardOrderToSgtm(order, tracking, { metaDirect: metaDirect === true, legacy: false });
 }
 
 let orderRecoveryRunning = false;
@@ -5959,7 +5959,7 @@ function mpClientId(seed) {
   return `${digest.readUInt32BE(0)}.${digest.readUInt32BE(4)}`;
 }
 
-async function forwardOrderToSgtm(order, tracking, { metaDirect = false, legacy = false } = {}) {
+async function forwardOrderToSgtm(order, tracking, { metaDirect = false, legacy = true } = {}) {
   // sGTM's GA4 client only claims the gtag collection paths (/g/collect); it has
   // no client that claims Measurement Protocol (/mp/collect), so MP posts return
   // 400 "unclaimed". Mirror a browser gtag purchase hit instead — the GA4 client
