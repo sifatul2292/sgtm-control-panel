@@ -5859,7 +5859,7 @@ function browserPurchaseSeen(tenantId, tracking, transactionId) {
     try { return new URL(tracking.domain).host.toLowerCase(); } catch { return ""; }
   })();
   const dateKeys = [localDateKey(), localDateKey(addDays(new Date(), -1))];
-  const lines = eventStore.linesMentioning(`transaction_id=${encodeURIComponent(String(transactionId))}`, dateKeys);
+  const lines = eventStore.linesMentioning(`transaction_id=${encodeURIComponent(String(transactionId))}`, dateKeys, tenantId);
   return lines.some((row) => {
     if (row.tenantId && row.tenantId !== tenantId) return false;
     if (!row.tenantId && (!host || !row.line.includes(`host="${host}"`))) return false;

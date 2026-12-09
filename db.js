@@ -379,13 +379,16 @@ export function openEventStore(dataDir) {
 
     // Raw lines containing a fixed substring on the given date keys. Used by
     // purchase recovery to look for one transaction id, so the needle is narrow.
-    linesMentioning(needle, dateKeys = []) {
+    // tenantId scopes the scan to that tenant's rows plus shared-log rows
+    // (tenant_id ''), which uses idx_event_lines_tenant_date: ~1ms instead of
+    // scanning every tenant's lines for the day.
+    linesMentioning(needle, dateKeys = [], tenantId = "") {
       const keys = dateKeys.filter(Boolean);
       if (!needle || !keys.length) return [];
       const marks = keys.map(() => "?").join(",");
       return db.prepare(
-        `SELECT tenant_id AS tenantId, line FROM event_lines WHERE date_key IN (${marks}) AND instr(line, ?) > 0 LIMIT 50`
-      ).all(...keys, String(needle));
+        `SELECT tenant_id AS tenantId, line FROM event_lines WHERE tenant_id IN (?, '') AND date_key IN (${marks}) AND instr(line, ?) > 0 LIMIT 50`
+      ).all(String(tenantId || ""), ...keys, String(needle));
     },
 
     pruneShopifyTenant(tenantId, hosts = []) {
