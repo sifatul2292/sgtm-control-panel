@@ -5792,24 +5792,133 @@ async function addOrderWebhookLocked(body) {
     tracking &&
     tracking.measurementId &&
     tracking.domain;
+  // With the event store available, recovery waits ORDER_RECOVERY_DELAY_MS and
+  // then fires only if the browser/app-pixel purchase for this transaction never
+  // reached sGTM (see runOrderRecovery). Without it there is nothing to check
+  // against, so recovery fires at once as before.
+  const delayRecovery = shouldForward && Boolean(eventStore) && ORDER_RECOVERY_DELAY_MS > 0;
   if (shouldForward) {
     const stored = data.orders.find((item) =>
       item.id === order.id && item.tenantId === order.tenantId && String(item.containerId || "") === String(order.containerId || "")
     );
-    if (stored) stored.forwardedToSgtmAt = new Date().toISOString();
+    if (stored && delayRecovery) stored.recoveryDueAt = new Date(Date.now() + ORDER_RECOVERY_DELAY_MS).toISOString();
+    else if (stored) stored.forwardedToSgtmAt = new Date().toISOString();
   }
 
   await writeDatabase(data);
 
-  if (shouldForward) {
-    // gtag /g/collect → GA4 purchase + the in-container Meta tag (IP/UA match only).
-    forwardOrderToSgtm(order, tracking).catch(() => {});
-    // Direct Meta CAPI with hashed email/phone/name/geo for high match quality.
-    // Same event_id (order id) as the gtag path and the browser pixel, so Meta
-    // dedupes to a single Purchase and merges the richer user data.
-    sendOrderToMetaCapi({ ...tenant, tracking }, order).catch(() => {});
+  if (shouldForward && !delayRecovery) {
+    recoverOrderPurchase({ ...tenant, tracking }, order, tracking).catch(() => {});
   }
   return { ok: true, order, created: index === -1 };
+}
+
+// Purchase recovery used to fire the moment the store webhook arrived, so every
+// order the browser/app pixel had already sent reached Meta two or three times as
+// a server event (pixel hit via sGTM, recovery hit via sGTM, direct CAPI), and
+// Meta only documents dedup between browser and server copies. Now the webhook
+// waits this long, then recovery is skipped when the pixel purchase for the same
+// transaction_id is already in the event store. Ingest runs every
+// INGEST_INTERVAL_MS (60s), so the delay must stay well above that.
+const ORDER_RECOVERY_DELAY_MS = Math.max(0, Number(process.env.ORDER_RECOVERY_DELAY_SECONDS ?? 180) * 1000);
+// Meta rejects events older than 7 days; recovery older than that is pointless.
+const ORDER_RECOVERY_MAX_AGE_MS = 7 * 86400000;
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// True when a log line is a purchase hit for this transaction id. Matches the
+// exact id (ep.transaction_id=12 never matches 123) and only purchase events.
+function isPurchaseLineForTransaction(line, transactionId) {
+  const text = String(line || "");
+  if (!/[?&]en=purchase(?:[&\s"]|$)/.test(text)) return false;
+  const encoded = escapeRegExp(encodeURIComponent(String(transactionId)));
+  return new RegExp(`[?&]ep\\.transaction_id=${encoded}(?:[&\\s"]|$)`).test(text);
+}
+
+// Did the browser/app pixel purchase for this order already reach the tenant's
+// sGTM? Looks at today's and yesterday's (Dhaka) lines for the tenant, plus
+// shared-log lines carrying the tracking host. Recovery has not fired yet when
+// this runs, so any match is the pixel's (or the Woo plugin's own server hit).
+function browserPurchaseSeen(tenantId, tracking, transactionId) {
+  if (!eventStore || !transactionId) return false;
+  const host = (() => {
+    try { return new URL(tracking.domain).host.toLowerCase(); } catch { return ""; }
+  })();
+  const dateKeys = [localDateKey(), localDateKey(addDays(new Date(), -1))];
+  const lines = eventStore.linesMentioning(`transaction_id=${encodeURIComponent(String(transactionId))}`, dateKeys);
+  return lines.some((row) => {
+    if (row.tenantId && row.tenantId !== tenantId) return false;
+    if (!row.tenantId && (!host || !row.line.includes(`host="${host}"`))) return false;
+    return isPurchaseLineForTransaction(row.line, transactionId);
+  });
+}
+
+// Sends one recovered purchase: direct Meta CAPI first (hashed email/phone/name,
+// best match quality), then the gtag hit for GA4. When the direct send worked the
+// gtag hit carries tagioo_capi_direct=1 so the container's Meta tag skips its
+// thinner copy: Meta gets exactly one server Purchase per order. When it did not
+// (no Meta creds, no user data, Meta error) the container's Meta tag sends it.
+async function recoverOrderPurchase(tenant, order, tracking) {
+  const metaDirect = await sendOrderToMetaCapi(tenant, order).catch(() => false);
+  await forwardOrderToSgtm(order, tracking, { metaDirect: metaDirect === true });
+}
+
+let orderRecoveryRunning = false;
+async function runOrderRecovery(now = Date.now()) {
+  if (orderRecoveryRunning) return { sent: 0, skipped: 0 };
+  orderRecoveryRunning = true;
+  const toSend = [];
+  let skipped = 0;
+  try {
+    await withDbLock(async () => {
+      const loaded = await readDatabase();
+      if (!loaded.available) return;
+      const data = loaded.data;
+      const due = (data.orders || []).filter((order) =>
+        order.recoveryDueAt && !order.forwardedToSgtmAt && !order.recoverySkippedAt && Date.parse(order.recoveryDueAt) <= now
+      );
+      if (!due.length) return;
+      const stamp = new Date(now).toISOString();
+      for (const order of due) {
+        const tenant = (data.tenants || []).find((item) => item.id === order.tenantId);
+        const tracking = tenant ? trackingForContainer(tenant, data.customerSetupRequests || [], order.containerId) : null;
+        if (!tracking?.measurementId || !tracking?.domain) {
+          order.recoverySkippedAt = stamp;
+          order.recoverySkipReason = "no_tracking";
+        } else if (now - Date.parse(order.createdAt || order.receivedAt || stamp) > ORDER_RECOVERY_MAX_AGE_MS) {
+          order.recoverySkippedAt = stamp;
+          order.recoverySkipReason = "too_old";
+        } else {
+          let seen = false;
+          try {
+            seen = browserPurchaseSeen(order.tenantId, tracking, order.id);
+          } catch (error) {
+            // Unknown is treated as missed: a possible duplicate beats a lost sale.
+            console.warn(`[orders] pixel purchase lookup for ${order.id} failed: ${error.message}`);
+          }
+          if (seen) {
+            order.recoverySkippedAt = stamp;
+            order.recoverySkipReason = "pixel_purchase_seen";
+            skipped += 1;
+          } else {
+            order.forwardedToSgtmAt = stamp;
+            toSend.push({ tenant: { ...tenant, tracking }, order: { ...order, items: order.items || [] }, tracking });
+          }
+        }
+      }
+      await writeDatabase(data);
+    });
+  } catch (error) {
+    console.error(`[orders] purchase recovery tick failed: ${error.message}`);
+  } finally {
+    orderRecoveryRunning = false;
+  }
+  for (const item of toSend) {
+    await recoverOrderPurchase(item.tenant, item.order, item.tracking).catch(() => {});
+  }
+  return { sent: toSend.length, skipped };
 }
 
 // Woo / generic statuses that represent a paid conversion. Unpaid carts
@@ -5823,6 +5932,14 @@ function isPaidOrderStatus(order) {
   return !UNPAID_ORDER_STATUSES.has(status);
 }
 
+// URLSearchParams form-encodes spaces as "+", but sGTM's GA4 client reads gtag
+// query values literally, so titles land in GA4 as "Thank+you+for+your+order".
+// Real gtag uses %20; a literal "+" is already escaped as %2B, so every "+" left
+// in the output is a space.
+function gtagQueryString(params) {
+  return params.toString().replace(/\+/g, "%20");
+}
+
 // Deterministic GA4 client_id (format "uint32.uint32") derived from the order id,
 // so webhook retries reuse the same pseudo-user instead of inflating user counts.
 function mpClientId(seed) {
@@ -5830,7 +5947,7 @@ function mpClientId(seed) {
   return `${digest.readUInt32BE(0)}.${digest.readUInt32BE(4)}`;
 }
 
-async function forwardOrderToSgtm(order, tracking) {
+async function forwardOrderToSgtm(order, tracking, { metaDirect = false } = {}) {
   // sGTM's GA4 client only claims the gtag collection paths (/g/collect); it has
   // no client that claims Measurement Protocol (/mp/collect), so MP posts return
   // 400 "unclaimed". Mirror a browser gtag purchase hit instead — the GA4 client
@@ -5845,8 +5962,13 @@ async function forwardOrderToSgtm(order, tracking) {
     _et: "1",
     cu: order.currency || "BDT",
     "ep.transaction_id": String(order.id),
+    // Same event_id as the app pixel / browser purchase (the order id).
+    "ep.event_id": String(order.id),
     "epn.value": String(order.amount)
   });
+  // Meta already got this purchase straight from sendOrderToMetaCapi: tell the
+  // container's Meta tag to skip its copy so Meta sees one server event.
+  if (metaDirect) params.set("ep.tagioo_capi_direct", "1");
   // event_source_url for Meta attribution, if the order carried one.
   if (order.pageLocation) params.set("dl", order.pageLocation);
   order.items.slice(0, 20).forEach((item, index) => {
@@ -5857,7 +5979,7 @@ async function forwardOrderToSgtm(order, tracking) {
     if (item.quantity > 0) fields.push(`qt${item.quantity}`);
     if (fields.length) params.set(`pr${index + 1}`, fields.join("~"));
   });
-  const endpoint = `${tracking.domain}/g/collect?${params.toString()}`;
+  const endpoint = `${tracking.domain}/g/collect?${gtagQueryString(params)}`;
   // Match quality: this fetch originates from the panel server, so without this
   // header Meta CAPI would record the panel's IP as the buyer's. Forward the real
   // customer IP via X-Forwarded-For — the Meta CAPI template reads it for
@@ -6055,7 +6177,7 @@ async function forwardTagiooOwnEvent(eventName, { seed, eventParams = {}, pageLo
   if (visitor?.gaSessionId) params.set("sid", visitor.gaSessionId);
   if (pageLocation) params.set("dl", pageLocation);
   else if (visitor?.url) params.set("dl", visitor.url);
-  const endpoint = `${TAGIOO_OWN_TRACKING.domain}/g/collect?${params.toString()}`;
+  const endpoint = `${TAGIOO_OWN_TRACKING.domain}/g/collect?${gtagQueryString(params)}`;
   // Without these headers the hit looks like it came from the VPS itself: GA4
   // geolocates every signup to the datacentre and the in-container Meta tag has
   // no usable IP/UA/cookies. Nginx in front of sGTM appends its own hop to
@@ -6359,8 +6481,10 @@ async function sendOrderToMetaCapi(tenant, order) {
     if (!result.ok) {
       console.warn(`[orders] Meta CAPI recovery for ${order.id}: ${(result.fbErrors || [result.reason]).join("; ")}`);
     }
+    return Boolean(result.ok);
   } catch (error) {
     console.warn(`[orders] Meta CAPI recovery for ${order.id} failed: ${error.message}`);
+    return false;
   }
 }
 
@@ -6499,6 +6623,9 @@ async function saveTenantTrackingConfig(tenantId, input, containerId = "") {
       if (domain) tracking.domain = domain;
       if (platform) tracking.platform = input.businessType === "saas" ? "custom" : platform;
       if (["ecommerce", "lead", "general", "saas"].includes(input.businessType)) tracking.businessType = input.businessType;
+      // Store currency, so the Setup guide opens with it filled in next time.
+      const currency = String(input.currency || "").trim().toUpperCase();
+      if (/^[A-Z]{3}$/.test(currency)) tracking.currency = currency;
       if (input.setupAssistantCompleted) {
         tracking.setupAssistantCompletedAt = new Date().toISOString();
         tracking.webGtmContainerId = String(input.webGtmContainerId || "").trim().toUpperCase();
@@ -6550,6 +6677,7 @@ function publicTenantTracking(tenant, scopedTracking = null) {
     measurementId: tracking.measurementId || "",
     platform: tracking.platform || "",
     businessType: tracking.businessType || "ecommerce",
+    currency: tracking.currency || "",
     setupAssistantCompletedAt: tracking.setupAssistantCompletedAt || "",
     webGtmContainerId: tracking.webGtmContainerId || "",
     shopify: tracking.shopify?.shop ? {
@@ -15962,6 +16090,12 @@ function sqliteSnapshotsForTenant(tenantId, tenant, days = 30, { source = "", ca
 if (eventStore) {
   setInterval(ingestLocalLogsTick, config.ingestIntervalMs).unref();
   setTimeout(ingestLocalLogsTick, 5 * 1000).unref();
+}
+
+// Delayed purchase recovery (see ORDER_RECOVERY_DELAY_MS): fire or skip orders
+// whose wait is over. Only runs when the event store exists to check against.
+if (eventStore) {
+  setInterval(() => { runOrderRecovery().catch(() => {}); }, 30 * 1000).unref();
 }
 
 // Persist daily event snapshots in the background. Previously snapshots were only

@@ -3,12 +3,14 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-test("completed assistants reopen at step 4 without interrupting Back edits", () => {
+test("assistants open at step 1 prefilled, resume step 2/3, and never jump to step 4", () => {
+  const field = () => ({ value: "" });
+  const form = { businessType: field(), platform: field(), currency: field(), trackingDomain: field(), ga4MeasurementId: field() };
   const source = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
   const start = source.indexOf("function renderSetupAssistant(");
   const render = source.slice(start, source.indexOf("\n}\n", start) + 3);
   const context = vm.createContext({
-    els: { setupAssistantForm: { reset() {}, elements: {} } },
+    els: { setupAssistantForm: { reset() {}, elements: form, querySelector: () => null } },
     document: { querySelector: () => null },
     currentSession: { tenantId: "customer-a" },
     setWooWebhookSecret() {}, renderLaravelSelfService() {},
@@ -25,15 +27,24 @@ test("completed assistants reopen at step 4 without interrupting Back edits", ()
     vm.runInContext("renderSetupAssistant(data)", context);
     return vm.runInContext("setupAssistantStep", context);
   };
-  assert.equal(apply({ setupAssistantCompletedAt: "2026-10-02" }), 4);
+  assert.equal(apply({ setupAssistantCompletedAt: "2026-10-02" }), 1);
   vm.runInContext("setupAssistantStep = 2", context);
-  assert.equal(apply({ setupAssistantCompletedAt: "2026-10-02" }), 2);
+  assert.equal(apply({ setupAssistantCompletedAt: "2026-10-02" }), 2, "same container keeps the current step");
   assert.equal(apply({}, "container-b"), 1);
-  assert.equal(apply({ platform: "shopify", domain: "https://track.example", measurementId: "G-123" }, "container-c"), 4);
-  assert.equal(apply({ platform: "shopify", domain: "https://track.example" }, "container-d"), 1);
-  assert.equal(apply({ setupAssistantCompletedAt: "2026-10-02" }, ""), 4);
+  // A container created from the Shopify app opens at Step 1 with its settings filled in.
+  assert.equal(apply({ platform: "", shopify: { shop: "s.myshopify.com" }, businessType: "ecommerce", currency: "EUR", domain: "https://track.example", measurementId: "G-123" }, "container-c"), 1);
+  assert.equal(form.platform.value, "shopify");
+  assert.equal(form.currency.value, "EUR");
+  assert.equal(form.businessType.value, "ecommerce");
+  assert.equal(form.ga4MeasurementId.value, "G-123");
+  assert.equal(apply({ setupAssistantCompletedAt: "2026-10-02" }, ""), 1);
   context.currentSession.tenantId = "customer-b";
   assert.equal(apply({}, ""), 1);
+  // Saved steps 2-3 resume; a saved step 4 does not (its downloads live only in that page).
+  const saved = new Map([["tagioo_assistant_step_customer-b:container-e", "3"], ["tagioo_assistant_step_customer-b:container-f", "4"]]);
+  context.window = { localStorage: { getItem: (key) => saved.get(key) ?? null } };
+  assert.equal(apply({}, "container-e"), 3);
+  assert.equal(apply({ platform: "shopify", domain: "https://t.example", measurementId: "G-1" }, "container-f"), 1);
 });
 
 test("wizard restores saved steps by account/container and reveals instructions only on step 4", () => {

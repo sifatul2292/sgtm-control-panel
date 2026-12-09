@@ -70,7 +70,7 @@ test("internal visitors never reach own GA4 or Meta CAPI", async () => {
     fetch: async () => { sent += 1; return { ok: true }; },
     sendMetaOfflineConversions: async () => { sent += 1; return { ok: true }; }
   });
-  vm.runInContext('const TAGIOO_INTERNAL_EVENT = Symbol("i");\n' + ["tagiooVisitorContext", "applyTagiooVisitorContext", "sendTagiooOwnMetaEvent", "forwardTagiooOwnEvent"].map(extract).join("\n"), ctx);
+  vm.runInContext('const TAGIOO_INTERNAL_EVENT = Symbol("i");\n' + ["tagiooVisitorContext", "applyTagiooVisitorContext", "sendTagiooOwnMetaEvent", "forwardTagiooOwnEvent", "gtagQueryString"].map(extract).join("\n"), ctx);
   const byCookie = ctx.tagiooVisitorContext({ headers: { host: "tagioo.com", cookie: "tg_internal=1" }, url: "/signup", ip: "198.51.100.1" });
   const byIp = ctx.tagiooVisitorContext({ headers: { host: "tagioo.com" }, url: "/signup", ip: "203.0.113.9" });
   const real = ctx.tagiooVisitorContext({ headers: { host: "tagioo.com" }, url: "/signup", ip: "198.51.100.1" });
@@ -164,7 +164,7 @@ test("skip flag is only set when Tagioo's direct Meta send is configured", async
     let sent;
     const fctx = vm.createContext({ URL, URLSearchParams, TAGIOO_OWN_TRACKING: { measurementId: "G-T", domain: "https://s.example" },
       mpClientId: (x) => x, tagiooCapiDirect: () => configured, console, fetch: async (url) => { sent = new URL(url); return { ok: true }; } });
-    vm.runInContext(extract("forwardTagiooOwnEvent"), fctx);
+    vm.runInContext(extract("forwardTagiooOwnEvent") + extract("gtagQueryString"), fctx);
     await fctx.forwardTagiooOwnEvent("purchase", { seed: "s" });
     assert.equal(sent.searchParams.get("ep.tagioo_capi_direct"), configured ? "1" : null);
     const page = vm.createContext({ gtmHead: () => "", tagiooCapiDirect: () => configured });

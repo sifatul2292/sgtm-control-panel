@@ -16,7 +16,7 @@ test("own GA events retain browser identity and fresh session without leaking si
     getClientIp: () => "192.0.2.1", mpClientId: seed => "fallback-" + seed, tagiooCapiDirect: () => true,
     fetch: async (url) => { sent = new URL(url); return { ok: true }; }
   });
-  vm.runInContext(["tagiooVisitorContext", "forwardTagiooOwnEvent", "storedTagiooVisitor"].map(extract).join("\n"), ctx);
+  vm.runInContext(["tagiooVisitorContext", "forwardTagiooOwnEvent", "storedTagiooVisitor", "gtagQueryString"].map(extract).join("\n"), ctx);
   const visitor = ctx.tagiooVisitorContext({ headers: { host: "tagioo.com" }, url: "/signup?email=private@example.com" });
   assert.equal(visitor.gaClientId, "123.456");
   assert.equal(visitor.gaSessionId, "789");

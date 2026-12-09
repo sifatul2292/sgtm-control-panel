@@ -3216,7 +3216,13 @@ function renderSetupAssistant(data) {
     setupAssistantContainerId = assistantScope;
     setupAssistantCompleted = Boolean(tenantTracking.setupAssistantCompletedAt
       || (tenantTracking.platform && tenantTracking.domain && tenantTracking.measurementId));
-    setupAssistantStep = savedSetupAssistantStep(assistantScope, setupAssistantCompleted ? 4 : 1);
+    // Always open at Step 1 with the saved settings filled in, so a customer
+    // arriving from the Shopify app (container already created with platform,
+    // domain and GA4 ID) reviews and clicks Next through to the templates. A
+    // saved Step 2 or 3 resumes; a saved Step 4 does not, because the generated
+    // files only live in this page and its download buttons start disabled.
+    const savedStep = savedSetupAssistantStep(assistantScope, 1);
+    setupAssistantStep = savedStep >= 4 ? 1 : savedStep;
     els.setupAssistantForm.reset();
     generatedAssistantTemplates = null;
     if (els.downloadWebTemplate) els.downloadWebTemplate.disabled = true;
@@ -3244,7 +3250,13 @@ function renderSetupAssistant(data) {
     if (form.metaPixelId) form.metaPixelId.value = tenantTracking.meta?.pixelId || "";
     if (form.metaTestEventCode) form.metaTestEventCode.value = tenantTracking.meta?.testEventCode || "";
     if (form.businessType) form.businessType.value = tenantTracking.businessType || "ecommerce";
-    if (form.platform && tenantTracking.platform) form.platform.value = tenantTracking.platform;
+    const platform = tenantTracking.platform || (tenantTracking.shopify?.shop ? "shopify" : "");
+    if (form.platform && platform) form.platform.value = platform;
+    if (form.currency && tenantTracking.currency) form.currency.value = tenantTracking.currency;
+    // Destinations follow what is saved: Meta stays ticked only when the
+    // container has Meta details (or none are saved yet, the default).
+    const metaBox = els.setupAssistantForm.querySelector("input[name='destinations'][value='meta']");
+    if (metaBox && tenantTracking.measurementId && tenantTracking.meta) metaBox.checked = Boolean(tenantTracking.meta.pixelId);
   }
   const wooUrlEl = document.querySelector("[data-woo-webhook-url]");
   if (wooUrlEl) {

@@ -377,6 +377,17 @@ export function openEventStore(dataDir) {
       return deleteErrorLogsStmt.run().changes;
     },
 
+    // Raw lines containing a fixed substring on the given date keys. Used by
+    // purchase recovery to look for one transaction id, so the needle is narrow.
+    linesMentioning(needle, dateKeys = []) {
+      const keys = dateKeys.filter(Boolean);
+      if (!needle || !keys.length) return [];
+      const marks = keys.map(() => "?").join(",");
+      return db.prepare(
+        `SELECT tenant_id AS tenantId, line FROM event_lines WHERE date_key IN (${marks}) AND instr(line, ?) > 0 LIMIT 50`
+      ).all(...keys, String(needle));
+    },
+
     pruneShopifyTenant(tenantId, hosts = []) {
       const cutoff = new Date(Date.now() + 6 * 3600000 - 29 * 86400000).toISOString().slice(0, 10);
       const lines = db.prepare("DELETE FROM event_lines WHERE tenant_id = ? AND date_key < ?").run(tenantId, cutoff).changes;
