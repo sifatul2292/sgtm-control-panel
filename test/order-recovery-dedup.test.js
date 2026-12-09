@@ -130,3 +130,24 @@ test('due orders are skipped when the pixel purchase arrived and recovered when 
   assert.equal(byId.later.forwardedToSgtmAt, undefined);
   assert.equal(byId.later.recoverySkippedAt, undefined);
 });
+
+test('rollout gate: only listed tenants (or "*") use the deduplicated recovery', () => {
+  const run = (list) => {
+    const ctx = vm.createContext({ process: { env: { ORDER_RECOVERY_DEDUP_TENANTS: list } }, String });
+    const start = source.indexOf('const ORDER_RECOVERY_DEDUP_TENANTS');
+    vm.runInContext(source.slice(start, source.indexOf('\n}\n', start) + 3), ctx);
+    return (id) => vm.runInContext('orderRecoveryDedupEnabled', ctx)(id);
+  };
+  assert.equal(run('')('shop'), false);
+  assert.equal(run('test-store, other')('test-store'), true);
+  assert.equal(run('test-store')('shop'), false);
+  assert.equal(run('*')('anyone'), true);
+});
+
+test('legacy (not yet gated) recovery hit is byte-for-byte the old format', async () => {
+  const requests = [];
+  const ctx = makeContext({ mpClientId: () => '1.2', fetch: async (url) => { requests.push(url); return { ok: true }; } });
+  await vm.runInContext('forwardOrderToSgtm', ctx)({ id: '9', amount: 5, currency: 'USD', items: [{ item_id: '1', item_name: 'A B', price: 5, quantity: 1 }] }, { domain: 'https://t.example.com', measurementId: 'G-X' }, { legacy: true });
+  assert.ok(requests[0].includes('nmA+B'));
+  assert.equal(new URL(requests[0]).searchParams.get('ep.event_id'), null);
+});

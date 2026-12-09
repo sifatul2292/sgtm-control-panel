@@ -5796,7 +5796,8 @@ async function addOrderWebhookLocked(body) {
   // then fires only if the browser/app-pixel purchase for this transaction never
   // reached sGTM (see runOrderRecovery). Without it there is nothing to check
   // against, so recovery fires at once as before.
-  const delayRecovery = shouldForward && Boolean(eventStore) && ORDER_RECOVERY_DELAY_MS > 0;
+  const dedupRecovery = orderRecoveryDedupEnabled(order.tenantId);
+  const delayRecovery = shouldForward && dedupRecovery && Boolean(eventStore) && ORDER_RECOVERY_DELAY_MS > 0;
   if (shouldForward) {
     const stored = data.orders.find((item) =>
       item.id === order.id && item.tenantId === order.tenantId && String(item.containerId || "") === String(order.containerId || "")
@@ -5807,8 +5808,12 @@ async function addOrderWebhookLocked(body) {
 
   await writeDatabase(data);
 
-  if (shouldForward && !delayRecovery) {
+  if (shouldForward && !delayRecovery && dedupRecovery) {
     recoverOrderPurchase({ ...tenant, tracking }, order, tracking).catch(() => {});
+  } else if (shouldForward && !delayRecovery) {
+    // Tenants not yet switched to the deduplicated recovery: unchanged behaviour.
+    forwardOrderToSgtm(order, tracking, { legacy: true }).catch(() => {});
+    sendOrderToMetaCapi({ ...tenant, tracking }, order).catch(() => {});
   }
   return { ok: true, order, created: index === -1 };
 }
@@ -5823,6 +5828,13 @@ async function addOrderWebhookLocked(body) {
 const ORDER_RECOVERY_DELAY_MS = Math.max(0, Number(process.env.ORDER_RECOVERY_DELAY_SECONDS ?? 180) * 1000);
 // Meta rejects events older than 7 days; recovery older than that is pointless.
 const ORDER_RECOVERY_MAX_AGE_MS = 7 * 86400000;
+// Rollout gate: comma-separated tenant ids that use the delayed, deduplicated
+// recovery ("*" = every tenant). Everyone else keeps the old immediate recovery.
+const ORDER_RECOVERY_DEDUP_TENANTS = String(process.env.ORDER_RECOVERY_DEDUP_TENANTS || "")
+  .split(",").map((id) => id.trim()).filter(Boolean);
+function orderRecoveryDedupEnabled(tenantId) {
+  return ORDER_RECOVERY_DEDUP_TENANTS.includes("*") || ORDER_RECOVERY_DEDUP_TENANTS.includes(String(tenantId || ""));
+}
 
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -5947,7 +5959,7 @@ function mpClientId(seed) {
   return `${digest.readUInt32BE(0)}.${digest.readUInt32BE(4)}`;
 }
 
-async function forwardOrderToSgtm(order, tracking, { metaDirect = false } = {}) {
+async function forwardOrderToSgtm(order, tracking, { metaDirect = false, legacy = false } = {}) {
   // sGTM's GA4 client only claims the gtag collection paths (/g/collect); it has
   // no client that claims Measurement Protocol (/mp/collect), so MP posts return
   // 400 "unclaimed". Mirror a browser gtag purchase hit instead — the GA4 client
@@ -5962,10 +5974,10 @@ async function forwardOrderToSgtm(order, tracking, { metaDirect = false } = {}) 
     _et: "1",
     cu: order.currency || "BDT",
     "ep.transaction_id": String(order.id),
-    // Same event_id as the app pixel / browser purchase (the order id).
-    "ep.event_id": String(order.id),
     "epn.value": String(order.amount)
   });
+  // Same event_id as the app pixel / browser purchase (the order id).
+  if (!legacy) params.set("ep.event_id", String(order.id));
   // Meta already got this purchase straight from sendOrderToMetaCapi: tell the
   // container's Meta tag to skip its copy so Meta sees one server event.
   if (metaDirect) params.set("ep.tagioo_capi_direct", "1");
@@ -5979,7 +5991,7 @@ async function forwardOrderToSgtm(order, tracking, { metaDirect = false } = {}) 
     if (item.quantity > 0) fields.push(`qt${item.quantity}`);
     if (fields.length) params.set(`pr${index + 1}`, fields.join("~"));
   });
-  const endpoint = `${tracking.domain}/g/collect?${gtagQueryString(params)}`;
+  const endpoint = `${tracking.domain}/g/collect?${legacy ? params.toString() : gtagQueryString(params)}`;
   // Match quality: this fetch originates from the panel server, so without this
   // header Meta CAPI would record the panel's IP as the buyer's. Forward the real
   // customer IP via X-Forwarded-For — the Meta CAPI template reads it for
