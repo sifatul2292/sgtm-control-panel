@@ -6589,6 +6589,30 @@ async function verifyTenantTracking(tenant) {
   return { ok: Boolean(checks.container?.ok && checks.ga4?.ok && checks.meta?.ok), checks, at: new Date().toISOString() };
 }
 
+// The tracking config of the container a Shopify store is connected to (the
+// Tagioo app records the shop on it), else the workspace's primary container.
+function shopifyTrackingEntry(tenant, requests, shop) {
+  const entries = scopedTrackingEntries(tenant, requests);
+  return entries.find((entry) => entry.tracking?.shopify?.shop === shop) || entries[0] || null;
+}
+
+// Web GTM template for the Shopify app's optional web container: the Shopify
+// variant (page_view custom event from the Tagioo web GTM theme app embed),
+// GA4 plus Meta when the container has a pixel id. Google Ads and TikTok ids
+// are not stored on the container, so those come from the Setup guide.
+function shopifyWebTemplateInput(tracking = {}) {
+  const pixelId = String(tracking.meta?.pixelId || "");
+  return {
+    platform: "shopify",
+    businessType: "ecommerce",
+    destinations: pixelId ? ["ga4", "meta"] : ["ga4"],
+    trackingDomain: tracking.domain || "",
+    ga4MeasurementId: tracking.measurementId || "",
+    metaPixelId: pixelId,
+    currency: tracking.currency || "USD"
+  };
+}
+
 // Persist the latest verification result so the Setup Assistant can show it on load.
 async function recordTenantVerify(tenantId, result, containerId = "") {
   if (!tenantId) return;
@@ -14610,6 +14634,25 @@ const server = createServer(async (req, res) => {
         return;
       }
       const tenant = findShopifyWorkspace(loaded.data, shop, sanitizeId(payload.tenantId || ""));
+      if (payload.intent === "web-template" || payload.intent === "verify-tracking") {
+        if (!tenant) {
+          jsonResponse(res, 404, { error: "This store has no Tagioo workspace yet." });
+          return;
+        }
+        const entry = shopifyTrackingEntry(tenant, loaded.data.customerSetupRequests || [], shop);
+        if (!entry?.tracking?.domain || !entry.tracking.measurementId) {
+          jsonResponse(res, 409, { error: "Connect a Tagioo container with a GA4 Measurement ID first." });
+          return;
+        }
+        if (payload.intent === "web-template") {
+          jsonResponse(res, 200, { filename: "tagioo-shopify-web-template.json", template: buildWebGtmTemplate(shopifyWebTemplateInput(entry.tracking)) });
+          return;
+        }
+        const result = await verifyTenantTracking({ ...tenant, tracking: entry.tracking });
+        await recordTenantVerify(tenant.id, result, entry.containerId);
+        jsonResponse(res, 200, { ...result, hasMeta: Boolean(entry.tracking.meta?.pixelId), hasApiSecret: Boolean(entry.tracking.apiSecret) });
+        return;
+      }
       if (payload.intent === "billing-offer") {
         jsonResponse(res, 200, tenant ? { linked: true, tenantId: tenant.id, offer: shopifyBillingOffer(loaded.data, tenant) } : { linked: false });
         return;
