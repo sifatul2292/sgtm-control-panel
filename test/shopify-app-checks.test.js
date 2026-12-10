@@ -51,3 +51,10 @@ test("signed Shopify endpoint answers web-template and verify-tracking for the s
   assert.match(handler, /hasApiSecret: Boolean/);
   assert.equal(/capiToken|apiSecret:/.test(handler.slice(handler.indexOf('payload.intent === "web-template"'), handler.indexOf('payload.intent === "billing-offer"'))), false);
 });
+
+test("checkout-pixel returns only the Meta Pixel ID of the store's container", () => {
+  const handler = source.slice(source.indexOf('pathname === "/api/integrations/shopify/workspace"'), source.indexOf('pathname === "/api/integrations/shopify/connect"'));
+  const branch = handler.slice(handler.indexOf('payload.intent === "checkout-pixel") {'), handler.indexOf('payload.intent === "web-template") {'));
+  assert.match(branch, /jsonResponse\(res, 200, \{ metaPixelId \}\)/);
+  assert.equal(/capiToken|apiSecret/.test(branch), false);
+});

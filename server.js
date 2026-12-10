@@ -14634,7 +14634,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       const tenant = findShopifyWorkspace(loaded.data, shop, sanitizeId(payload.tenantId || ""));
-      if (payload.intent === "web-template" || payload.intent === "verify-tracking") {
+      if (payload.intent === "web-template" || payload.intent === "verify-tracking" || payload.intent === "checkout-pixel") {
         if (!tenant) {
           jsonResponse(res, 404, { error: "This store has no Tagioo workspace yet." });
           return;
@@ -14642,6 +14642,15 @@ const server = createServer(async (req, res) => {
         const entry = shopifyTrackingEntry(tenant, loaded.data.customerSetupRequests || [], shop);
         if (!entry?.tracking?.domain || !entry.tracking.measurementId) {
           jsonResponse(res, 409, { error: "Connect a Tagioo container with a GA4 Measurement ID first." });
+          return;
+        }
+        if (payload.intent === "checkout-pixel") {
+          const metaPixelId = String(entry.tracking.meta?.pixelId || "");
+          if (!/^\d{6,20}$/.test(metaPixelId)) {
+            jsonResponse(res, 409, { error: "Add your Meta Pixel ID in Tagioo first." });
+            return;
+          }
+          jsonResponse(res, 200, { metaPixelId });
           return;
         }
         if (payload.intent === "web-template") {
