@@ -53,7 +53,7 @@ once(`      if (payload.intent === "billing-offer") {`,
           return;
         }
         if (payload.intent === "web-template") {
-          jsonResponse(res, 200, { filename: "tagioo-shopify-web-template.json", template: buildWebGtmTemplate(shopifyWebTemplateInput(entry.tracking)) });
+          jsonResponse(res, 200, { fileName: "tagioo-shopify-web-template.json", template: buildWebGtmTemplate(shopifyWebTemplateInput(entry.tracking)) });
           return;
         }
         const result = await verifyTenantTracking({ ...tenant, tracking: entry.tracking });
