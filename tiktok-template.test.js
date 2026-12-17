@@ -45,6 +45,7 @@ test("TikTok server template imports fully configured", async () => {
     makeNumber: Number,
     makeString: String,
     Math,
+    parseUrl: (url) => ({ searchParams: Object.fromEntries(new URL(url).searchParams) }),
     sendHttpRequest: (url, options, body) => {
       sent = { url, options, body: JSON.parse(body) };
       return Promise.resolve({ statusCode: 200, body: "ok" });
@@ -61,5 +62,6 @@ test("TikTok server template imports fully configured", async () => {
   assert.equal(sent.body.data[0].event, "CompletePayment");
   assert.equal(sent.body.data[0].event_id, "order-42");
   assert.equal(sent.body.data[0].properties.contents[0].content_id, "sku-1");
+  assert.equal(sent.body.data[0].properties.content_type, "product");
   assert.equal(sent.options.headers["Access-Token"], "TOKEN");
 });

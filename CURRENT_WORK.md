@@ -2,6 +2,21 @@
 
 Living status doc. Update after meaningful progress. Last updated: 2026-12-05.
 
+## 2026-12-17 — TikTok Events API template gaps fixed + WP plugin 2.7.2 — NOT DEPLOYED, NOT RELEASED
+
+Branch fix/tiktok-template-gaps (made from feature/founding-offer's working tree; the other uncommitted work came along, nothing committed).
+- Review found: ttclid never reached the server tag (Nginx `$arg_ttclid` only sees top-level query args on the sGTM host; GA4 hits carry the landing URL inside `dl`), Woo backend purchase had no `_ttp`/ttclid, phones hashed raw (spaces/dashes, no +), `content_type` inside contents[], no Search `query`, event_id could be a number, server Pageview had an event_id the browser `ttq.page()` lacks (double count), backend `event_time` ignored. Fake-token call to TikTok returns HTTP 401 → tag fails correctly on bad tokens.
+- Template (tagiooTikTokEventsApiTemplateData): reads ?ttclid= from page_location via parseUrl, stores it in HttpOnly `tagioo_ttclid` (domain auto, 90 d, skipped when ad_storage denied; set_cookies permission added). Phone hashed as E.164 (+digits, 00→+). Shared tagioo_ud cookie: `ph` stays Meta-form (unchanged for Meta), new `tph` = TikTok E.164 hash; external_id fallback uses the Meta-form phone hash so both tags remember the same id. `properties.content_type`, `properties.query` from search_term, event_id always a string, Pageview sent without event_id (TikTok dedupes id-less server events on `_ttp`), event_time honors upstream value within 7 days.
+- Meta template: only change = keeps `tph` in tagioo_ud while the phone is unchanged (otherwise its rewrite would drop it).
+- Plugin 2.7.2 (tagioo-woocommerce.php + wporg readme): init hook stores landing ttclid in `tagioo_ttclid` (consent-gated like _fbc), checkout saves `_ttp` + ttclid as order meta (_tagioo_ttp/_tagioo_ttclid), server purchase sends ep.ttp/ep.ttclid. Readme privacy + changelog updated. php-wasm lint clean. UA was already forwarded via the User-Agent header.
+- Tests: test/tiktok-capi-template.test.js +6, woocommerce-plugin-events +1, tiktok-template.test.js updated. Full suite 257/260 (same 3 pre-existing failures: Paddle activation, plugin 2.6.0 version check, cookie-consent default).
+- Customers get the template fixes only after re-importing server.json; plugin needs WP.org SVN release + panel file deploy. Not checked in a real sGTM preview yet.
+- Open (not done): Meta tag hashes phones with the "+" (plugin sends E.164); Meta expects digits only — check before changing.
+- Shopify follow-up (same day):
+  - Panel: TikTok template prefers `user_data.phone_e164` (pre-hashed +digits) over phone_number. Order webhook normalizer keeps `ttclid`/`ttp`. forwardOrderToSgtm (purchase recovery) now adds hashed `ep.user_data.email_address`, `phone_number` (Meta digits form), `phone_e164` (TikTok form) and `ep.ttclid`/`ep.ttp`. Before this it carried only IP + UA for the TikTok tag. New helper sha256PhoneE164. Tests: new test/tiktok-order-forward.test.js (3), tiktok-capi-template +1. The untracked order-recovery-dedup test harness also loads sha256Hex/sha256PhoneE164 now (forwardOrderToSgtm needs them).
+  - Shopify app, branch fix/tiktok-shopify-gaps (from feat/billing-api-live, worktree tagioo-shopify-app-billing): pixel also sends `ep.user_data.phone_e164`. sendOrderToTagioo sends `ttclid` parsed from order.landing_site (shopifyOrderTtclid in shopify-order-id.js). The setup warning names TikTok's own Shopify app. App tests 82/82, eslint clean. Pixel needs `shopify app deploy` (owner) to reach stores. Not committed.
+  - Recovery still fires immediately for tenants outside ORDER_RECOVERY_DEDUP_TENANTS. It can reach TikTok before the pixel purchase (same event_id), so turning on `*` matters for TikTok too.
+
 ## 2026-12-05 — Founding $3 first month wired into Paddle checkout — LOCAL, NOT DEPLOYED
 
 - Flow: 3-day free trial → $3 first month → normal price. Any plan. First 25 stores (`FOUNDING_OFFER_LIMIT`, default 25).

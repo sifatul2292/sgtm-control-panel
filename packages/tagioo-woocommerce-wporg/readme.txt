@@ -4,7 +4,7 @@ Tags: woocommerce, server-side tracking, google tag manager, ga4, conversions ap
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.7.1
+Stable tag: 2.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Google Privacy Policy: https://policies.google.com/privacy
 
 = Your server-side GTM container (sGTM domain) =
 
-When an sGTM domain, GA4 Measurement ID and API secret are set and "Server-side purchase hit" is on, the plugin sends one request per paid order from your server to `<your sGTM domain>/g/collect`. The request contains the order number and ID, total, tax, shipping, currency, coupon codes, line items, and the customer's billing email, phone, first and last name, city, state, postcode and country, customer ID, IP address, user agent, Meta `_fbp`/`_fbc` values and (when consent is enabled) the shopper's marketing consent. Your sGTM container then forwards this data to the destinations you configure there, such as Google Analytics 4, the Meta Conversions API or the TikTok Events API.
+When an sGTM domain, GA4 Measurement ID and API secret are set and "Server-side purchase hit" is on, the plugin sends one request per paid order from your server to `<your sGTM domain>/g/collect`. The request contains the order number and ID, total, tax, shipping, currency, coupon codes, line items, and the customer's billing email, phone, first and last name, city, state, postcode and country, customer ID, IP address, user agent, Meta `_fbp`/`_fbc` values, TikTok `_ttp`/`ttclid` values and (when consent is enabled) the shopper's marketing consent. Your sGTM container then forwards this data to the destinations you configure there, such as Google Analytics 4, the Meta Conversions API or the TikTok Events API.
 The sGTM domain is chosen by you. If it is hosted by Tagioo, the Tagioo terms and privacy policy apply:
 Tagioo Terms: https://tagioo.com/terms
 Tagioo Privacy Policy: https://tagioo.com/privacy
@@ -69,10 +69,11 @@ TikTok: https://ads.tiktok.com/i18n/official/policy/terms and https://www.tiktok
 The plugin sets these cookies on the store's own domain:
 
 * `_fbp`, `_fbc` — Meta browser and click identifiers (90 days). With the Tagioo consent banner they are only set after the shopper accepts.
+* `tagioo_ttclid` — the TikTok click ID from an ad click's landing page (90 days). With the Tagioo consent banner it is only set after the shopper accepts.
 * `tagioo_consent` — the shopper's choice in the Tagioo consent banner (180 days).
 * `tagioo_q` — a short-lived flag (10 minutes) that tells the page an add/remove-to-cart event is waiting to be sent.
 
-It saves the shopper's `_fbp`, `_fbc`, IP address, user agent and consent choice as order meta so the server-side purchase hit can send them later.
+It saves the shopper's `_fbp`, `_fbc`, `_ttp`, `ttclid`, IP address, user agent and consent choice as order meta so the server-side purchase hit can send them later.
 
 You are responsible for telling shoppers about this tracking in your privacy policy and for choosing the cookie consent option your store needs.
 
@@ -125,6 +126,9 @@ The plugin tries each purchase up to five times, waiting a little longer each ti
 
 == Changelog ==
 
+= 2.7.2 =
+* The server-side purchase now carries the shopper's TikTok identifiers: the TikTok Pixel's _ttp cookie and the ttclid from the ad click's landing page, so TikTok can match and attribute the order.
+
 = 2.7.1 =
 * Tested with WooCommerce 11.3 and WordPress 7.1.
 
@@ -143,6 +147,9 @@ The plugin tries each purchase up to five times, waiting a little longer each ti
 * Added `view_item_list`, `search`, `view_cart`, `remove_from_cart`, `add_shipping_info` and `add_payment_info` events.
 
 == Upgrade Notice ==
+
+= 2.7.2 =
+Better TikTok matching for server-side purchases. No settings change.
 
 = 2.7.1 =
 Compatibility update for WooCommerce 11.3. No settings change.

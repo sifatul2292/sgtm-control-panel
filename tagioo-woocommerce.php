@@ -3,7 +3,7 @@
  * Plugin Name:       Tagioo Server-Side Tracking for WooCommerce
  * Plugin URI:        https://tagioo.com/woocommerce
  * Description:       Server-side tracking for WooCommerce. Loads Google Tag Manager, pushes GA4 ecommerce events to the dataLayer and sends a server-side purchase hit to your server-side GTM container.
- * Version:           2.7.1
+ * Version:           2.7.2
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Requires Plugins:  woocommerce
@@ -18,10 +18,12 @@
 
 defined('ABSPATH') || exit;
 
-define('TAGIOO_VERSION', '2.7.1');
+define('TAGIOO_VERSION', '2.7.2');
 define('TAGIOO_OPTION',  'tagioo_settings');
 define('TAGIOO_META_FBP',   '_tagioo_fbp');
 define('TAGIOO_META_FBC',   '_tagioo_fbc');
+define('TAGIOO_META_TTP',   '_tagioo_ttp');
+define('TAGIOO_META_TTCLID', '_tagioo_ttclid');
 define('TAGIOO_META_UA',    '_tagioo_ua');
 define('TAGIOO_META_IP',    '_tagioo_ip');
 define('TAGIOO_META_SS_FIRED', '_tagioo_ss_purchase_fired');
@@ -618,6 +620,17 @@ add_action('init', function () {
         setcookie('_fbc', $fbc, $opts);
         $_COOKIE['_fbc'] = $fbc;
     }
+
+    // TikTok click ID: only present in the landing URL, so keep it in a
+    // first-party cookie until checkout; the server purchase hit sends it as
+    // ttclid. Read-only ad click ID on a public landing page; no nonce.
+    if (!empty($_GET['ttclid'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $ttclid = substr(sanitize_text_field(wp_unslash($_GET['ttclid'])), 0, 500); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if ($ttclid !== '') {
+            setcookie('tagioo_ttclid', $ttclid, array_merge($opts, ['httponly' => true]));
+            $_COOKIE['tagioo_ttclid'] = $ttclid;
+        }
+    }
 }, 1);
 
 // Attach Meta identifiers + real client IP/UA to the order. Reads cookies and
@@ -630,6 +643,11 @@ function tagioo_attach_meta_identifiers(\WC_Order $order): void {
     if ($fbp && !$order->get_meta(TAGIOO_META_FBP)) $order->update_meta_data(TAGIOO_META_FBP, $fbp);
     if ($fbc && !$order->get_meta(TAGIOO_META_FBC)) $order->update_meta_data(TAGIOO_META_FBC, $fbc);
     if ($ua  && !$order->get_meta(TAGIOO_META_UA))  $order->update_meta_data(TAGIOO_META_UA,  $ua);
+    // TikTok identifiers: _ttp (set by the TikTok Pixel) and the landing ttclid.
+    $ttp    = isset($_COOKIE['_ttp']) ? sanitize_text_field(wp_unslash($_COOKIE['_ttp'])) : '';
+    $ttclid = isset($_COOKIE['tagioo_ttclid']) ? sanitize_text_field(wp_unslash($_COOKIE['tagioo_ttclid'])) : '';
+    if ($ttp    && !$order->get_meta(TAGIOO_META_TTP))    $order->update_meta_data(TAGIOO_META_TTP,    $ttp);
+    if ($ttclid && !$order->get_meta(TAGIOO_META_TTCLID)) $order->update_meta_data(TAGIOO_META_TTCLID, $ttclid);
     // Real client IP (prefer IPv6) so the server-side hit forwards the same IP
     // family Meta saw via the pixel — even when payment_complete later fires
     // from a server context (COD, webhook).
@@ -1192,6 +1210,8 @@ add_action('tagioo_server_purchase', function (int $order_id, int $attempt = 1) 
     // browser sent (falls back to whatever WooCommerce stored).
     $fbp = $order->get_meta(TAGIOO_META_FBP);
     $fbc = $order->get_meta(TAGIOO_META_FBC);
+    $ttp    = $order->get_meta(TAGIOO_META_TTP);
+    $ttclid = $order->get_meta(TAGIOO_META_TTCLID);
     $ua  = $order->get_meta(TAGIOO_META_UA);
     $ip  = $order->get_meta(TAGIOO_META_IP) ?: $order->get_customer_ip_address();
 
@@ -1229,6 +1249,9 @@ add_action('tagioo_server_purchase', function (int $order_id, int $attempt = 1) 
     // IPv6) for client_ip_address — avoids depending on nginx's X-Forwarded-For
     // chain (which appends the WP server IP).
     if ($ip) $params['ep.ip_override'] = $ip;
+    // The Tagioo TikTok Events API tag reads eventData.ttp / eventData.ttclid.
+    if ($ttp)    $params['ep.ttp']    = $ttp;
+    if ($ttclid) $params['ep.ttclid'] = $ttclid;
     // Flat user_data params — the Tagioo CAPI template reads these off eventData
     // when no nested user_data object is present (server recovery path).
     foreach ($user_data as $k => $v) {
@@ -1249,7 +1272,7 @@ add_action('tagioo_server_purchase', function (int $order_id, int $attempt = 1) 
     // Consent captured at checkout travels with the hit and Server GTM decides
     // per tag (Tagioo's Meta/TikTok tags skip 'denied'). No Consent Mode gcs:
     // "marketing denied" says nothing about analytics, and this server-to-server
-    // hit sets no cookies and carries no ad click ID.
+    // hit sets no cookies.
     if (tagioo_consent_enabled()) {
         $params['ep.consent_marketing'] = (string) ($order->get_meta(TAGIOO_META_CONSENT) ?: 'unknown');
         if ($src = (string) $order->get_meta(TAGIOO_META_CONSENT_SRC)) $params['ep.consent_source'] = $src;

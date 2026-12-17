@@ -88,3 +88,20 @@ test("cookie consent is off by default; the Tagioo banner and external banners a
   assert.match(plugin, /if \(tagioo_consent_enabled\(\) && !\$order->get_meta\(TAGIOO_META_CONSENT\)\)/);
   assert.match(plugin, /if \(tagioo_consent_enabled\(\)\) \{\s+\$params\['ep\.consent_marketing'\]/);
 });
+
+test("server purchase carries TikTok _ttp and the landing ttclid", () => {
+  const init = plugin.slice(plugin.indexOf("add_action('init', function () {"), plugin.indexOf("function tagioo_attach_meta_identifiers("));
+  assert.match(init, /if \(!empty\(\$_GET\['ttclid'\]\)\)/);
+  assert.match(init, /setcookie\('tagioo_ttclid', \$ttclid, array_merge\(\$opts, \['httponly' => true\]\)\)/);
+  const attach = plugin.slice(plugin.indexOf("function tagioo_attach_meta_identifiers("), plugin.indexOf("function tagioo_marketing_consent("));
+  assert.match(attach, /\$_COOKIE\['_ttp'\]/);
+  assert.match(attach, /update_meta_data\(TAGIOO_META_TTP,\s+\$ttp\)/);
+  assert.match(attach, /update_meta_data\(TAGIOO_META_TTCLID, \$ttclid\)/);
+  assert.match(plugin, /\$params\['ep\.ttp'\]\s+= \$ttp;/);
+  assert.match(plugin, /\$params\['ep\.ttclid'\] = \$ttclid;/);
+  assert.match(plugin, /Version:\s+2\.7\.2/);
+  assert.match(plugin, /define\('TAGIOO_VERSION', '2\.7\.2'\)/);
+  const readme = readFileSync(new URL("../packages/tagioo-woocommerce-wporg/readme.txt", import.meta.url), "utf8");
+  assert.match(readme, /Stable tag: 2\.7\.2/);
+  assert.match(readme, /`tagioo_ttclid`/);
+});

@@ -1371,11 +1371,14 @@ const UD_KEYS = ['em', 'ph', 'fn', 'ln', 'ct', 'st', 'zp', 'country', 'external_
 const gcs = makeString(eventData['x-ga-gcs'] || '');
 const adStorageDenied = gcs.length >= 3 && gcs.charAt(2) === '0';
 const stored = {};
+let storedTph = '';
 const storedRaw = adStorageDenied ? '' : getCookieValues('tagioo_ud', true)[0];
 if (storedRaw) {
   makeString(storedRaw).split('~').forEach((pair) => {
     const parts = pair.split(':');
     if (parts.length === 2 && UD_KEYS.indexOf(parts[0]) !== -1 && isHash(parts[1])) stored[parts[0]] = parts[1];
+    // tph: the Tagioo TikTok tag's E.164 phone hash, kept for that tag.
+    if (parts.length === 2 && parts[0] === 'tph' && isHash(parts[1])) storedTph = parts[1];
   });
 }
 
@@ -1401,6 +1404,8 @@ addHashed(event.user_data, 'country', firstValue(ud('country'), eventData.countr
 if (!adStorageDenied && (event.user_data.em || event.user_data.ph)) {
   const remembered = [];
   UD_KEYS.forEach((key) => { if (event.user_data[key]) remembered.push(key + ':' + event.user_data[key]); });
+  // Keep the TikTok tag's phone hash while the phone is unchanged.
+  if (storedTph && event.user_data.ph === stored.ph) remembered.push('tph:' + storedTph);
   setCookie('tagioo_ud', remembered.join('~'), { domain: 'auto', path: '/', 'max-age': 7776000, secure: true, httpOnly: true, sameSite: 'lax' });
 }
 
@@ -1614,6 +1619,7 @@ const logToConsole = require('logToConsole');
 const makeNumber = require('makeNumber');
 const makeString = require('makeString');
 const Math = require('Math');
+const parseUrl = require('parseUrl');
 const sendHttpRequest = require('sendHttpRequest');
 const setCookie = require('setCookie');
 const sha256Sync = require('sha256Sync');
@@ -1660,6 +1666,30 @@ function addRaw(target, key, value) {
   if (value !== undefined && value !== null && value !== '') target[key] = makeString(value);
 }
 
+// TikTok matches phone hashes of the E.164 form (+8801712345678): keep digits,
+// turn a leading 00 into +, add the + when missing. Spaces, dashes and brackets
+// would otherwise change the hash. Already-hashed values pass through.
+function hashPhoneE164(value) {
+  if (value === undefined || value === null || value === '') return undefined;
+  const raw = makeString(value).trim();
+  if (raw.match('^[A-Fa-f0-9]{64}$') !== null) return raw.toLowerCase();
+  let digits = '';
+  for (let i = 0; i < raw.length; i++) {
+    if ('0123456789'.indexOf(raw.charAt(i)) !== -1) digits += raw.charAt(i);
+  }
+  if (raw.charAt(0) !== '+' && digits.indexOf('00') === 0) digits = digits.substring(2);
+  if (!digits) return undefined;
+  return sha256Sync('+' + digits, { outputEncoding: 'hex' });
+}
+
+function urlParam(url, name) {
+  if (!url) return undefined;
+  const parsed = parseUrl(makeString(url));
+  if (!parsed || !parsed.searchParams) return undefined;
+  const value = parsed.searchParams[name];
+  return getType(value) === 'array' ? value[0] : value;
+}
+
 const mappedEventName = eventMap[eventData.event_name];
 if (!mappedEventName) {
   if (data.enableDebugLog) logToConsole('Tagioo TikTok Events API: skipping unmapped event ' + eventData.event_name);
@@ -1689,20 +1719,31 @@ const storedRaw = adStorageDenied ? '' : getCookieValues('tagioo_ud', true)[0];
 if (storedRaw) {
   makeString(storedRaw).split('~').forEach((pair) => {
     const parts = pair.split(':');
-    if (parts.length === 2 && ['em', 'ph', 'external_id'].indexOf(parts[0]) !== -1 && parts[1].match('^[a-f0-9]{64}$') !== null) stored[parts[0]] = parts[1];
+    if (parts.length === 2 && ['em', 'ph', 'tph', 'external_id'].indexOf(parts[0]) !== -1 && parts[1].match('^[a-f0-9]{64}$') !== null) stored[parts[0]] = parts[1];
   });
 }
 
 const user = {};
 addHashed(user, 'email', firstValue(ud('email_address'), userData.email, eventData.email_address, eventData.email, stored.em), true);
-addHashed(user, 'phone', firstValue(ud('phone_number'), eventData.phone_number, stored.ph), true);
+// Phone: the cookie holds two hashes. 'ph' is the Meta tag's form (trimmed,
+// lower-cased raw value) and stays identical to what that tag writes; 'tph' is
+// TikTok's E.164 form. Without a tph, fall back to ph: it matches whenever the
+// stored number was already clean E.164 (e.g. from the WooCommerce plugin).
+// Senders that hash in the browser (the Tagioo Shopify pixel) send phone_number
+// in Meta's digits-only form, so they add phone_e164 (SHA-256 of +digits) too.
+const rawPhone = firstValue(ud('phone_number'), eventData.phone_number);
+const metaPhone = hash(firstValue(rawPhone, stored.ph), true);
+const tiktokPhone = hashPhoneE164(firstValue(ud('phone_e164'), eventData.phone_e164, rawPhone)) || stored.tph;
+if (tiktokPhone || stored.ph) user.phone = tiktokPhone || stored.ph;
 // external_id: storefront id, remembered id, first-party FPID, then the hashed
-// phone/email so cookie-less backend purchase hits still carry one.
-addHashed(user, 'external_id', firstValue(ud('external_id'), eventData.external_id, eventData.user_id, stored.external_id, getCookieValues('FPID', true)[0], user.phone, user.email), false);
+// phone/email so cookie-less backend purchase hits still carry one. Uses the
+// Meta-form phone hash so both tags remember the same external_id.
+addHashed(user, 'external_id', firstValue(ud('external_id'), eventData.external_id, eventData.user_id, stored.external_id, getCookieValues('FPID', true)[0], metaPhone, user.email), false);
 if (!adStorageDenied && (user.email || user.phone)) {
   const remembered = [];
   if (user.email) remembered.push('em:' + user.email);
-  if (user.phone) remembered.push('ph:' + user.phone);
+  if (metaPhone) remembered.push('ph:' + metaPhone);
+  if (tiktokPhone) remembered.push('tph:' + tiktokPhone);
   if (user.external_id) remembered.push('external_id:' + user.external_id);
   // Write the same fields the Meta tag stores (same lower-case + SHA-256
   // normalisation), so whichever tag writes last leaves a complete cookie.
@@ -1718,7 +1759,14 @@ if (!adStorageDenied && (user.email || user.phone)) {
   });
   setCookie('tagioo_ud', remembered.join('~'), { domain: 'auto', path: '/', 'max-age': 7776000, secure: true, httpOnly: true, sameSite: 'lax' });
 }
-addRaw(user, 'ttclid', firstValue(eventData.ttclid, getRequestHeader('x-tt-click-id'), getCookieValues('tagioo_ttclid', true)[0]));
+// ttclid: GA4 hits carry the landing URL in page_location, so read ?ttclid=
+// there (a fresh ad click wins) and remember it for later events in a
+// first-party cookie, unless the hit says ad_storage was denied.
+const urlTtclid = urlParam(eventData.page_location, 'ttclid');
+if (urlTtclid && !adStorageDenied) {
+  setCookie('tagioo_ttclid', makeString(urlTtclid), { domain: 'auto', path: '/', 'max-age': 7776000, secure: true, httpOnly: true, sameSite: 'lax' });
+}
+addRaw(user, 'ttclid', firstValue(eventData.ttclid, urlTtclid, getRequestHeader('x-tt-click-id'), getCookieValues('tagioo_ttclid', true)[0]));
 addRaw(user, 'ttp', firstValue(eventData.ttp, getCookieValues('_ttp', true)[0]));
 addRaw(user, 'ip', firstValue(eventData.ip_override, eventData.ip, getRequestHeader('x-forwarded-for'), getRequestHeader('x-real-ip')));
 addRaw(user, 'user_agent', firstValue(eventData.user_agent, getRequestHeader('user-agent')));
@@ -1729,19 +1777,36 @@ if (eventData.value !== undefined && eventData.value !== null && eventData.value
   properties.value = makeNumber(eventData.value);
 }
 if (getType(eventData.items) === 'array') {
+  // content_type belongs on properties (TikTok ignores it inside contents).
+  properties.content_type = 'product';
   properties.contents = eventData.items.map((item) => ({
     content_id: makeString(firstValue(item.item_id, item.id, item.item_name) || ''),
     content_name: makeString(firstValue(item.item_name, item.name) || ''),
-    content_type: 'product',
     quantity: makeNumber(item.quantity) || 1,
     price: makeNumber(item.price) || 0
   }));
 }
+if (eventData.search_term) properties.query = makeString(eventData.search_term);
+
+// Honor the upstream event_time (WooCommerce sends the order time, so COD
+// orders sent later still land on the purchase moment); anything older than
+// 7 days is clamped to now so the event is not rejected.
+const nowSec = Math.round(getTimestampMillis() / 1000);
+let eventTime = nowSec;
+if (eventData.event_time) {
+  eventTime = makeNumber(eventData.event_time);
+  if (!eventTime || eventTime < nowSec - 604800 || eventTime > nowSec + 300) eventTime = nowSec;
+}
+
+// The browser pixel's ttq.page() carries no event_id. TikTok dedupes an
+// id-less server Pageview against it on the _ttp cookie, so leave the id off
+// Pageview; every other event shares its event_id with the browser pixel.
+const eventId = mappedEventName === 'Pageview' ? undefined : firstValue(eventData.event_id, eventData.transaction_id);
 
 const event = {
   event: mappedEventName,
-  event_time: Math.round(getTimestampMillis() / 1000),
-  event_id: firstValue(eventData.event_id, eventData.transaction_id),
+  event_time: eventTime,
+  event_id: eventId === undefined ? undefined : makeString(eventId),
   page: {
     url: eventData.page_location,
     referrer: eventData.page_referrer
@@ -1814,6 +1879,11 @@ ___SERVER_PERMISSIONS___
                 "type": 3,
                 "mapKey": [{ "type": 1, "string": "name" }, { "type": 1, "string": "domain" }, { "type": 1, "string": "path" }, { "type": 1, "string": "secure" }, { "type": 1, "string": "session" }],
                 "mapValue": [{ "type": 1, "string": "tagioo_ud" }, { "type": 1, "string": "*" }, { "type": 1, "string": "*" }, { "type": 1, "string": "any" }, { "type": 1, "string": "any" }]
+              },
+              {
+                "type": 3,
+                "mapKey": [{ "type": 1, "string": "name" }, { "type": 1, "string": "domain" }, { "type": 1, "string": "path" }, { "type": 1, "string": "secure" }, { "type": 1, "string": "session" }],
+                "mapValue": [{ "type": 1, "string": "tagioo_ttclid" }, { "type": 1, "string": "*" }, { "type": 1, "string": "*" }, { "type": 1, "string": "any" }, { "type": 1, "string": "any" }]
               }
             ]
           }
@@ -5554,6 +5624,10 @@ function normalizeOrderPayload(body) {
     customerUserAgent: String(firstValue(body, ["customer_user_agent", "user_agent"]) || "").trim(),
     fbp: String(firstValue(body, ["fbp", "_fbp"]) || "").trim(),
     fbc: String(firstValue(body, ["fbc", "_fbc"]) || "").trim(),
+    // TikTok click id (the Shopify app reads it off the order's landing page)
+    // and _ttp browser id, when the sender has them.
+    ttclid: String(firstValue(body, ["ttclid"]) || "").trim().slice(0, 500),
+    ttp: String(firstValue(body, ["ttp", "_ttp"]) || "").trim().slice(0, 500),
     pageLocation: String(firstValue(body, ["page_location", "order_url", "url"]) || "").trim(),
     items,
     raw: body
@@ -5785,6 +5859,18 @@ async function forwardOrderToSgtm(order, tracking) {
     if (item.quantity > 0) fields.push(`qt${item.quantity}`);
     if (fields.length) params.set(`pr${index + 1}`, fields.join("~"));
   });
+  // Who bought, for the container's TikTok (and Meta) tags. Hashed here, like
+  // the Shopify pixel does, so no plain email or phone reaches the tracking
+  // domain's access log. phone_number is Meta's digits-only form, phone_e164
+  // TikTok's +digits form. Click ids go as sent.
+  const emailHash = sha256Hex(order.email);
+  if (emailHash) params.set("ep.user_data.email_address", emailHash);
+  const phoneHash = sha256Hex(order.phone, { digitsOnly: true });
+  if (phoneHash) params.set("ep.user_data.phone_number", phoneHash);
+  const phoneE164Hash = sha256PhoneE164(order.phone);
+  if (phoneE164Hash) params.set("ep.user_data.phone_e164", phoneE164Hash);
+  if (order.ttclid) params.set("ep.ttclid", order.ttclid);
+  if (order.ttp) params.set("ep.ttp", order.ttp);
   const endpoint = `${tracking.domain}/g/collect?${params.toString()}`;
   // Match quality: this fetch originates from the panel server, so without this
   // header Meta CAPI would record the panel's IP as the buyer's. Forward the real
@@ -6695,6 +6781,16 @@ function sha256Hex(value, { digitsOnly = false } = {}) {
   else normalized = normalized.replace(/\s+/g, " ");
   if (!normalized) return undefined;
   return createHash("sha256").update(normalized).digest("hex");
+}
+
+// SHA-256 of a phone in E.164 form (+ and digits), the form TikTok matches on.
+// A leading 00 becomes +; a number without + is taken to carry its country code.
+function sha256PhoneE164(value) {
+  const raw = String(value || "").trim();
+  let digits = raw.replace(/\D/g, "");
+  if (!raw.startsWith("+") && digits.startsWith("00")) digits = digits.slice(2);
+  if (!digits) return undefined;
+  return createHash("sha256").update("+" + digits).digest("hex");
 }
 
 // Coerce a CSV event_time cell (unix seconds, unix ms, or ISO date) to unix seconds.
