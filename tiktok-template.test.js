@@ -36,6 +36,7 @@ test("TikTok server template imports fully configured", async () => {
   const dependencies = {
     getAllEventData: () => eventData,
     getCookieValues: () => [],
+    getContainerVersion: () => ({}),
     setCookie: () => {},
     getRequestHeader: () => undefined,
     getTimestampMillis: () => 1000000,
@@ -48,11 +49,12 @@ test("TikTok server template imports fully configured", async () => {
     parseUrl: (url) => ({ searchParams: Object.fromEntries(new URL(url).searchParams) }),
     sendHttpRequest: (url, options, body) => {
       sent = { url, options, body: JSON.parse(body) };
-      return Promise.resolve({ statusCode: 200, body: "ok" });
+      return Promise.resolve({ statusCode: 200, body: '{"code":0,"message":"OK"}' });
     },
     sha256Sync: (value) => createHash("sha256").update(value).digest("hex")
   };
-  const data = { pixelId: "PIXEL", accessToken: "TOKEN", gtmOnSuccess() {}, gtmOnFailure() {} };
+  let outcome;
+  const data = { pixelId: "PIXEL", accessToken: "TOKEN", gtmOnSuccess() { outcome = "success"; }, gtmOnFailure() { outcome = "failure"; } };
   vm.runInNewContext(`(function(data, require) {${sandboxedJs}\n})(data, require)`, {
     data,
     require: (name) => dependencies[name]
@@ -64,4 +66,6 @@ test("TikTok server template imports fully configured", async () => {
   assert.equal(sent.body.data[0].properties.contents[0].content_id, "sku-1");
   assert.equal(sent.body.data[0].properties.content_type, "product");
   assert.equal(sent.options.headers["Access-Token"], "TOKEN");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(outcome, "success");
 });

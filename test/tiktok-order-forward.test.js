@@ -21,7 +21,7 @@ function forwarder() {
     mpClientId: () => "1.2",
     fetch: async (url) => { requests.push(url); return { ok: true, status: 200 }; }
   });
-  vm.runInContext([fn("sha256Hex"), fn("sha256PhoneE164"), fn("forwardOrderToSgtm", "async function")].join("\n"), ctx);
+  vm.runInContext([fn("sha256Hex"), fn("sha256PhoneE164"), fn("phoneCallingCode"), fn("forwardOrderToSgtm", "async function")].join("\n"), ctx);
   return { forward: vm.runInContext("forwardOrderToSgtm", ctx), requests };
 }
 
@@ -49,6 +49,17 @@ test("E.164 phone hash: 00 prefix becomes +, empty stays empty", () => {
   assert.equal(hash("00880 1712 345678"), sha("+8801712345678"));
   assert.equal(hash("8801712345678"), sha("+8801712345678"));
   assert.equal(hash(""), undefined);
+  assert.equal(hash("01712-345678", "880"), sha("+8801712345678"), "local number gets the store's calling code");
+  assert.equal(hash("1712345678", "880"), sha("+8801712345678"));
+  assert.equal(hash("+1 555 010 0200", "880"), sha("+15550100200"), "an international number is left alone");
+});
+
+test("purchase forward: a BDT store's local phone becomes +880 for TikTok", async () => {
+  const { forward, requests } = forwarder();
+  await forward({ id: "13", amount: 323, currency: "BDT", items: [], phone: "01712-345678" }, { domain: "https://t.example.com", measurementId: "G-X" });
+  const params = new URL(requests[0]).searchParams;
+  assert.equal(params.get("ep.user_data.phone_e164"), sha("+8801712345678"));
+  assert.equal(params.get("ep.user_data.phone_number"), sha("01712345678"), "Meta's form unchanged");
 });
 
 test("order webhook keeps the TikTok click id and _ttp the Shopify app sends", () => {

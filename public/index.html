@@ -976,6 +976,14 @@
                       <span class="field-help">Your billing or store currency.</span>
                     </label>
                     <label>
+                      Data layer event names
+                      <select name="dataLayerEvents">
+                        <option value="standard">Standard GA4 (view_item, purchase)</option>
+                        <option value="stape">Stape (view_item_stape, purchase_stape)</option>
+                      </select>
+                      <span class="field-help">Choose Stape if your site was set up with Stape's data layer. Shopify and WooCommerce always use standard names.</span>
+                    </label>
+                    <label>
                       Tracking domain
                       <input name="trackingDomain" placeholder="https://track.example.com" />
                       <span class="field-help">Your container’s HTTPS tracking URL.</span>
@@ -1153,6 +1161,10 @@
                     <label data-assistant-destination="tiktok">
                       TikTok Access Token
                       <input name="tiktokAccessToken" placeholder="TikTok Events API token" />
+                    </label>
+                    <label data-assistant-destination="tiktok">
+                      TikTok Test Event Code <span class="label-optional">optional, used only in Server GTM Preview</span>
+                      <input name="tiktokTestEventCode" placeholder="TEST12345" />
                     </label>
                   </div>
                 </div>

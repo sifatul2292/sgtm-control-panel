@@ -1575,7 +1575,7 @@ ___INFO___
     "id": "tagioo",
     "displayName": "Tagioo"
   },
-  "description": "Sends GA4-client server events from Tagioo Server GTM to TikTok Events API.",
+  "description": "Sends Tagioo Server GTM events (GA4 client, Data Client purchases) to TikTok Events API.",
   "containerContexts": ["SERVER"]
 }
 
@@ -1598,6 +1598,25 @@ ___TEMPLATE_PARAMETERS___
     "valueValidators": [{ "type": "NON_EMPTY" }]
   },
   {
+    "type": "TEXT",
+    "name": "testEventCode",
+    "displayName": "Test event code (sent only while Server GTM is in Preview)",
+    "simpleValueType": true
+  },
+  {
+    "type": "TEXT",
+    "name": "phoneCountryCode",
+    "displayName": "Country calling code for local phone numbers (e.g. 880)",
+    "simpleValueType": true
+  },
+  {
+    "type": "CHECKBOX",
+    "name": "skipPageview",
+    "checkboxText": "Skip Pageview (the TikTok browser Pixel already sends it)",
+    "simpleValueType": true,
+    "defaultValue": false
+  },
+  {
     "type": "CHECKBOX",
     "name": "enableDebugLog",
     "checkboxText": "Log TikTok response in Server GTM preview",
@@ -1610,6 +1629,7 @@ ___TEMPLATE_PARAMETERS___
 ___SANDBOXED_JS_FOR_SERVER___
 
 const getAllEventData = require('getAllEventData');
+const getContainerVersion = require('getContainerVersion');
 const getCookieValues = require('getCookieValues');
 const getRequestHeader = require('getRequestHeader');
 const getTimestampMillis = require('getTimestampMillis');
@@ -1628,6 +1648,7 @@ const eventData = getAllEventData();
 const eventMap = {
   page_view: 'Pageview',
   view_item: 'ViewContent',
+  view_cart: 'ViewCart',
   add_to_cart: 'AddToCart',
   add_to_wishlist: 'AddToWishlist',
   begin_checkout: 'InitiateCheckout',
@@ -1666,20 +1687,36 @@ function addRaw(target, key, value) {
   if (value !== undefined && value !== null && value !== '') target[key] = makeString(value);
 }
 
+function isSha256(value) {
+  return makeString(value).trim().match('^[A-Fa-f0-9]{64}$') !== null;
+}
+
 // TikTok matches phone hashes of the E.164 form (+8801712345678): keep digits,
-// turn a leading 00 into +, add the + when missing. Spaces, dashes and brackets
-// would otherwise change the hash. Already-hashed values pass through.
+// turn a leading 00 into +, and give a local number its country code (a trunk
+// 0, as in 01712345678, becomes +880 1712345678 with code 880). Spaces, dashes
+// and brackets would otherwise change the hash.
 function hashPhoneE164(value) {
   if (value === undefined || value === null || value === '') return undefined;
   const raw = makeString(value).trim();
-  if (raw.match('^[A-Fa-f0-9]{64}$') !== null) return raw.toLowerCase();
   let digits = '';
   for (let i = 0; i < raw.length; i++) {
     if ('0123456789'.indexOf(raw.charAt(i)) !== -1) digits += raw.charAt(i);
   }
-  if (raw.charAt(0) !== '+' && digits.indexOf('00') === 0) digits = digits.substring(2);
+  const countryCode = makeString(data.phoneCountryCode || '').trim();
+  if (raw.charAt(0) !== '+') {
+    if (digits.indexOf('00') === 0) digits = digits.substring(2);
+    else if (countryCode && digits.charAt(0) === '0') digits = countryCode + digits.substring(1);
+    else if (countryCode === '880' && digits.match('^1[0-9]{9}$') !== null) digits = countryCode + digits;
+  }
   if (!digits) return undefined;
   return sha256Sync('+' + digits, { outputEncoding: 'hex' });
+}
+
+// A field that already holds the TikTok (E.164) hash keeps it; a plain number
+// in it is normalised and hashed.
+function tiktokPhoneHash(value) {
+  if (value === undefined || value === null || value === '') return undefined;
+  return isSha256(value) ? makeString(value).trim().toLowerCase() : hashPhoneE164(value);
 }
 
 function urlParam(url, name) {
@@ -1693,6 +1730,23 @@ function urlParam(url, name) {
 const mappedEventName = eventMap[eventData.event_name];
 if (!mappedEventName) {
   if (data.enableDebugLog) logToConsole('Tagioo TikTok Events API: skipping unmapped event ' + eventData.event_name);
+  data.gtmOnSuccess();
+  return;
+}
+
+// The browser Pixel's ttq.page() sends Pageview without an event_id, so a
+// server copy could never be deduplicated against it: one sender only.
+if (mappedEventName === 'Pageview' && data.skipPageview) {
+  if (data.enableDebugLog) logToConsole('Tagioo TikTok Events API: skipping Pageview, the browser Pixel sends it');
+  data.gtmOnSuccess();
+  return;
+}
+
+// Backend hits for offline orders (phone, chat, shop counter) say so in
+// action_source. They are not web events, so they stay out of the web Pixel.
+const actionSource = makeString(eventData.action_source || '').toLowerCase();
+if (actionSource && actionSource !== 'website' && actionSource !== 'web') {
+  if (data.enableDebugLog) logToConsole('Tagioo TikTok Events API: skipping ' + eventData.event_name + ', action_source ' + actionSource);
   data.gtmOnSuccess();
   return;
 }
@@ -1724,22 +1778,27 @@ if (storedRaw) {
 }
 
 const user = {};
-addHashed(user, 'email', firstValue(ud('email_address'), userData.email, eventData.email_address, eventData.email, stored.em), true);
+addHashed(user, 'email', firstValue(ud('email_address'), userData.email, ud('sha256_email_address'), eventData.email_address, eventData.email, stored.em), true);
 // Phone: the cookie holds two hashes. 'ph' is the Meta tag's form (trimmed,
 // lower-cased raw value) and stays identical to what that tag writes; 'tph' is
-// TikTok's E.164 form. Without a tph, fall back to ph: it matches whenever the
-// stored number was already clean E.164 (e.g. from the WooCommerce plugin).
-// Senders that hash in the browser (the Tagioo Shopify pixel) send phone_number
-// in Meta's digits-only form, so they add phone_e164 (SHA-256 of +digits) too.
+// TikTok's E.164 form. TikTok only gets the E.164 hash: a dedicated field
+// (phone_e164 from the Tagioo Shopify pixel and purchase recovery,
+// tiktok_sha256_phone from custom backends), else a plain phone_number
+// normalised here, else the remembered tph. A phone_number that arrives
+// already hashed is Meta's form (no +), so it is never reused for TikTok.
 const rawPhone = firstValue(ud('phone_number'), eventData.phone_number);
 const metaPhone = hash(firstValue(rawPhone, stored.ph), true);
-const tiktokPhone = hashPhoneE164(firstValue(ud('phone_e164'), eventData.phone_e164, rawPhone)) || stored.tph;
-if (tiktokPhone || stored.ph) user.phone = tiktokPhone || stored.ph;
+const dedicatedPhone = firstValue(ud('phone_e164'), eventData.phone_e164, ud('tiktok_sha256_phone'), eventData.tiktok_sha256_phone);
+// The remembered tph only stands in while the hit's phone (if any) is the one
+// it was made from.
+const storedTph = rawPhone === undefined || metaPhone === stored.ph ? stored.tph : undefined;
+const tiktokPhone = tiktokPhoneHash(dedicatedPhone) || (rawPhone !== undefined && !isSha256(rawPhone) ? hashPhoneE164(rawPhone) : undefined) || storedTph;
+if (tiktokPhone) user.phone = tiktokPhone;
 // external_id: storefront id, remembered id, first-party FPID, then the hashed
 // phone/email so cookie-less backend purchase hits still carry one. Uses the
 // Meta-form phone hash so both tags remember the same external_id.
 addHashed(user, 'external_id', firstValue(ud('external_id'), eventData.external_id, eventData.user_id, stored.external_id, getCookieValues('FPID', true)[0], metaPhone, user.email), false);
-if (!adStorageDenied && (user.email || user.phone)) {
+if (!adStorageDenied && (user.email || user.phone || metaPhone)) {
   const remembered = [];
   if (user.email) remembered.push('em:' + user.email);
   if (metaPhone) remembered.push('ph:' + metaPhone);
@@ -1798,9 +1857,11 @@ if (eventData.event_time) {
   if (!eventTime || eventTime < nowSec - 604800 || eventTime > nowSec + 300) eventTime = nowSec;
 }
 
-// The browser pixel's ttq.page() carries no event_id. TikTok dedupes an
-// id-less server Pageview against it on the _ttp cookie, so leave the id off
-// Pageview; every other event shares its event_id with the browser pixel.
+// A server Pageview is sent only where no browser Pixel runs (see
+// skipPageview). It goes without an event_id, so the only fallback TikTok has
+// (matching on _ttp) still applies to setups that send both. Every other event
+// shares its event_id with the browser Pixel: one id per action, and the order
+// id (order_<id> or the raw id, whatever the sender stamped) for purchases.
 const eventId = mappedEventName === 'Pageview' ? undefined : firstValue(eventData.event_id, eventData.transaction_id);
 
 const event = {
@@ -1820,6 +1881,11 @@ const body = {
   partner_name: 'TagiooServerGTM',
   data: [event]
 };
+// The test code goes out only while the container runs in Preview/debug, so a
+// code left in the tag never diverts live events to Test Events.
+const containerVersion = getContainerVersion() || {};
+const testEventCode = makeString(data.testEventCode || '').trim();
+if (testEventCode && (containerVersion.previewMode || containerVersion.debugMode)) body.test_event_code = testEventCode;
 
 sendHttpRequest('https://business-api.tiktok.com/open_api/v1.3/event/track/', {
   method: 'POST',
@@ -1831,8 +1897,15 @@ sendHttpRequest('https://business-api.tiktok.com/open_api/v1.3/event/track/', {
   if (data.enableDebugLog) {
     logToConsole('Tagioo TikTok Events API response: ' + response.statusCode + ' ' + response.body);
   }
-  if (response.statusCode >= 200 && response.statusCode < 300) data.gtmOnSuccess();
-  else data.gtmOnFailure();
+  // TikTok answers HTTP 200 for rejected events too (bad token, bad pixel,
+  // invalid field) and puts the outcome in the body: only code 0 is success.
+  const result = response.body ? JSON.parse(response.body) : undefined;
+  const ok = response.statusCode >= 200 && response.statusCode < 300 && getType(result) === 'object' && result.code === 0;
+  if (ok) data.gtmOnSuccess();
+  else {
+    logToConsole('Tagioo TikTok Events API rejected ' + mappedEventName + ': HTTP ' + response.statusCode + ' code ' + (getType(result) === 'object' ? result.code + ' ' + result.message : 'none'));
+    data.gtmOnFailure();
+  }
 }, () => data.gtmOnFailure());
 
 
@@ -1853,6 +1926,13 @@ ___SERVER_PERMISSIONS___
         { "key": "allowedUrls", "value": { "type": 1, "string": "specific" } },
         { "key": "urls", "value": { "type": 2, "listItem": [{ "type": 1, "string": "https://business-api.tiktok.com/" }] } }
       ]
+    },
+    "isRequired": true
+  },
+  {
+    "instance": {
+      "key": { "publicId": "read_container_data", "versionId": "1" },
+      "param": []
     },
     "isRequired": true
   },
@@ -2073,13 +2153,16 @@ function tagiooGalleryTemplateGuide(destinations) {
 // GTM substitutes variables into custom HTML raw and writes the bare token
 // `undefined` when a variable errors, hence the quoted read plus the
 // "undefined" string guard.
+// Without a matching event_id the newest push for this same event wins over
+// the newest push of any event (a storefront mirroring view_item as
+// view_item_stape pushes both).
 const PIXEL_CONTEXT_SCRIPT =
-  "var eid='{{Tagioo - event_id}}';if(eid==='undefined')eid='';" +
+  "var eid='{{Tagioo - event_id}}';if(eid==='undefined')eid='';var en='{{Event}}';" +
   "function s(v){return String(v).replace(/[^A-Za-z0-9_.:@-]/g,'').substring(0,120);}" +
-  "var dl=window.dataLayer||[],ec=null,fb=null;" +
+  "var dl=window.dataLayer||[],ec=null,fe=null,fb=null;" +
   "for(var i=dl.length-1;i>=0;i--){var e=dl[i];if(!e||!e.ecommerce)continue;" +
-  "if(eid&&e.event_id&&s(e.event_id)===eid){ec=e.ecommerce;break;}if(!fb)fb=e.ecommerce;}" +
-  "ec=ec||fb||{};";
+  "if(eid&&e.event_id&&s(e.event_id)===eid){ec=e.ecommerce;break;}if(!fe&&e.event===en)fe=e.ecommerce;if(!fb)fb=e.ecommerce;}" +
+  "ec=ec||fe||fb||{};";
 
 // Ecommerce events can already be queued when GTM loads a checkout/thank-you
 // page. Make every Meta tag capable of bootstrapping the pixel so an early
@@ -2113,20 +2196,72 @@ function metaPixelEventScript(metaEventName, saas = false) {
     "fbq('track','" + metaEventName + "',p,eid?{eventID:String(eid)}:{});sent[key]=1;})();</script>";
 }
 
-// Browser-side TikTok Pixel event tag. Same message-anchored id + fallback.
+// Calling code of the store's country (defaultCountry, else BD for BDT stores),
+// for the countries Tagioo stores sell in. A local number with a trunk 0
+// (01712345678) only becomes E.164 once its country code is known.
+function phoneCallingCode(input = {}) {
+  const codes = { BD: "880", IN: "91", PK: "92", NP: "977", LK: "94", AE: "971", SA: "966", QA: "974", KW: "965", OM: "968", BH: "973", MY: "60", SG: "65", GB: "44", US: "1", CA: "1", AU: "61" };
+  const country = /^[A-Za-z]{2}$/.test(String(input.defaultCountry || "").trim())
+    ? String(input.defaultCountry).trim().toUpperCase()
+    : (String(input.currency || "").trim().toUpperCase() === "BDT" ? "BD" : "");
+  return codes[country] || "";
+}
+
+// TikTok's official Pixel loader (events.js?sdkid=<pixel>&lib=ttq), shared by
+// the Pixel Base and every TikTok event tag. Ecommerce events can be queued
+// before GTM's Page View, so whichever tag runs first sets up the ttq queue and
+// loads the Pixel once; ttq.track calls made before events.js arrives wait in
+// that queue instead of being dropped. A ttq the site already set up (its own
+// TikTok base code) is reused, and a pixel it already loaded is not loaded again.
+const TIKTOK_PIXEL_BOOTSTRAP_SCRIPT =
+  "var pixel='{{Tagioo - tiktok_pixel_id}}';" +
+  "!function(w,d,t){if(!w[t]||!w[t].load){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];" +
+  "ttq.methods=['page','track','identify','instances','debug','on','off','once','ready','alias','group','enableCookie','disableCookie','holdConsent','revokeConsent','grantConsent'];" +
+  "ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};" +
+  "for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);" +
+  "ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};" +
+  "ttq.load=function(e,n){var r='https://analytics.tiktok.com/i18n/pixel/events.js',o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};" +
+  "n=d.createElement('script');n.type='text/javascript',n.async=!0,n.src=r+'?sdkid='+e+'&lib='+t;e=d.getElementsByTagName('script')[0];e.parentNode.insertBefore(n,e)};}" +
+  "var q=w[t],init=w.__tagiooTikTokInit=w.__tagiooTikTokInit||{};" +
+  "if(!init[pixel]&&!(q._i&&q._i[pixel])){q.load(pixel);}init[pixel]=1;}(window,document,'ttq');";
+
+function tiktokPixelBaseScript() {
+  return "<script>(function(){" + TIKTOK_PIXEL_BOOTSTRAP_SCRIPT +
+    "var sent=window.__tagiooTikTokSent=window.__tagiooTikTokSent||{},key=pixel+'|Pageview|'+location.href;" +
+    "if(sent[key])return;ttq.page();sent[key]=1;})();</script>";
+}
+
 // TikTok's pixel matches better when told who the shopper is. user_data from the
 // same dataLayer push (logged-in customer, checkout, purchase) goes to
-// ttq.identify; the pixel SHA-256 hashes these values before sending them.
-const TIKTOK_IDENTIFY_SCRIPT =
-  "var ud=null;for(var j=dl.length-1;j>=0;j--){var x=dl[j];if(x&&x.user_data&&typeof x.user_data==='object'&&(!eid||s(x.event_id||'')===eid)){ud=x.user_data;break;}}" +
-  "if(ud&&window.ttq&&ttq.identify){var idp={};" +
-  "if(ud.email_address)idp.email=String(ud.email_address).trim().toLowerCase();" +
-  "if(ud.phone_number)idp.phone_number=String(ud.phone_number).replace(/[^0-9+]/g,'');" +
-  "if(ud.external_id)idp.external_id=String(ud.external_id);" +
-  "for(var q in idp){ttq.identify(idp);break;}}";
+// ttq.identify; the pixel SHA-256 hashes plain values before sending them.
+// Phone: a dedicated TikTok hash (phone_e164 / tiktok_sha256_phone, SHA-256 of
+// the +E.164 number) is passed as it is; a plain number is put in E.164 form
+// (country code added to local numbers); a phone_number that is already a hash
+// is Meta's digits-only form and would never match, so it is left out.
+function tiktokIdentifyScript(callingCode = "") {
+  return "var cc='" + String(callingCode).replace(/\D/g, "") + "';" +
+    "function hx(v){return /^[a-f0-9]{64}$/i.test(String(v).trim());}" +
+    "function e164(v){v=String(v).trim();var d=v.replace(/\\D/g,'');if(v.charAt(0)!=='+'){if(d.indexOf('00')===0)d=d.substring(2);else if(cc&&d.charAt(0)==='0')d=cc+d.substring(1);else if(cc==='880'&&/^1\\d{9}$/.test(d))d=cc+d;}return d?'+'+d:'';}" +
+    "var ud=null;for(var j=dl.length-1;j>=0;j--){var x=dl[j];if(x&&x.user_data&&typeof x.user_data==='object'&&(!eid||s(x.event_id||'')===eid)){ud=x.user_data;break;}}" +
+    "if(ud){var idp={},em=ud.email_address||ud.sha256_email_address,tp=ud.phone_e164||ud.tiktok_sha256_phone;" +
+    "if(em)idp.email=String(em).trim().toLowerCase();" +
+    "if(tp)idp.phone_number=hx(tp)?String(tp).trim().toLowerCase():e164(tp);" +
+    "else if(ud.phone_number&&!hx(ud.phone_number))idp.phone_number=e164(ud.phone_number);" +
+    "if(!idp.phone_number)delete idp.phone_number;" +
+    "if(ud.external_id)idp.external_id=String(ud.external_id);" +
+    "for(var k in idp){ttq.identify(idp);break;}}";
+}
 
-function tiktokPixelEventScript(tiktokEventName) {
-  return "<script>(function(){" + PIXEL_CONTEXT_SCRIPT + TIKTOK_IDENTIFY_SCRIPT + "var items=ec.items||[];var contents=items.map(function(it){return {content_id:String(it.item_id||it.id||''),content_name:it.item_name,quantity:it.quantity||1,price:it.price};});var p={contents:contents,content_type:'product'};if(ec.currency)p.currency=ec.currency;if(ec.value!=null&&ec.value!=='')p.value=ec.value;if(window.ttq)ttq.track('" + tiktokEventName + "',p,eid?{event_id:String(eid)}:{});})();</script>";
+// Browser-side TikTok Pixel event tag. Same message-anchored id + fallback as
+// Meta, and one send per pixel, event and id (a repeated GTM event or a
+// re-fired tag does not double-count).
+function tiktokPixelEventScript(tiktokEventName, callingCode = "") {
+  return "<script>(function(){" + PIXEL_CONTEXT_SCRIPT + TIKTOK_PIXEL_BOOTSTRAP_SCRIPT +
+    "var sent=window.__tagiooTikTokSent=window.__tagiooTikTokSent||{},key=pixel+'|" + tiktokEventName + "|'+eid;" +
+    "if(eid&&sent[key])return;" + tiktokIdentifyScript(callingCode) +
+    "var items=ec.items||[];var contents=items.map(function(it){return {content_id:String(it.item_id||it.id||''),content_name:it.item_name,quantity:it.quantity||1,price:it.price};});" +
+    "var p={contents:contents,content_type:'product'};if(ec.currency)p.currency=ec.currency;if(ec.value!=null&&ec.value!=='')p.value=ec.value;" +
+    "ttq.track('" + tiktokEventName + "',p,eid?{event_id:String(eid)}:{});if(eid)sent[key]=1;})();</script>";
 }
 
 function cleanLaravelTrackerConfig(input) {
@@ -2242,12 +2377,16 @@ function buildWebGtmTemplate(input) {
       fingerprint: String(Date.now()), parentFolderId: "2"
     },
     // Single dedup key for every destination. Resolves, in order: the event_id
-    // the storefront pushed with THIS dataLayer message, the transaction_id, then
-    // GTM's Unique Event ID for a custom ecommerce event. That last value is
-    // stable across every tag fired by one dataLayer push but changes for the
-    // next real add-to-cart/view/checkout action. Plain page lifecycle events use
-    // a generated per-URL id so the Pixel Base and DOM Ready GA4 PageView still
-    // share one key even though GTM fires them during different lifecycle events.
+    // the storefront pushed with THIS dataLayer message, its transaction_id, then
+    // an id generated for this one action. The message is found by the
+    // gtm.uniqueEventId GTM stamps on it: GTM's merged data model would hand a
+    // push without its own event_id the id of an earlier push. The generated id
+    // is cached per gtm.uniqueEventId, so every tag fired by one push shares it,
+    // and carries a timestamp + random part, so it never repeats on the next page
+    // (gtm.uniqueEventId restarts at 1 on every page load). Plain page lifecycle
+    // events use a generated per-URL id so the Pixel Base and DOM Ready GA4
+    // PageView still share one key even though GTM fires them during different
+    // lifecycle events.
     //
     // The result is inlined (quoted) into custom HTML tags, so it is restricted
     // to characters that cannot terminate the string literal or inject script.
@@ -2256,7 +2395,7 @@ function buildWebGtmTemplate(input) {
     {
       accountId: "0", containerId: "0", variableId: "32",
       name: "Tagioo - event_id", type: "jsm",
-      parameter: [gtmTemplateParam("javascript", "function(){function s(v){return String(v).replace(/[^A-Za-z0-9_.:@-]/g,'').substring(0,120);}var n='{{Event}}';if(n&&n.indexOf('gtm.')===0){var k=location.href;var c=window.__tagiooPageEventId;if(!c||c.k!==k){c={k:k,v:'tagioo-pv-'+(new Date()).getTime()+'-'+Math.random().toString(36).substring(2,10)};window.__tagiooPageEventId=c;}return c.v;}var e={{dlv - event_id}};if(e)return s(e);var t={{dlv - ecommerce.transaction_id}};if(t)return s(t);if(n){var u={{dlv - gtm.uniqueEventId}};if(u)return s('tagioo-event-'+u);}return '';}")],
+      parameter: [gtmTemplateParam("javascript", "function(){function s(v){return String(v).replace(/[^A-Za-z0-9_.:@-]/g,'').substring(0,120);}var n='{{Event}}';if(n&&n.indexOf('gtm.')===0){var k=location.href;var c=window.__tagiooPageEventId;if(!c||c.k!==k){c={k:k,v:'tagioo-pv-'+(new Date()).getTime()+'-'+Math.random().toString(36).substring(2,10)};window.__tagiooPageEventId=c;}return c.v;}var u={{dlv - gtm.uniqueEventId}},dl=window.dataLayer||[],m=null;if(u!=null){for(var i=dl.length-1;i>=0;i--){if(dl[i]&&dl[i]['gtm.uniqueEventId']===u){m=dl[i];break;}}}if(m){var me=m.event_id||(m.ecommerce&&m.ecommerce.transaction_id);if(me)return s(me);}else{var e={{dlv - event_id}};if(e)return s(e);var t={{dlv - ecommerce.transaction_id}};if(t)return s(t);}if(n&&u!=null){var g=window.__tagiooEventIds=window.__tagiooEventIds||{};if(!g[u])g[u]='tagioo-'+(new Date()).getTime()+'-'+Math.random().toString(36).substring(2,10);return g[u];}return '';}")],
       fingerprint: String(Date.now()), parentFolderId: "2"
     }
   ];
@@ -2271,20 +2410,26 @@ function buildWebGtmTemplate(input) {
     // itself; the Tagioo Meta CAPI server template then skips its own copy.
     variables.push(gtmDataLayerVariable(91, "dlv - tagioo_capi_direct", "tagioo_capi_direct"));
   }
+  // Storefronts built on Stape's data layer push view_item_stape,
+  // purchase_stape, ... (some push the standard name too, as a mirror). Their
+  // triggers listen to the _stape names only, so each action fires the tags
+  // once; the GA4/Meta/TikTok events keep their standard names.
+  const stapeEvents = input.dataLayerEvents === "stape" && payload.businessType === "ecommerce" && !["shopify", "woocommerce"].includes(payload.platform);
+  const ecommerceTrigger = (id, eventName) => gtmTrigger(id, "Tagioo - " + eventName + (stapeEvents ? "_stape" : ""), eventName + (stapeEvents ? "_stape" : ""));
   const triggers = [
     payload.platform === "shopify"
       ? gtmTrigger(1, "Tagioo - Shopify page_view", "page_view")
       : { accountId: "0", containerId: "0", triggerId: "1", name: "Tagioo - DOM Ready PageView", type: "DOM_READY", fingerprint: String(Date.now()) },
-    gtmTrigger(2, "Tagioo - view_item", "view_item"),
-    gtmTrigger(3, "Tagioo - add_to_cart", "add_to_cart"),
-    gtmTrigger(4, "Tagioo - begin_checkout", "begin_checkout"),
-    gtmTrigger(5, "Tagioo - purchase", "purchase"),
-    gtmTrigger(6, "Tagioo - add_payment_info", "add_payment_info"),
-    gtmTrigger(7, "Tagioo - add_shipping_info", "add_shipping_info"),
-    gtmTrigger(8, "Tagioo - view_item_list", "view_item_list"),
-    gtmTrigger(9, "Tagioo - remove_from_cart", "remove_from_cart"),
-    gtmTrigger(10, "Tagioo - view_cart", "view_cart"),
-    gtmTrigger(11, "Tagioo - search", "search")
+    ecommerceTrigger(2, "view_item"),
+    ecommerceTrigger(3, "add_to_cart"),
+    ecommerceTrigger(4, "begin_checkout"),
+    ecommerceTrigger(5, "purchase"),
+    ecommerceTrigger(6, "add_payment_info"),
+    ecommerceTrigger(7, "add_shipping_info"),
+    ecommerceTrigger(8, "view_item_list"),
+    ecommerceTrigger(9, "remove_from_cart"),
+    ecommerceTrigger(10, "view_cart"),
+    ecommerceTrigger(11, "search")
   ];
   if (payload.businessType === "saas") {
     triggers.splice(0, triggers.length,
@@ -2436,7 +2581,7 @@ function buildWebGtmTemplate(input) {
   }
   if (destinations.includes("tiktok")) {
     tags.push(gtmTag(tags.length + 1, "Tagioo TikTok - Pixel Base", "html", [
-      gtmTemplateParam("html", "<script>!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=['page','track','identify','instances','debug','on','off','once','ready','alias','group','enableCookie','disableCookie'];ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e){var i='https://analytics.tiktok.com/i18n/pixel/events.js';ttq._i=ttq._i||{};ttq._i[e]=[];var n=d.createElement('script');n.type='text/javascript';n.async=!0;n.src=i;var a=d.getElementsByTagName('script')[0];a.parentNode.insertBefore(n,a)};ttq.load('{{Tagioo - tiktok_pixel_id}}');ttq.page();}(window,document,'ttq');</script>")
+      gtmTemplateParam("html", tiktokPixelBaseScript())
     ], [payload.platform === "shopify" ? "1" : "2147479553"], "6"));
     // Browser pixel events, deduped with server Events API via event_id.
     const tiktokEventMap = payload.businessType === "lead" ? [
@@ -2447,13 +2592,15 @@ function buildWebGtmTemplate(input) {
     ] : [
       ["view_item", "ViewContent", "2"],
       ["add_to_cart", "AddToCart", "3"],
+      ["view_cart", "ViewCart", "10"],
       ["begin_checkout", "InitiateCheckout", "4"],
       ["add_payment_info", "AddPaymentInfo", "6"],
       ["purchase", "CompletePayment", "5"]
     ];
+    const callingCode = phoneCallingCode(input);
     for (const [eventName, tiktokEventName, triggerId] of tiktokEventMap) {
       const tiktokTag = gtmTag(tags.length + 1, `Tagioo TikTok - ${tiktokEventName}`, "html", [
-        gtmTemplateParam("html", tiktokPixelEventScript(tiktokEventName))
+        gtmTemplateParam("html", tiktokPixelEventScript(tiktokEventName, callingCode))
       ], [triggerId], "6");
       if (!firesPerEvent) tiktokTag.tagFiringOption = "ONCE_PER_LOAD";
       tags.push(tiktokTag);
@@ -2510,6 +2657,7 @@ function buildServerGtmTemplate(input) {
     gtmConstVariable(10, "Tagioo - google_ads_begin_checkout_label", cleanTemplateValue(input.googleAdsBeginCheckoutLabel), "1"),
     gtmConstVariable(7, "Tagioo - tiktok_pixel_id", cleanTemplateValue(input.tiktokPixelId), "1"),
     gtmConstVariable(8, "Tagioo - tiktok_access_token", cleanTemplateValue(input.tiktokAccessToken), "1"),
+    gtmConstVariable(11, "Tagioo - tiktok_test_event_code", String(input.tiktokTestEventCode || "").trim(), "1"),
     gtmEventDataVariable(20, "ed - value", "value"),
     gtmEventDataVariable(21, "ed - currency", "currency"),
     gtmEventDataVariable(22, "ed - transaction_id", "transaction_id"),
@@ -2607,11 +2755,25 @@ function buildServerGtmTemplate(input) {
     tags.push(metaTag);
   }
   if (destinations.includes("tiktok")) {
+    // Backends on Stape's Data Client (/data) send confirmed orders as a
+    // purchase from that client, not the GA4 one. Their own event_id
+    // (order_<id>) and saved total go out as sent, so the browser Pixel copy
+    // with the same id is deduplicated against it.
+    const tiktokTriggers = ["1"];
+    if (payload.businessType !== "lead") {
+      triggers.push(gtmTrigger(16, "Tagioo - Data Client purchase", "purchase", "Data Client"));
+      tiktokTriggers.push("16");
+    }
     const tiktokTag = gtmTag(tags.length + 1, "Tagioo TikTok Events API - All Events", "cvt_0_102", [
       gtmTemplateParam("pixelId", "{{Tagioo - tiktok_pixel_id}}"),
       gtmTemplateParam("accessToken", "{{Tagioo - tiktok_access_token}}"),
+      gtmTemplateParam("testEventCode", "{{Tagioo - tiktok_test_event_code}}"),
+      gtmTemplateParam("phoneCountryCode", phoneCallingCode(input)),
+      // web.json from the same Setup Assistant run carries the TikTok Pixel,
+      // whose ttq.page() is the one Pageview sender.
+      gtmBooleanParam("skipPageview", input.tiktokBrowserPageview === true),
       gtmBooleanParam("enableDebugLog", true)
-    ], ["1"], "6");
+    ], tiktokTriggers, "6");
     // Same as Meta: on WooCommerce the plugin's backend purchase hit is the
     // server copy, so the browser-origin purchase must not send a second one.
     if (payload.platform === "woocommerce") tiktokTag.blockingTriggerId = ["7"];
@@ -2886,7 +3048,7 @@ function buildSetupAssistantTemplates(input) {
   if (["saas", "lead"].includes(input.businessType)) input = { ...input, platform: "custom" };
   const destinations = selectedDestinations(input);
   const web = buildWebGtmTemplate({ ...input, destinations });
-  const server = buildServerGtmTemplate({ ...input, destinations });
+  const server = buildServerGtmTemplate({ ...input, destinations, tiktokBrowserPageview: true });
   const shopifyCustomPixel = buildShopifyCustomPixel(input);
   const warnings = [];
   if (destinations.includes("tiktok")) {
@@ -5867,7 +6029,7 @@ async function forwardOrderToSgtm(order, tracking) {
   if (emailHash) params.set("ep.user_data.email_address", emailHash);
   const phoneHash = sha256Hex(order.phone, { digitsOnly: true });
   if (phoneHash) params.set("ep.user_data.phone_number", phoneHash);
-  const phoneE164Hash = sha256PhoneE164(order.phone);
+  const phoneE164Hash = sha256PhoneE164(order.phone, phoneCallingCode({ defaultCountry: tracking.defaultCountry, currency: tracking.currency || order.currency }));
   if (phoneE164Hash) params.set("ep.user_data.phone_e164", phoneE164Hash);
   if (order.ttclid) params.set("ep.ttclid", order.ttclid);
   if (order.ttp) params.set("ep.ttp", order.ttp);
@@ -6784,11 +6946,18 @@ function sha256Hex(value, { digitsOnly = false } = {}) {
 }
 
 // SHA-256 of a phone in E.164 form (+ and digits), the form TikTok matches on.
-// A leading 00 becomes +; a number without + is taken to carry its country code.
-function sha256PhoneE164(value) {
+// A leading 00 becomes +. Without a + or 00, a local number's trunk 0 gives way
+// to the store's calling code (01712345678 -> +8801712345678 for 880); any other
+// number without + is taken to carry its country code already.
+function sha256PhoneE164(value, callingCode = "") {
   const raw = String(value || "").trim();
   let digits = raw.replace(/\D/g, "");
-  if (!raw.startsWith("+") && digits.startsWith("00")) digits = digits.slice(2);
+  const code = String(callingCode || "").replace(/\D/g, "");
+  if (!raw.startsWith("+")) {
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    else if (code && digits.startsWith("0")) digits = code + digits.slice(1);
+    else if (code === "880" && /^1\d{9}$/.test(digits)) digits = code + digits;
+  }
   if (!digits) return undefined;
   return createHash("sha256").update("+" + digits).digest("hex");
 }

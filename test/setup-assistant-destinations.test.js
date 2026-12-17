@@ -12,7 +12,7 @@ test("step 3 matches all destination combinations and preserves values when togg
     dataset: { assistantDestination: m[1] }, input: { name: m[2].match(/name="([^"]+)"/)[1], value: "retained" },
     querySelectorAll() { return [this.input]; }
   }));
-  assert.equal(fields.length, 11);
+  assert.equal(fields.length, 12);
   assert.equal(fields.some(f => f.input.name === "webGtmContainerId"), false);
   let selected = [];
   const ctx = vm.createContext({ els: { setupAssistantForm: { querySelectorAll: selector => selector.includes(":checked") ? selected.map(value => ({ value })) : fields } } });
