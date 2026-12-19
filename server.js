@@ -2822,6 +2822,7 @@ function buildServerGtmTemplate(input) {
     }
   };
   const folders = [gtmFolder(1, "Tagioo - Config"), gtmFolder(2, "Tagioo - Event Data"), gtmFolder(3, "Tagioo - GA4"), gtmFolder(4, "Tagioo - Meta"), gtmFolder(5, "Tagioo - Google Ads"), gtmFolder(6, "Tagioo - TikTok")];
+  const transformations = [];
   const variables = [
     gtmConstVariable(1, "Tagioo - ga4_api_secret", ga4ApiSecret, "1"),
     gtmConstVariable(2, "Tagioo - meta_pixel_id", cleanTemplateValue(input.metaPixelId), "1"),
@@ -3009,12 +3010,43 @@ function buildServerGtmTemplate(input) {
         gtmBooleanParam("rdp", false)
       ], ["4"], "5"));
     }
+    // Enhanced conversions: Google matches a phone only as the SHA-256 of
+    // E.164 (+8801...). user_data.phone_number holds Meta's digits-only hash,
+    // so swap in phone_e164 (sent by the Shopify pixel and purchase recovery)
+    // for the Google Ads conversion tags only, and only when it is a hash.
+    variables.push(gtmEventDataVariable(42, "ed - phone_e164", "user_data.phone_e164"));
+    transformations.push({
+      accountId: "0", containerId: "0", transformationId: "1",
+      name: "Tagioo Google Ads - E.164 phone", type: "tf_augment_event",
+      parameter: [
+        { type: "BOOLEAN", key: "matchingConditionsEnabled", value: "true" },
+        { type: "BOOLEAN", key: "allTagsExcept", value: "false" },
+        { type: "TEMPLATE", key: "booleanExpressionString" },
+        { type: "LIST", key: "augmentEventTable", list: [{ type: "MAP", map: [
+          gtmTemplateParam("paramName", "user_data.phone_number"),
+          gtmTemplateParam("paramValue", "{{ed - phone_e164}}")
+        ] }] },
+        { type: "LIST", key: "affectedTags" },
+        { type: "LIST", key: "affectedTagTypes", list: [{ type: "MAP", map: [
+          gtmTemplateParam("tagType", "sgtmadsct"),
+          { type: "LIST", key: "tagTypeExceptions" }
+        ] }] },
+        { type: "LIST", key: "matchingConditionsTable", list: [{ type: "MAP", map: [
+          gtmTemplateParam("variableName", "ed - phone_e164"),
+          gtmTemplateParam("variableReference", "{{ed - phone_e164}}"),
+          gtmTemplateParam("expressionType", "REGEX"),
+          gtmTemplateParam("expressionValue", "^[a-f0-9]{64}$")
+        ] }] }
+      ],
+      fingerprint: String(Date.now())
+    });
   }
   const content = {
     tag: tags,
     trigger: triggers,
     variable: variables,
     folder: folders,
+    ...(transformations.length ? { transformation: transformations } : {}),
     builtInVariable: [
       { accountId: "0", containerId: "0", type: "EVENT_NAME", name: "Event Name" },
       { accountId: "0", containerId: "0", type: "CLIENT_NAME", name: "Client Name" }
