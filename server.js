@@ -2947,7 +2947,10 @@ function buildServerGtmTemplate(input) {
     const tiktokTag = gtmTag(tags.length + 1, "Tagioo TikTok Events API - All Events", "cvt_0_102", [
       gtmTemplateParam("pixelId", "{{Tagioo - tiktok_pixel_id}}"),
       gtmTemplateParam("accessToken", "{{Tagioo - tiktok_access_token}}"),
-      gtmTemplateParam("testEventCode", "{{Tagioo - tiktok_test_event_code}}"),
+      // GTM drops an empty constant variable on import, so reference it only
+      // when there is a code (as the Meta tag does); else the tag points at a
+      // variable that no longer exists.
+      gtmTemplateParam("testEventCode", String(input.tiktokTestEventCode || "").trim() ? "{{Tagioo - tiktok_test_event_code}}" : ""),
       gtmTemplateParam("phoneCountryCode", phoneCallingCode(input)),
       // web.json from the same Setup Assistant run carries the TikTok Pixel,
       // whose ttq.page() is the one Pageview sender.
