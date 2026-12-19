@@ -1,7 +1,9 @@
 import { communicationFeed, updateCommunication } from "./communication.js";
 import { scanWebsite } from "./tracking-checker.js";
+import { createPreviewManager, PREVIEW_WAKE_ID_RE, PREVIEW_WAKE_PATH, previewWakePage, previewWakeTarget, previewWakeToken, proxyToPreview, verifyPreviewWakeToken } from "./preview-sessions.js";
 import { createServer } from "node:http";
-import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile, spawn } from "node:child_process";
@@ -132,6 +134,26 @@ const config = {
   defaultContainerCpuLimit: process.env.DEFAULT_CONTAINER_CPU_LIMIT || "0.50",
   autoLaunchEnabled: process.env.AUTO_LAUNCH_ENABLED === "true",
   autoLaunchUseSudo: process.env.AUTO_LAUNCH_USE_SUDO === "true",
+  // On-demand GTM server Preview containers (preview-sessions.js).
+  previewMaxConcurrent: Math.max(0, Number(process.env.PREVIEW_MAX_CONCURRENT ?? 3)),
+  previewMemoryMb: Number(process.env.PREVIEW_MEMORY_MB || 256),
+  previewCpus: String(process.env.PREVIEW_CPUS || "0.5"),
+  previewSessionMinutes: Number(process.env.PREVIEW_SESSION_MINUTES || 60),
+  previewMinFreeMb: Number(process.env.PREVIEW_MIN_FREE_MB || 768),
+  // New containers on the local worker get a preview port at creation, so their
+  // first launch already carries the nginx route + PREVIEW_SERVER_URL and the
+  // customer's Start button works without a later tracking restart.
+  // 18200/18201 are the Oct 2026 pilot + test store, hence the 18210 start.
+  previewAutoEnable: process.env.PREVIEW_AUTO_ENABLE !== "false",
+  previewPortStart: Number(process.env.PREVIEW_PORT_START || 18210),
+  previewPortEnd: Number(process.env.PREVIEW_PORT_END || 18999),
+  // Auto-start: generated vhosts send a stopped preview's 502 to the panel, which
+  // starts it (PREVIEW_WAKE=off: no fallback in new vhosts, wake route answers 404).
+  // Upstream defaults to http://127.0.0.1:<PORT>; secret defaults to AUTH_SECRET
+  // (rotating it breaks wake in existing vhosts unless PREVIEW_WAKE_SECRET pins it).
+  previewWakeEnabled: process.env.PREVIEW_WAKE !== "off",
+  previewWakeUpstream: process.env.PREVIEW_WAKE_UPSTREAM || "",
+  previewWakeSecret: process.env.PREVIEW_WAKE_SECRET || process.env.AUTH_SECRET || "",
   autoLaunchRequireDns: process.env.AUTO_LAUNCH_REQUIRE_DNS !== "false",
   autoLaunchCertbot: process.env.AUTO_LAUNCH_CERTBOT === "true",
   autoLaunchCertbotEmail: process.env.AUTO_LAUNCH_CERTBOT_EMAIL || "",
@@ -4463,7 +4485,130 @@ async function regenNginxForContainer(request) {
   };
 }
 
-function buildNginxConfig({ domain, port, accessLogLine, errorLog }) {
+// ── GTM server Preview (opt-in per container) ────────────────────────────────
+// GTM's server-container Preview needs a SEPARATE sGTM container started with
+// RUN_AS_PREVIEW_SERVER=true, and the tagging container's PREVIEW_SERVER_URL
+// pointing at it over HTTPS (Google rejects http://). Without both, the tagging
+// container answers Preview/debug requests with HTTP 400. The preview container
+// is published on a loopback port and reached through a reserved path on the
+// tenant's own tracking domain. Recording request.preview.port makes vhost/.env
+// regeneration keep that route instead of silently dropping it.
+// See docs/sgtm-preview-pilot.md.
+function previewServerPort(request) {
+  const port = Number(request?.preview?.port);
+  return Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : null;
+}
+
+function previewServerUrl(request) {
+  if (previewServerPort(request) && request?.domain) return `https://${request.domain}/__tagioo_preview`;
+  return String(request?.previewUrl || "").trim();
+}
+
+// Auto-start fallback for the preview route, or null when off / not possible.
+// Remote workers are excluded: their nginx cannot reach this panel's loopback.
+function previewWakeNginx(request) {
+  if (!config.previewWakeEnabled || !config.previewWakeSecret || !previewServerPort(request)) return null;
+  if (!PREVIEW_WAKE_ID_RE.test(String(request?.id || ""))) return null;
+  if ((request.workerId || config.localWorkerId) !== config.localWorkerId) return null;
+  return {
+    path: `${PREVIEW_WAKE_PATH}/${request.id}`,
+    upstream: config.previewWakeUpstream || `http://127.0.0.1:${config.port}`,
+    token: previewWakeToken(config.previewWakeSecret, request.id)
+  };
+}
+
+function buildPreviewLocation(previewPort, wake = null) {
+  if (!previewPort) return "";
+  // Auto-start: a stopped preview container refuses the connection, nginx raises
+  // 502 itself, and error_page hands the request to the panel, which starts the
+  // container and answers it. Without proxy_intercept_errors, a 502 the preview
+  // server itself returns passes through untouched.
+  const fallback = wake ? `
+        # Preview container stopped: the panel starts it and answers this request.
+        error_page 502 = @tagioo_preview_wake;` : "";
+  const wakeLocation = wake ? `
+    location @tagioo_preview_wake {
+        rewrite ^ ${wake.path} break;
+        proxy_pass ${wake.upstream};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Tagioo-Preview-Uri $request_uri;
+        proxy_set_header X-Tagioo-Preview-Key ${wake.token};
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_buffering off;
+        access_log off;
+    }` : "";
+  // Trailing slash on proxy_pass strips the reserved prefix. Preview sessions
+  // long-poll, so timeouts stay above GTM's 20-second requirement.
+  return `
+    # ── GTM server Preview ──────────────────────────────────────────────────
+    # PREVIEW_SERVER_URL target: separate RUN_AS_PREVIEW_SERVER=true container.
+    location ^~ /__tagioo_preview/ {
+        proxy_pass http://127.0.0.1:${previewPort}/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_buffering off;
+        access_log off;${fallback}
+    }${wakeLocation}`;
+}
+
+// Owner sets/clears the loopback port of a container's preview server. Returns
+// { error } or { port } (null = clear). The port must sit outside the tagging
+// allocation range and not collide with any record's tagging/preview port on
+// the same worker. Recording it changes no running container or nginx file.
+function validatePreviewPortChange(requests, target, rawPort, range) {
+  if (rawPort === null || rawPort === "" || rawPort === undefined) return { port: null };
+  const port = Number(rawPort);
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) return { error: "Preview port must be an integer from 1024 to 65535." };
+  if (port >= range.start && port <= range.end) return { error: `Preview port must be outside the tagging port range ${range.start}-${range.end}.` };
+  const worker = target.workerId || range.localWorkerId || "";
+  const clash = (requests || []).some((other) =>
+    (other.workerId || range.localWorkerId || "") === worker &&
+    (Number(other.port) === port || (other.id !== target.id && previewServerPort(other) === port))
+  );
+  if (clash) return { error: "Preview port is already used by another container on this worker." };
+  return { port };
+}
+
+// First free preview port for a NEW container, or null (disabled, remote worker,
+// or range exhausted). Skips every tagging and preview port on the worker.
+function allocatePreviewPort(requests, workerId, range) {
+  if (!range.enabled || !workerId || workerId !== range.localWorkerId) return null;
+  const used = new Set();
+  for (const item of requests || []) {
+    if ((item.workerId || range.localWorkerId) !== workerId) continue;
+    used.add(Number(item.port));
+    const preview = previewServerPort(item);
+    if (preview) used.add(preview);
+  }
+  for (let port = range.start; port <= range.end; port += 1) {
+    if (port >= range.tagStart && port <= range.tagEnd) continue;
+    if (!used.has(port)) return port;
+  }
+  return null;
+}
+
+function previewPortRange() {
+  return {
+    enabled: config.previewAutoEnable,
+    start: config.previewPortStart,
+    end: config.previewPortEnd,
+    tagStart: config.provisionPortStart,
+    tagEnd: config.provisionPortEnd,
+    localWorkerId: config.localWorkerId
+  };
+}
+
+function buildNginxConfig({ domain, port, accessLogLine, errorLog, previewPort = null, previewWake = null }) {
   const powerUpSetCookies = powerUpsActive ? `
         # ── Cookie Keeper ──────────────────────────────────────────────────
         # Renews analytics cookies via first-party domain on every response.
@@ -4555,7 +4700,7 @@ ${accessLogLine}
         # template can read them via Request Header variables (higher EMQ).
         proxy_set_header X-FB-Browser-ID $cookie__fbp;
         proxy_set_header X-FB-Click-Cookie $cookie__fbc;${powerUpSetCookies}
-    }${customLoaderLocation}
+    }${customLoaderLocation}${buildPreviewLocation(previewPort, previewWake)}
 }
 `;
 }
@@ -9647,6 +9792,7 @@ async function addCustomerSetupRequestLocked(input, session) {
     if (!worker) return { ok: false, errors: ["No healthy worker node has available capacity. Add a worker or increase worker capacity from Admin."] };
     const port = allocateProvisionPort(data.provisioning.requests, worker.id);
     if (!port) return { ok: false, errors: [`No available provisioning ports in ${config.provisionPortStart}-${config.provisionPortEnd}.`] };
+    const previewPort = allocatePreviewPort(data.provisioning.requests, worker.id, previewPortRange());
     request.workerId = worker.id;
     request.workerName = worker.name;
     request.resourceLimits = resourceLimits;
@@ -9674,6 +9820,7 @@ async function addCustomerSetupRequestLocked(input, session) {
       requestLimit: resourceLimits.monthlyRequestLimit,
       resourceLimits,
       previewUrl: "",
+      ...(previewPort ? { preview: { port: previewPort, autoAssigned: true } } : {}),
       containerConfig: request.containerConfig,
       notes: `Customer-created container for ${request.websiteUrl}${request.notes ? `\n${request.notes}` : ""}`
     };
@@ -10605,7 +10752,8 @@ function validateProvisioningRequest(input) {
   if (containerConfig && !validContainerConfig(containerConfig, normalizedContainerConfig.decoded)) {
     errors.push("Container Config is not valid. Copy the full value from Google Tag Manager > Admin > Container Settings > Manually provision tagging server.");
   }
-  if (previewUrl && !/^https?:\/\//i.test(previewUrl)) errors.push("Preview URL must start with http:// or https://.");
+  // GTM rejects a plain-HTTP PREVIEW_SERVER_URL (seen in the Oct 2026 pilot).
+  if (previewUrl && !/^https:\/\//i.test(previewUrl)) errors.push("Preview URL must start with https:// (GTM rejects http preview servers).");
   if (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) errors.push("Owner email is not valid.");
   if (!Number.isFinite(requestLimit) || requestLimit <= 0) errors.push("Monthly request limit must be a positive number.");
 
@@ -10646,7 +10794,8 @@ function provisioningPlan(request) {
   const nginxPath = join(instanceDir, `${request.domain}.conf`);
   const accessLog = `/var/log/nginx/${request.instanceName}-sgtm-access.log`;
   const errorLog = `/var/log/nginx/${request.instanceName}-sgtm-error.log`;
-  const previewLine = request.previewUrl ? `PREVIEW_SERVER_URL=${request.previewUrl}\n` : "";
+  const previewUrl = previewServerUrl(request);
+  const previewLine = previewUrl ? `PREVIEW_SERVER_URL=${previewUrl}\n` : "";
   const memoryMb = Number(request.resourceLimits?.memoryMb || config.defaultContainerMemoryMb);
   const cpuLimit = String(request.resourceLimits?.cpuLimit || config.defaultContainerCpuLimit);
   const accessLogLine = config.nginxLogFormat
@@ -10673,7 +10822,7 @@ function provisioningPlan(request) {
     envPath: safeEnvPath,
     env: `CONTAINER_CONFIG=${request.containerConfig}\n${previewLine}RUN_AS_PREVIEW_SERVER=false\nPORT=8080\n`,
     dockerCompose: `services:\n  ${request.containerName}:\n    image: gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable\n    container_name: ${request.containerName}\n    restart: unless-stopped\n    mem_limit: ${memoryMb}m\n    cpus: "${cpuLimit}"\n    env_file:\n      - ${safeEnvPath}\n    ports:\n      - "127.0.0.1:${request.port}:8080"\n`,
-    nginx: buildNginxConfig({ domain: request.domain, port: request.port, accessLogLine, errorLog }),
+    nginx: buildNginxConfig({ domain: request.domain, port: request.port, accessLogLine, errorLog, previewPort: previewServerPort(request), previewWake: previewWakeNginx(request) }),
     commands: [
       `sudo cp ${nginxPath} /etc/nginx/sites-available/${request.domain}`,
       `sudo ln -s /etc/nginx/sites-available/${request.domain} /etc/nginx/sites-enabled/${request.domain}`,
@@ -10728,6 +10877,8 @@ async function addProvisioningRequest(input) {
     autoAssignedPort: true,
     ...validated.value
   };
+  const previewPort = allocatePreviewPort(data.provisioning.requests, worker.id, previewPortRange());
+  if (previewPort) request.preview = { port: previewPort, autoAssigned: true };
   request.plan = provisioningPlan(request);
   data.provisioning.requests.unshift(request);
   data.provisioning.requests = data.provisioning.requests.slice(0, config.maxProvisioningRecords);
@@ -13502,6 +13653,13 @@ const server = createServer(async (req, res) => {
     const pathname = reqUrl.pathname;
     const hostname = String(req.headers.host || "").split(":")[0].toLowerCase();
 
+    // GTM server Preview auto-start: nginx's wake fallback for a stopped preview
+    // container (token-checked; any method, the body is forwarded).
+    if (pathname.startsWith(`${PREVIEW_WAKE_PATH}/`)) {
+      await handlePreviewWake(req, res, pathname.slice(PREVIEW_WAKE_PATH.length + 1));
+      return;
+    }
+
     // Marketing discovery must work before customer authentication.
     if (hostname.startsWith("app.") || pathname === "/index.html") {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -15767,6 +15925,130 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // ── GTM server Preview: on-demand start / stop / status ─────────────────
+    // Customer (own tenant) or owner. Starts a separate RUN_AS_PREVIEW_SERVER
+    // container only for enabled containers, within the worker's slot limit.
+    const previewSessionMatch = pathname.match(/^\/api\/preview\/([^/]+)(?:\/(start|stop))?$/);
+    if (previewSessionMatch && ((req.method === "GET" && !previewSessionMatch[2]) || (req.method === "POST" && previewSessionMatch[2]))) {
+      const session = getSession(req);
+      if (!session) {
+        jsonResponse(res, 401, { error: "Authentication required." });
+        return;
+      }
+      if (req.method === "POST" && !checkRateLimit(req, "preview-session", 20, 10 * 60 * 1000)) {
+        tooManyRequests(res);
+        return;
+      }
+      const loaded = await readDatabaseCached();
+      if (!loaded.available) {
+        jsonResponse(res, 500, { error: "Database unavailable." });
+        return;
+      }
+      const record = (loaded.data.provisioning?.requests || []).find((r) => r.id === decodeURIComponent(previewSessionMatch[1]));
+      if (!record || (session.role !== "owner" && record.tenantId !== session.tenantId)) {
+        jsonResponse(res, 404, { error: "Container not found." });
+        return;
+      }
+      if ((record.workerId || config.localWorkerId) !== config.localWorkerId) {
+        jsonResponse(res, 409, { error: "Server Preview on demand is only available on the main server for now.", code: "remote_worker" });
+        return;
+      }
+      try {
+        const action = previewSessionMatch[2] || "status";
+        const result = await previewManager[action](record);
+        const { status: httpStatus, ...payload } = result;
+        if (result.ok && result.enabled) payload.autoStart = await previewAutoStartLive(record);
+        jsonResponse(res, result.ok ? 200 : httpStatus || 500, payload);
+      } catch (error) {
+        jsonResponse(res, error.status || 500, { ok: false, error: error.status ? error.message : "Preview request failed." });
+      }
+      return;
+    }
+
+    // ── GTM server Preview port (record only) ────────────────────────────────
+    // Records which loopback port serves this container's separate preview
+    // server so regen-nginx / prepare / launch keep the /__tagioo_preview/ route
+    // and PREVIEW_SERVER_URL. Writes no nginx, .env or Docker state itself.
+    const previewPortMatch = pathname.match(/^\/api\/provisioning\/requests\/([^/]+)\/preview$/);
+    if (previewPortMatch && req.method === "POST") {
+      if (!isOwner(req)) {
+        jsonResponse(res, 403, { error: "Owner access required." });
+        return;
+      }
+      const body = await readJson(req, 1024);
+      if (!body || typeof body !== "object" || !Object.hasOwn(body, "port")) {
+        jsonResponse(res, 400, { error: 'Send {"port": <loopback port>} or {"port": null} to clear.' });
+        return;
+      }
+      const loaded = await readDatabase();
+      if (!loaded.available) {
+        jsonResponse(res, 500, { error: "Database unavailable." });
+        return;
+      }
+      const requests = loaded.data.provisioning?.requests || [];
+      const request = requests.find((r) => r.id === decodeURIComponent(previewPortMatch[1]));
+      if (!request) {
+        jsonResponse(res, 404, { error: "Provisioning request not found." });
+        return;
+      }
+      const checked = validatePreviewPortChange(requests, request, body?.port, {
+        start: config.provisionPortStart, end: config.provisionPortEnd, localWorkerId: config.localWorkerId
+      });
+      if (checked.error) {
+        jsonResponse(res, 400, { error: checked.error });
+        return;
+      }
+      if (checked.port) request.preview = { port: checked.port, updatedAt: new Date().toISOString() };
+      else delete request.preview;
+      request.plan = provisioningPlan(request);
+      request.updatedAt = new Date().toISOString();
+      await writeDatabase(loaded.data);
+      jsonResponse(res, 200, {
+        ok: true,
+        domain: request.domain,
+        previewPort: previewServerPort(request),
+        previewServerUrl: previewServerUrl(request) || null,
+        note: "Recorded only. Nginx changes apply on the next regen-nginx; PREVIEW_SERVER_URL applies on the next prepare/launch."
+      });
+      return;
+    }
+
+    // ── GTM server Preview auto-start snippet (owner, read only) ─────────────
+    // The exact nginx lines that add the wake fallback to this container's
+    // existing /__tagioo_preview/ location, for a scoped hand edit of a live
+    // vhost instead of a full regen. Changes nothing itself.
+    const previewWakeMatch = pathname.match(/^\/api\/provisioning\/requests\/([^/]+)\/preview-wake$/);
+    if (previewWakeMatch && req.method === "GET") {
+      if (!isOwner(req)) {
+        jsonResponse(res, 403, { error: "Owner access required." });
+        return;
+      }
+      const loaded = await readDatabaseCached();
+      const request = loaded.available ? (loaded.data.provisioning?.requests || []).find((r) => r.id === decodeURIComponent(previewWakeMatch[1])) : null;
+      if (!request) {
+        jsonResponse(res, 404, { error: "Provisioning request not found." });
+        return;
+      }
+      const wake = previewWakeNginx(request);
+      if (!wake) {
+        jsonResponse(res, 409, { error: "No auto-start for this container: it needs a preview port on this server, PREVIEW_WAKE on and a wake secret." });
+        return;
+      }
+      const location = buildPreviewLocation(previewServerPort(request), wake);
+      jsonResponse(res, 200, {
+        ok: true,
+        domain: request.domain,
+        previewPort: previewServerPort(request),
+        vhost: join(config.nginxSitesAvailableDir, request.domain),
+        live: await previewAutoStartLive(request),
+        insideLocation: "        error_page 502 = @tagioo_preview_wake;",
+        namedLocation: location.slice(location.indexOf("    location @tagioo_preview_wake")),
+        fullLocation: location,
+        note: "Add insideLocation to the existing location ^~ /__tagioo_preview/ block of the HTTPS server, and namedLocation after that block in the same server. Then nginx -t and reload. Docs: docs/sgtm-preview-autostart.md."
+      });
+      return;
+    }
+
     // ── Power-Ups per-container regen ────────────────────────────────────────
 
     const regenNginxMatch = pathname.match(/^\/api\/provisioning\/requests\/([^/]+)\/regen-nginx$/);
@@ -16013,6 +16295,12 @@ if (eventStore) {
   setTimeout(ingestLocalLogsTick, 5 * 1000).unref();
 }
 
+// Delayed purchase recovery (see ORDER_RECOVERY_DELAY_MS): fire or skip orders
+// whose wait is over. Only runs when the event store exists to check against.
+if (eventStore) {
+  setInterval(() => { runOrderRecovery().catch(() => {}); }, 30 * 1000).unref();
+}
+
 // Persist daily event snapshots in the background. Previously snapshots were only
 // written when the owner dashboard API ran, so on days with only customer logins
 // (or no logins) nothing was stored — and the nightly logrotate / watchdog container
@@ -16033,6 +16321,115 @@ async function persistSnapshotTick() {
 }
 setInterval(persistSnapshotTick, persistSnapshotIntervalMs).unref();
 setTimeout(persistSnapshotTick, 30 * 1000).unref();
+
+// ── GTM server Preview auto-start (nginx wake fallback) ─────────────────────
+// A tenant vhost sends /__tagioo_preview/ requests here when the preview
+// container is down (error_page 502 → @tagioo_preview_wake). Only that vhost
+// knows the token. GTM Preview traffic starts the container (same limits as the
+// dashboard's Start button) and the panel answers the request from it; anything
+// else gets the 502 it would have got anyway.
+async function handlePreviewWake(req, res, requestId) {
+  const page = (status, title, message, retrySeconds = 0) => {
+    const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" };
+    if (retrySeconds) headers["retry-after"] = String(retrySeconds);
+    res.writeHead(status, headers);
+    res.end(req.method === "HEAD" ? "" : previewWakePage({ title, message, retrySeconds }));
+  };
+  if (!config.previewWakeEnabled || !verifyPreviewWakeToken(config.previewWakeSecret, requestId, String(req.headers["x-tagioo-preview-key"] || ""))) {
+    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+    res.end("Not found");
+    return;
+  }
+  let body;
+  try {
+    body = await readRawBody(req, 1024 * 1024);
+  } catch {
+    page(413, "Request too large", "This preview request is too large.");
+    return;
+  }
+  const loaded = await readDatabaseCached();
+  const record = loaded.available ? (loaded.data.provisioning?.requests || []).find((r) => r.id === requestId) : null;
+  if (!record || !previewServerPort(record) || (record.workerId || config.localWorkerId) !== config.localWorkerId) {
+    page(502, "Server Preview is not running", "Server Preview is not set up for this container.");
+    return;
+  }
+  const target = previewWakeTarget({ uri: req.headers["x-tagioo-preview-uri"], headers: req.headers, containerConfig: record.containerConfig });
+  if (!target.ok) {
+    page(502, "Server Preview is not running", "Open Preview from your Server GTM container to start it.");
+    return;
+  }
+  const result = await previewManager.wake(record);
+  if (!result.ok) {
+    const retry = result.code === "busy" || result.code === "low_memory" ? 20 : 0;
+    page(result.status && result.status >= 400 ? result.status : 503, "Server Preview could not start", result.error || "Try again in a minute.", retry);
+    return;
+  }
+  if (result.started) console.log(`[preview] auto-started ${record.containerName} for a GTM Preview request (healthy: ${result.healthy})`);
+  if (!result.healthy) {
+    page(503, "Starting Server Preview…", "The preview server is starting. This page reloads by itself in a few seconds.", 3);
+    return;
+  }
+  const proxied = await proxyToPreview({ port: previewServerPort(record), path: target.path, method: req.method, headers: req.headers, body, res });
+  if (!proxied.ok) {
+    if (!res.headersSent) page(503, "Starting Server Preview…", "The preview server is almost ready. This page reloads by itself in a few seconds.", 3);
+    else res.destroy();
+  }
+}
+
+// Whether this container's live vhost already carries the wake fallback, so the
+// dashboard only says "starts by itself" where it is true. Unreadable → false.
+async function previewAutoStartLive(record) {
+  if (!config.previewWakeEnabled || !record?.domain || !/^[a-z0-9.-]+$/i.test(record.domain)) return false;
+  try {
+    const vhost = await readFile(join(config.nginxSitesAvailableDir, record.domain), "utf8");
+    return vhost.includes("@tagioo_preview_wake") && vhost.includes(`${PREVIEW_WAKE_PATH}/${record.id}`);
+  } catch {
+    return false;
+  }
+}
+
+// On-demand GTM server Preview containers: one manager per panel process.
+// The reaper removes panel-managed previews that expired, exited or lost their
+// tagging container. It never touches unlabelled (operator) containers.
+const previewManager = createPreviewManager({
+  docker: (args) => systemCommand("docker", args, { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }),
+  stateFile: join(config.dataDir, "preview-sessions.json"),
+  envDir: join(config.dataDir, "preview"),
+  settings: {
+    maxConcurrent: config.previewMaxConcurrent,
+    memoryMb: config.previewMemoryMb,
+    cpus: config.previewCpus,
+    sessionMinutes: config.previewSessionMinutes,
+    minFreeMb: config.previewMinFreeMb
+  },
+  healthCheck: async (port) => {
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      try {
+        const response = await fetch(`http://127.0.0.1:${port}/healthy`, { signal: AbortSignal.timeout(1000) });
+        if (response.ok) return true;
+      } catch {
+        // still booting
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return false;
+  }
+});
+let previewReapRunning = false;
+async function previewReapTick() {
+  if (previewReapRunning) return;
+  previewReapRunning = true;
+  try {
+    const removed = await previewManager.reap();
+    if (removed.length) console.log(`[preview] stopped ${removed.length} expired preview container(s): ${removed.join(", ")}`);
+  } catch {
+    // Docker unavailable (e.g. local dev): nothing to reap.
+  } finally {
+    previewReapRunning = false;
+  }
+}
+setInterval(previewReapTick, 60 * 1000).unref();
+setTimeout(previewReapTick, 20 * 1000).unref();
 
 // Auto-create a daily database backup. Checks every 6h whether the newest
 // backup is over 20h old rather than relying on a fixed clock time, so it
