@@ -6,3 +6,4 @@ data/
 
 # WordPress.org submission build
 packages/tagioo-woocommerce-wporg/*.zip
+packages/tagioo-woocommerce-wporg/svn/

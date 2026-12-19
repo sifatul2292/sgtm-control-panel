@@ -1,0 +1,12 @@
+{
+  "landingPage": "/wp-admin/admin.php?page=tagioo-settings",
+  "steps": [
+    { "step": "login" },
+    { "step": "installPlugin", "pluginData": { "resource": "wordpress.org/plugins", "slug": "woocommerce" }, "options": { "activate": true } },
+    { "step": "activatePlugin", "pluginPath": "tagioo-for-woocommerce/tagioo-for-woocommerce.php" },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; update_option('blogname', 'Demo Store'); update_option('woocommerce_onboarding_profile', ['skipped' => true]); update_option('woocommerce_task_list_hidden', 'yes'); update_option('tagioo_settings', ['gtm_id' => 'GTM-ABC1234', 'inject_gtm' => '1', 'custom_loader' => '1', 'gtm_placement' => 'code', 'consent_mode' => 'banner', 'consent_text' => '', 'sgtm_domain' => 'https://sgtm.demo-store.com', 'measurement_id' => 'G-ABC123XYZ', 'api_secret' => '', 'track_view_item' => '1', 'track_add_cart' => '1', 'track_checkout' => '1', 'track_purchase' => '1', 'track_view_cart' => '1', 'track_remove_cart' => '1', 'track_view_list' => '1', 'track_search' => '1', 'track_checkout_steps' => '1', 'server_hit' => '1']);"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; src: url(inter-latin-var.woff2) format("woff2"); font-weight: 100 900; }
+  html, body { margin: 0; width: 772px; height: 250px; overflow: hidden; background: #141317; }
+  body { font-family: Inter, -apple-system, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  .banner {
+    position: relative; width: 772px; height: 250px;
+    background:
+      radial-gradient(circle at 82% 45%, rgba(252, 84, 16, .22) 0%, rgba(252, 84, 16, 0) 42%),
+      radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px) 0 0 / 18px 18px,
+      #141317;
+  }
+  /* WordPress.org overlays the plugin name at the bottom-left, so the copy stays in the top part. */
+  .copy { position: absolute; left: 34px; top: 26px; width: 380px; }
+  .logo { height: 30px; display: block; }
+  h1 { margin: 20px 0 0; font-size: 25px; line-height: 1.18; font-weight: 750; letter-spacing: -.02em; }
+  h1 span { color: #ff6a2b; }
+  p { margin: 9px 0 0; font-size: 12.5px; line-height: 1.45; color: #bdb9c4; }
+
+  .flow { position: absolute; right: 30px; top: 34px; width: 300px; height: 182px; }
+  .node {
+    position: absolute; display: flex; align-items: center; gap: 7px;
+    padding: 0 11px; height: 34px; border-radius: 9px; font-size: 11.5px; font-weight: 600;
+    background: #201e24; border: 1px solid #34313a; color: #e9e6ee; white-space: nowrap;
+  }
+  .node small { display: block; font-size: 9.5px; font-weight: 500; color: #9a96a3; margin-top: 1px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .store { left: 0; top: 74px; height: 42px; }
+  .sgtm { left: 112px; top: 70px; height: 50px; background: #fc5410; border-color: #ff7a45; color: #fff; padding: 0 13px; }
+  .sgtm small { color: #ffe1d3; }
+  .dest { left: 222px; width: 56px; justify-content: center; padding: 0 10px; }
+  .d1 { top: 18px; } .d2 { top: 78px; } .d3 { top: 138px; }
+  svg { position: absolute; inset: 0; overflow: visible; }
+</style>
+</head>
+<body>
+<div class="banner">
+  <div class="copy">
+    <img class="logo" src="logo-white.png" alt="tagioo">
+    <h1>Server-side tracking <span>for WooCommerce</span></h1>
+    <p>GTM and GA4 ecommerce events, plus a server-side purchase hit that still counts when ad blockers stop the pixel.</p>
+  </div>
+
+  <div class="flow">
+    <svg width="300" height="182" viewBox="0 0 300 182" fill="none">
+      <path d="M96 95 H112" stroke="#57525f" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M210 95 C216 95 214 35 222 35" stroke="#fc5410" stroke-width="1.5"/>
+      <path d="M210 95 H222" stroke="#fc5410" stroke-width="1.5"/>
+      <path d="M210 95 C216 95 214 155 222 155" stroke="#fc5410" stroke-width="1.5"/>
+    </svg>
+    <div class="node store"><span class="dot" style="background:#9b6bd6"></span><div>Your store<small>Order paid</small></div></div>
+    <div class="node sgtm"><div>Server GTM<small>Your own domain</small></div></div>
+    <div class="node dest d1">GA4</div>
+    <div class="node dest d2">Meta</div>
+    <div class="node dest d3">TikTok</div>
+  </div>
+</div>
+</body>
+</html>
