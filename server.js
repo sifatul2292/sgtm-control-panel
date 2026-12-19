@@ -2341,6 +2341,10 @@ const META_PIXEL_BOOTSTRAP_SCRIPT =
   "if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];" +
   "t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}" +
   "(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');" +
+  // Without this flag fbevents.js sends an extra PageView (no eventID, so never
+  // deduplicated) on every pushState/replaceState, e.g. each Shopify variant
+  // pick. It is only honored when set before fbevents.js loads.
+  "window.fbq.disablePushState=!0;" +
   "var pixel='{{Tagioo - meta_pixel_id}}',init=window.__tagiooMetaInit=window.__tagiooMetaInit||{};" +
   "if(!init[pixel]){fbq('init',pixel);init[pixel]=1;}";
 
@@ -16639,6 +16643,25 @@ async function ingestLogFile(source, tenantId) {
   }
 }
 
+// One owner per access log. The ingest cursor is keyed by file path, so when a
+// stale live record of another tenant names the same container log, whichever
+// tenant came first used to take every line and the real owner got none (its
+// dashboard stayed empty and purchase recovery never saw the pixel purchase).
+// The most recently created live record for the path wins.
+function accessLogOwners(dbShape, tenantIds) {
+  const owners = new Map();
+  for (const tenantId of tenantIds) {
+    for (const request of provisioningRequestsForTenant(dbShape, tenantId)) {
+      const logPath = logPathsForProvisioningRequest(request).accessLog;
+      if (!logPath) continue;
+      const stamp = Date.parse(request.createdAt || request.approvedAt || request.updatedAt || "") || 0;
+      const current = owners.get(logPath);
+      if (!current || stamp > current.stamp) owners.set(logPath, { tenantId, stamp });
+    }
+  }
+  return [...owners].map(([logPath, owner]) => [logPath, owner.tenantId]);
+}
+
 let ingestTickRunning = false;
 let lastEventPruneDate = "";
 async function ingestLocalLogsTick() {
@@ -16658,10 +16681,8 @@ async function ingestLocalLogsTick() {
         ...(loaded.data.tenants || []).map((tenant) => tenant?.id),
         ...(loaded.data.customerSetupRequests || []).map((request) => request?.tenantId)
       ].filter(Boolean));
-      for (const tenantId of tenantIds) {
-        for (const logPath of customerAccessLogPaths(dbShape, tenantId)) {
-          await ingestLogFile(logPath, tenantId);
-        }
+      for (const [logPath, tenantId] of accessLogOwners(dbShape, tenantIds)) {
+        await ingestLogFile(logPath, tenantId);
       }
     }
     // Retention: prune once per day.
