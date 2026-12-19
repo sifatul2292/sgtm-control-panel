@@ -1227,6 +1227,12 @@ function cleanTemplateValue(value, fallback = "YOUR_VALUE_HERE") {
   return cleaned || fallback;
 }
 
+// Google shows the conversion ID as digits in its GTM setup screen, but the
+// gtag snippet writes it as AW-123456789. The server tags take digits only.
+function googleAdsConversionIdValue(value) {
+  return cleanTemplateValue(String(value || "").trim().replace(/^AW-/i, ""));
+}
+
 function selectedDestinations(input) {
   const allowed = new Set(["ga4", "meta", "googleAds", "tiktok"]);
   const destinations = Array.isArray(input.destinations) ? input.destinations : String(input.destinations || "").split(",");
@@ -2498,7 +2504,7 @@ function buildWebGtmTemplate(input) {
     gtmConstVariable(1, "Tagioo - server_container_url", payload.trackingDomain, "1"),
     gtmConstVariable(2, "Tagioo - ga4_measurement_id", cleanTemplateValue(input.ga4MeasurementId), "1"),
     gtmConstVariable(3, "Tagioo - meta_pixel_id", cleanTemplateValue(input.metaPixelId), "1"),
-    gtmConstVariable(4, "Tagioo - google_ads_conversion_id", cleanTemplateValue(input.googleAdsConversionId), "1"),
+    gtmConstVariable(4, "Tagioo - google_ads_conversion_id", googleAdsConversionIdValue(input.googleAdsConversionId), "1"),
     gtmConstVariable(5, "Tagioo - tiktok_pixel_id", cleanTemplateValue(input.tiktokPixelId), "1"),
     gtmConstVariable(6, "Tagioo - default_currency", payload.currency, "1"),
     gtmDataLayerVariable(9, "dlv - event_id", "event_id"),
@@ -2821,7 +2827,7 @@ function buildServerGtmTemplate(input) {
     gtmConstVariable(2, "Tagioo - meta_pixel_id", cleanTemplateValue(input.metaPixelId), "1"),
     gtmConstVariable(3, "Tagioo - meta_capi_token", cleanTemplateValue(input.metaAccessToken), "1"),
     gtmConstVariable(4, "Tagioo - meta_test_event_code", metaTestEventCode, "1"),
-    gtmConstVariable(5, "Tagioo - google_ads_conversion_id", cleanTemplateValue(input.googleAdsConversionId), "1"),
+    gtmConstVariable(5, "Tagioo - google_ads_conversion_id", googleAdsConversionIdValue(input.googleAdsConversionId), "1"),
     gtmConstVariable(6, "Tagioo - google_ads_purchase_label", cleanTemplateValue(input.googleAdsPurchaseLabel), "1"),
     gtmConstVariable(9, "Tagioo - google_ads_atc_label", cleanTemplateValue(input.googleAdsAddToCartLabel), "1"),
     gtmConstVariable(10, "Tagioo - google_ads_begin_checkout_label", cleanTemplateValue(input.googleAdsBeginCheckoutLabel), "1"),
@@ -2963,13 +2969,21 @@ function buildServerGtmTemplate(input) {
       gtmTemplateParam("conversionLabel", "{{Tagioo - google_ads_purchase_label}}"),
       gtmBooleanParam("rdp", false)
     ], ["2"], "5"));
+    // Remarketing answers the browser with commands only a page's Google tag can
+    // run. Hits without a screen size come from the Shopify checkout pixel or a
+    // backend, which cannot, so the tag would show Failed on every one of them.
+    variables.push(gtmEventDataVariable(41, "ed - screen_resolution", "screen_resolution"));
+    triggers.push({ accountId: "0", containerId: "0", triggerId: "18", name: "Tagioo - GA4 browser page hits", type: "ALWAYS", filter: [
+      { type: "CONTAINS", parameter: [gtmTemplateParam("arg0", "{{Client Name}}"), gtmTemplateParam("arg1", "GA4")] },
+      { type: "MATCH_REGEX", parameter: [gtmTemplateParam("arg0", "{{ed - screen_resolution}}"), gtmTemplateParam("arg1", ".+")] }
+    ], fingerprint: String(Date.now()) });
     tags.push(gtmTag(tags.length + 1, "Tagioo Google Ads - Remarketing", "sgtmadsremarket", [
       gtmBooleanParam("enableConversionLinker", true),
       gtmBooleanParam("enableDynamicRemarketing", !isLead),
       gtmTemplateParam("remarketingEventDataSource", "EVENT_DATA"),
       gtmTemplateParam("conversionId", "{{Tagioo - google_ads_conversion_id}}"),
       gtmBooleanParam("rdp", false)
-    ], ["1"], "5"));
+    ], ["18"], "5"));
     // Optional micro-conversions — only emitted when a label is supplied (wires the
     // previously-unused add_to_cart / begin_checkout server triggers).
     if (!["saas", "lead"].includes(payload.businessType) && String(input.googleAdsAddToCartLabel || "").trim()) {
