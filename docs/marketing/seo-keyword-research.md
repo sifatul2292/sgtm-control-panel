@@ -20,14 +20,14 @@ Status key: **LIVE** = published · **QUEUED** = written and scheduled (date sho
 |---|---|---|
 | server-side-tracking-explained | what is server side tracking, meaning, definition, explained, how does it work, vs client side, benefits/advantages, is it worth it, why use, diagram, example | LIVE |
 | stape-alternative | stape alternative, stape pricing, stape cost, what is stape io | QUEUED 10-21 |
-| woocommerce-server-side-tracking | woocommerce server side tracking, server side tracking wordpress/plugin | QUEUED 10-22 |
-| server-side-gtm-setup | server side gtm setup/implementation/container, how to set up server side tagging, in gtm, via gtm | QUEUED 10-23 |
-| meta-conversions-api | conversions api meta, setup, vs pixel, deduplication, event id, emq, parameters, payload, how it works | QUEUED 10-24 |
-| meta-capi-woocommerce | conversion api woocommerce, woocommerce facebook capi | QUEUED 10-25 |
-| shopify-server-side-tracking | server side tracking shopify, best server side tracking shopify, conversions api shopify | QUEUED 10-26 |
-| ga4-server-side-tracking | server side tracking ga4, ga4 gtm server side tracking | QUEUED 10-27 |
-| server-side-tagging-cost | server side tracking cost/price/pricing, gtm server side pricing, google server side tagging cost | QUEUED 10-28 |
-| ad-blocker-tracking-loss | ad blockers vs tracking | QUEUED 10-29 |
+| woocommerce-server-side-tracking | woocommerce server side tracking, server side tracking wordpress/plugin | LIVE 10-22 (published 10-29) |
+| server-side-gtm-setup | server side gtm setup/implementation/container, how to set up server side tagging, in gtm, via gtm | LIVE 10-23 (published 10-29) |
+| meta-conversions-api | conversions api meta, setup, vs pixel, deduplication, event id, emq, parameters, payload, how it works | LIVE 10-24 (published 10-29) |
+| meta-capi-woocommerce | conversion api woocommerce, woocommerce facebook capi | LIVE 10-25 (published 10-29) |
+| shopify-server-side-tracking | server side tracking shopify, best server side tracking shopify, conversions api shopify | LIVE 10-26 (published 10-29) |
+| ga4-server-side-tracking | server side tracking ga4, ga4 gtm server side tracking | LIVE 10-27 (published 10-29) |
+| server-side-tagging-cost | server side tracking cost/price/pricing, gtm server side pricing, google server side tagging cost | LIVE 10-28 (published 10-29) |
+| ad-blocker-tracking-loss | ad blockers vs tracking | LIVE 10-29 (published 10-29) |
 | first-party-tracking | first party tracking, first party domain tracking, first party server side tracking, first vs third party | QUEUED 10-30 |
 | tiktok-events-api | server side tracking tiktok, conversions api tiktok | QUEUED 10-31 |
 | safari-itp-ios-tracking | ITP / iOS | QUEUED 11-01 |
