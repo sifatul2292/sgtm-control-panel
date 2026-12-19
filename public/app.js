@@ -2066,23 +2066,35 @@ function renderUpgradeNudge(usage) {
   const pct = Math.max(0, Number(usage.usagePercent || 0));
   if (plan !== "Free" || pct < 80) { el.hidden = true; el.innerHTML = ""; return; }
 
-  const capped = pct >= 100;
-  if (!capped && window.sessionStorage.getItem("tagioo_nudge_dismissed") === "1") {
+  // Shopify-billed workspaces keep tracking for a short grace after the cap and
+  // upgrade on Shopify's own plan page, one click from here.
+  const graceUntil = usage.freeGraceUntil && Date.parse(usage.freeGraceUntil) > Date.now() ? usage.freeGraceUntil : "";
+  const shopify = usage.paymentProvider === "shopify";
+  const capped = pct >= 100 && !graceUntil;
+  if (!capped && !graceUntil && window.sessionStorage.getItem("tagioo_nudge_dismissed") === "1") {
     el.hidden = true; el.innerHTML = ""; return;
   }
   const limit = Number(usage.requestLimit || 15000).toLocaleString();
+  const upgradeLabel = shopify ? "Choose a plan in Shopify" : capped ? "Upgrade now" : "Upgrade";
   el.hidden = false;
   el.className = `upgrade-nudge ${capped ? "is-capped" : "is-warning"}`;
-  el.innerHTML = capped
+  el.innerHTML = graceUntil
+    ? `<div class="un-main"><span class="un-icon">⏳</span><div><strong>You've used your ${limit} free events. Tracking continues until ${escapeHtml(new Date(graceUntil).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}</strong>
+         <p>Choose a plan in Shopify before then and tracking keeps running without a pause.</p></div></div>
+       <button class="button button-primary" type="button" data-nudge-upgrade>${upgradeLabel}</button>`
+    : capped
     ? `<div class="un-main"><span class="un-icon">🛑</span><div><strong>Tracking paused — you hit your ${limit} free events</strong>
-         <p>New conversions are not reaching Meta, GA4, or Google Ads. Upgrade to a paid plan to resume tracking instantly.</p></div></div>
-       <button class="button button-primary" type="button" data-nudge-upgrade>Upgrade now</button>`
+         <p>New conversions are not reaching Meta, GA4, or Google Ads. ${shopify ? "Choose a plan in Shopify" : "Upgrade to a paid plan"} to resume tracking instantly.</p></div></div>
+       <button class="button button-primary" type="button" data-nudge-upgrade>${upgradeLabel}</button>`
     : `<div class="un-main"><span class="un-icon">⚡</span><div><strong>You've used ${Math.round(pct)}% of your ${limit} free events</strong>
          <p>Upgrade before you hit the cap to keep conversions flowing without interruption.</p></div></div>
-       <div class="un-actions"><button class="button button-primary" type="button" data-nudge-upgrade>Upgrade</button>
+       <div class="un-actions"><button class="button button-primary" type="button" data-nudge-upgrade>${upgradeLabel}</button>
        <button class="button" type="button" data-nudge-dismiss>Later</button></div>`;
 
-  el.querySelector("[data-nudge-upgrade]")?.addEventListener("click", () => setView("billing"));
+  el.querySelector("[data-nudge-upgrade]")?.addEventListener("click", () => {
+    if (shopify && usage.shopifyPlanSelectionUrl) window.location.assign(usage.shopifyPlanSelectionUrl);
+    else setView("billing");
+  });
   el.querySelector("[data-nudge-dismiss]")?.addEventListener("click", () => {
     window.sessionStorage.setItem("tagioo_nudge_dismissed", "1");
     el.hidden = true; el.innerHTML = "";

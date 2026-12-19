@@ -11,7 +11,7 @@ import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeE
 import { brotliCompress, constants as zlibConstants, deflateRawSync, gzip } from "node:zlib";
 import { promisify } from "node:util";
 import { customerContainerRequests, primaryContainerId, scopedTrackingEntries, selectedContainer, setTrackingForContainer, trackingForContainer } from "./container-scope.js";
-import { SHOPIFY_HANDOFF_TTL_MS, SIGNUP_STORE_PLATFORMS, highestActiveShopifyPlan, makeShopifyHandoffCookie, normalizeShopDomain, normalizeShopifyBillingState, readShopifyHandoffCookie, requiresShopifyBilling, shopifyAdoptionBlocker, shopifyFoundingEligible, shopifyHandoverFor, shopifyPlanSelectionUrl, shopifyShopForTenant } from "./shopify-billing.js";
+import { SHOPIFY_HANDOFF_TTL_MS, SIGNUP_STORE_PLATFORMS, highestActiveShopifyPlan, isShopifyOwnerGrant, makeShopifyHandoffCookie, normalizeShopDomain, normalizeShopifyBillingState, ownerPlanChangeBlocker, readShopifyHandoffCookie, requiresShopifyBilling, shopifyAdoptionBlocker, shopifyFoundingEligible, shopifyHandoverFor, shopifyPlanSelectionUrl, shopifyShopForTenant } from "./shopify-billing.js";
 import { redactShopifyBackups, privacySafeBackupData } from "./shopify-privacy-backups.js";
 import { findShopifyWorkspace, tenantShopifyShops, usableShopifyAppSecret, verifyShopifyAppToken } from "./shopify-workspace.js";
 import { privacyTokenHash, retainShopifyPrivacyRoute, removeShopifyOrders, shopifyCustomerOrders } from "./shopify-privacy.js";
@@ -694,16 +694,70 @@ async function emailWelcome(toEmail, fullName) {
   });
 }
 
-async function emailShopifyWorkspaceReady(toEmail, fullName, shop) {
+// Free-setup booking link for founding stores, from content/marketing.json
+// (hand-edited, read on each send). Blank → the email asks for a reply instead.
+async function foundingSetupUrl() {
+  try {
+    const url = String(JSON.parse(await readFile(MARKETING_CONTENT_PATH, "utf8"))?.founding?.BOOKING_URL || "").trim();
+    return /^https:\/\//.test(url) ? url : "";
+  } catch {
+    return "";
+  }
+}
+
+// The founding first-month price a Shopify store can still claim, or null.
+function foundingFirstMonthUsd(founding) {
+  const amount = Number(founding?.firstMonthUsd);
+  return founding && Number.isFinite(amount) ? amount : null;
+}
+
+// Sent once, when the Shopify app creates the store's workspace. `founding` is
+// shopifyBillingOffer(...).founding: set while the store can claim the $3
+// first month, null once the offer is closed or already used.
+async function emailShopifyWorkspaceReady(toEmail, fullName, shop, founding = null, setupUrl = "") {
   const name = String(fullName || "").trim().split(" ")[0] || "there";
+  const planUrl = shopifyPlanSelectionUrl(shop) || "https://tagioo.com/shopify";
+  const firstMonth = foundingFirstMonthUsd(founding);
+  const signInNote = `<p style="color:#9BA8C0;font-size:13px;margin:24px 0 0;line-height:1.6">Plans are billed by Shopify, never on tagioo.com. To sign in at tagioo.com directly, use <strong>Forgot password</strong> with this email address to set a password.</p>`;
+  if (firstMonth !== null) {
+    const prices = ["Starter", "Pro", "Enterprise"]
+      .filter((plan) => paddleUsdMonthly[plan])
+      .map((plan) => `${plan} $${paddleUsdMonthly[plan]}`);
+    const after = prices.length
+      ? `From month two: ${prices.slice(0, -1).join(", ")}${prices.length > 1 ? " or " : ""}${prices[prices.length - 1]} a month on your Shopify bill.`
+      : "From month two, the plan's regular monthly price on your Shopify bill.";
+    const setup = setupUrl
+      ? `<a href="${escapeHtml(setupUrl)}" style="color:#5B21B6;font-weight:700">Book a 30-minute call</a> and we'll set up your tracking with you, or reply to this email.`
+      : "Reply to this email and we'll set up your tracking with you.";
+    return sendEmail({
+      to: toEmail,
+      subject: `Your Tagioo workspace is ready: your first month is $${firstMonth}`,
+      bodyHtml: [
+        `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Welcome, ${escapeHtml(name)}!</p>`,
+        `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your Tagioo workspace for <strong>${escapeHtml(shop)}</strong> is ready. As a founding store, you get your first month on any plan for <strong>$${firstMonth}</strong>, and we set up your tracking for free.</p>`,
+        `<div style="background:#F5F3FF;border:1px solid #DDD6FE;border-radius:12px;padding:16px 18px;margin:0 0 20px">`,
+        `<p style="margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5B21B6">★ Founding offer</p>`,
+        `<p style="margin:0 0 6px;font-size:20px;font-weight:900;color:#0F0A1E">$${firstMonth} for your first month + free setup</p>`,
+        `<p style="margin:0;color:#5B6B8A;line-height:1.6">Any plan. ${escapeHtml(after)} Cancel anytime.</p>`,
+        `</div>`,
+        `<a href="${escapeHtml(planUrl)}" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Claim your $${firstMonth} first month →</a>`,
+        `<p style="color:#5B6B8A;margin:18px 0 18px;line-height:1.6">The button opens Tagioo in your Shopify admin (<strong>Apps → Tagioo Tracking</strong>). Pick a plan there; Shopify shows the $${firstMonth} charge before you approve it.</p>`,
+        `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6"><strong style="color:#0F0A1E">Free setup:</strong> ${setup}</p>`,
+        `<p style="color:#5B6B8A;margin:0;line-height:1.6">Until you pick a plan, your first 15,000 tracked events every 30 days are included.</p>`,
+        signInNote
+      ].join("")
+    });
+  }
   return sendEmail({
     to: toEmail,
     subject: "Your Tagioo workspace for Shopify is ready",
     bodyHtml: [
       `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Welcome, ${escapeHtml(name)}!</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your Tagioo workspace for <strong>${escapeHtml(shop)}</strong> is ready on the <strong>Free</strong> plan (15,000 tracked events per 30 days). Open it any time from Shopify admin: <strong>Apps → Tagioo Tracking → Open Tagioo dashboard</strong>.</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Paid plans are chosen and billed in Shopify, never on tagioo.com. To sign in at tagioo.com directly, use <strong>Forgot password</strong> with this email address to set a password.</p>`,
-      `<p style="color:#9BA8C0;font-size:13px;margin:24px 0 0">Need a hand? Reply to this email and we'll help you get live.</p>`
+      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your Tagioo workspace for <strong>${escapeHtml(shop)}</strong> is ready. Your first 15,000 tracked events every 30 days are included while you choose a plan.</p>`,
+      `<a href="${escapeHtml(planUrl)}" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Open Tagioo in Shopify →</a>`,
+      `<p style="color:#5B6B8A;margin:18px 0 0;line-height:1.6">Pick a plan in Shopify admin under <strong>Apps → Tagioo Tracking</strong>. Shopify shows the exact charge before you approve it.</p>`,
+      signInNote,
+      `<p style="color:#9BA8C0;font-size:13px;margin:12px 0 0">Need a hand? Reply to this email and we'll help you get live.</p>`
     ].join("")
   });
 }
@@ -829,20 +883,29 @@ function purchaseStatHtml({ purchases, revenue, currency }) {
   return `<p style="background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;color:#0F0A1E;margin:0 0 20px;line-height:1.6">Tagioo has already tracked <strong>${purchases.toLocaleString()} purchase${purchases === 1 ? "" : "s"}${rev}</strong> for you this cycle. If your tracking pauses, sales like these stop reaching your ad platforms.</p>`;
 }
 
+// Founding offer a Shopify store's Free-tier emails can show; null when the
+// store is not Shopify-billed or can no longer claim it.
+function shopifyEmailFounding(data, tenant) {
+  return requiresShopifyBilling(tenant) ? shopifyBillingOffer(data, tenant).founding : null;
+}
+
 // Shopify-billed workspaces upgrade in Shopify admin, never through a Tagioo checkout.
-function upgradeCta(tenant, label) {
+// `founding` (from shopifyEmailFounding) adds the $3 first-month offer.
+function upgradeCta(tenant, label, founding = null) {
   if (!requiresShopifyBilling(tenant)) return { href: "https://tagioo.com/#billing", label, note: "" };
+  const firstMonth = foundingFirstMonthUsd(founding);
+  const offer = firstMonth === null ? "" : `<p style="background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:14px 16px;color:#0F0A1E;margin:0 0 18px;line-height:1.6"><strong style="color:#5B21B6">★ Founding offer:</strong> your first month on any plan is <strong>$${firstMonth}</strong>, and we set up your tracking for free (reply to this email to book it). From month two, the plan's regular monthly price.</p>`;
   return {
     href: shopifyPlanSelectionUrl(shopifyShopForTenant(tenant)) || "https://tagioo.com/#billing",
-    label: "Choose a plan in Shopify",
-    note: `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Paid plans for your Shopify store are billed through Shopify. In Shopify admin, open <strong>Apps → Tagioo Tracking → View or change Shopify plan</strong>.</p>`
+    label: firstMonth === null ? "Choose a plan in Shopify" : `Claim your $${firstMonth} first month`,
+    note: `${offer}<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Paid plans for your Shopify store are billed through Shopify. In Shopify admin, open <strong>Apps → Tagioo Tracking</strong> and pick a plan; Shopify shows the exact charge before you approve it.</p>`
   };
 }
 
-async function emailFreeTierNudge(toEmail, tenant, threshold, used, limit, purchaseData) {
+async function emailFreeTierNudge(toEmail, tenant, threshold, used, limit, purchaseData, founding = null) {
   const tier = FREE_NUDGE_TIERS[threshold] || FREE_NUDGE_TIERS[12000];
   const remaining = Math.max(0, limit - used);
-  const cta = upgradeCta(tenant, "Upgrade now");
+  const cta = upgradeCta(tenant, "Upgrade now", founding);
   return sendEmail({
     to: toEmail,
     subject: `Tagioo Free plan: ${tier.heading}`,
@@ -857,8 +920,8 @@ async function emailFreeTierNudge(toEmail, tenant, threshold, used, limit, purch
   });
 }
 
-async function emailFreeTierCapped(toEmail, tenant, purchaseData) {
-  const cta = upgradeCta(tenant, "Upgrade & resume tracking");
+async function emailFreeTierCapped(toEmail, tenant, purchaseData, founding = null) {
+  const cta = upgradeCta(tenant, "Upgrade & resume tracking", founding);
   return sendEmail({
     to: toEmail,
     subject: `Tagioo tracking paused at your Free plan limit`,
@@ -868,6 +931,25 @@ async function emailFreeTierCapped(toEmail, tenant, purchaseData) {
       purchaseStatHtml(purchaseData || {}),
       cta.note,
       `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#DC2626;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
+    ].join("")
+  });
+}
+
+function formatUtcTime(iso) {
+  return `${new Date(iso).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} UTC`;
+}
+
+async function emailFreeTierGrace(toEmail, tenant, graceUntil, purchaseData, founding = null) {
+  const cta = upgradeCta(tenant, "Choose a plan", founding);
+  return sendEmail({
+    to: toEmail,
+    subject: "Tagioo Free limit reached: tracking continues for 48 hours",
+    bodyHtml: [
+      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#B45309">⏳ You've used your 15,000 free events</p>`,
+      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">To keep your conversions flowing while you choose a plan, tracking keeps running until <strong>${escapeHtml(formatUtcTime(graceUntil))}</strong> (or up to 15,000 more events). Approve a plan in Shopify before then and tracking continues without a pause.</p>`,
+      purchaseStatHtml(purchaseData || {}),
+      cta.note,
+      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#B45309;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
     ].join("")
   });
 }
@@ -907,6 +989,72 @@ async function emailRenewalMovedToFree(toEmail, tenant, previousPlan) {
       `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#5B21B6">Your Free allowance is active</p>`,
       `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">We did not receive the renewal for your <strong>${escapeHtml(previousPlan)}</strong> plan, so your account moved to Tagioo Free. Tracking remains available for up to <strong>15,000 requests during the next 30 days</strong>, then pauses until you upgrade or the Free cycle resets.</p>`,
       `<a href="https://tagioo.com/#billing" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Choose a paid plan →</a>`
+    ].join("")
+  });
+}
+
+// ── Shopify owner grants (isShopifyOwnerGrant) ─────────────────────────────
+// A Shopify store is never invoiced by Tagioo and never sees bKash/Nagad
+// numbers: these emails replace the manual renewal ones for Shopify stores.
+function formatEmailDate(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
+}
+
+function shopifyPlanButton(tenant, label, color = "#5B21B6") {
+  const href = shopifyPlanSelectionUrl(shopifyShopForTenant(tenant)) || "https://tagioo.com/shopify";
+  return `<a href="${escapeHtml(href)}" style="display:inline-block;background:${color};color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(label)} →</a>`;
+}
+
+// Owner gave a Shopify store a paid plan from the admin.
+async function emailShopifyPlanGranted(toEmail, fullName, tenant) {
+  const name = String(fullName || "").trim().split(" ")[0] || "there";
+  const shop = shopifyShopForTenant(tenant);
+  const until = formatEmailDate(tenant.renewalDate);
+  return sendEmail({
+    to: toEmail,
+    subject: `Your store has Tagioo ${tenant.plan} free${until ? ` until ${until}` : ""}`,
+    bodyHtml: [
+      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">${escapeHtml(tenant.plan)} is on us 🎁</p>`,
+      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Hi ${escapeHtml(name)}, the Tagioo team gave ${shop ? `<strong>${escapeHtml(shop)}</strong>` : "your store"} the <strong>${escapeHtml(tenant.plan)}</strong> plan for free${until ? ` until <strong>${escapeHtml(until)}</strong>` : ""}. Your new limits are active now. Nothing is charged and there is nothing to pay.</p>`,
+      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">When it ends, your store moves back to Free (15,000 tracked events every 30 days) unless you choose a plan in Shopify admin under <strong>Apps → Tagioo Tracking</strong>. A plan you choose there replaces this free one right away.</p>`,
+      shopifyPlanButton(tenant, "Open Tagioo in Shopify"),
+      `<p style="color:#9BA8C0;font-size:13px;margin:24px 0 0">Questions? Reply to this email.</p>`
+    ].join("")
+  });
+}
+
+// One heads-up a few days before a Shopify store's owner-granted plan ends.
+// `founding` (shopifyEmailFounding) adds the $3 first-month offer when open.
+async function emailShopifyPlanEnding(toEmail, tenant, daysLeft, founding = null) {
+  const until = formatEmailDate(tenant.renewalDate);
+  const when = daysLeft <= 0 ? "today" : daysLeft === 1 ? "tomorrow" : `in ${daysLeft} days`;
+  const cta = upgradeCta(tenant, "Choose a plan", founding);
+  return sendEmail({
+    to: toEmail,
+    subject: `Your free Tagioo ${tenant.plan} plan ends ${when}`,
+    bodyHtml: [
+      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#EA580C">🔔 Your free ${escapeHtml(tenant.plan)} plan ends ${escapeHtml(when)}</p>`,
+      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your <strong>${escapeHtml(tenant.plan)}</strong> plan ends${until ? ` on <strong>${escapeHtml(until)}</strong>` : ""}. After that your store moves to Free: 15,000 tracked events every 30 days, and tracking pauses at that limit until you choose a plan. To keep tracking without a pause, choose a plan before then.</p>`,
+      cta.note,
+      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#EA580C;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
+    ].join("")
+  });
+}
+
+// A Shopify store's plan outside Shopify billing (an owner grant, or a paid
+// tagioo.com period never handed over) ended and the store is back on Free.
+// `founding` (shopifyEmailFounding) adds the $3 first-month offer when open.
+async function emailShopifyPlanEnded(toEmail, tenant, previousPlan, founding = null) {
+  const cta = upgradeCta(tenant, "Choose a plan", founding);
+  return sendEmail({
+    to: toEmail,
+    subject: "Your store is back on Tagioo Free",
+    bodyHtml: [
+      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#5B21B6">Your ${escapeHtml(previousPlan)} plan has ended</p>`,
+      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your store is now on Tagioo Free: <strong>15,000 tracked events every 30 days</strong>. Tracking pauses at that limit until you choose a plan or the 30 days reset.</p>`,
+      cta.note,
+      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
     ].join("")
   });
 }
@@ -4151,12 +4299,10 @@ async function changeTenantPlan(tenantId, planName) {
 
     const tenant = data.tenants[index];
     const previousPlan = tenant.plan;
-    if (["paddle", "shopify"].includes(tenant.paymentProvider)) {
-      return { ok: false, status: 409, error: "This subscription is managed by its billing provider." };
-    }
-    if (tenant.lifetimeAccess) {
-      return { ok: false, status: 409, error: "Disable lifetime access before changing this customer's plan." };
-    }
+    // Paddle and paid Shopify plans change only through their provider. A
+    // Shopify store on Free gets the plan as a free grant (isShopifyOwnerGrant).
+    const blocked = ownerPlanChangeBlocker(tenant);
+    if (blocked) return { ok: false, status: 409, error: blocked };
 
     const now = new Date();
     const nowIso = now.toISOString();
@@ -4200,9 +4346,12 @@ async function changeTenantPlan(tenantId, planName) {
     const latestIndex = latestData.tenants.findIndex((item) => item.id === tenantId);
     if (latestIndex === -1) return { ok: false, status: 404, error: "Customer not found." };
     const latestTenant = latestData.tenants[latestIndex];
-    if (["paddle", "shopify"].includes(latestTenant.paymentProvider) || latestTenant.lifetimeAccess) {
+    if (ownerPlanChangeBlocker(latestTenant)) {
       return { ok: false, status: 409, error: "The customer's billing authority changed; refresh and try again." };
     }
+    // A Shopify store is never invoiced by Tagioo: a paid plan here is a free
+    // owner grant until renewalDate, with no amount owed.
+    const shopifyGrant = !isFree && requiresShopifyBilling(latestTenant);
     const latestRequest = (latestData.provisioning?.requests || []).find((item) => item.tenantId === tenantId && item.containerName);
     if (latestRequest) {
       latestRequest.resourceLimits = {
@@ -4221,7 +4370,8 @@ async function changeTenantPlan(tenantId, planName) {
       containerLimit: profile.containerLimit + extraContainers,
       domainLimit: profile.domainLimit,
       extraContainers,
-      monthlyAmount: monthlyAmountForPlan(planName) + extraContainers * EXTRA_CONTAINER_PRICE,
+      monthlyAmount: shopifyGrant ? 0 : monthlyAmountForPlan(planName) + extraContainers * EXTRA_CONTAINER_PRICE,
+      shopifyOwnerGrant: shopifyGrant ? { plan: planName, grantedAt: nowIso, endsAt: renewalDate } : null,
       resourceLimits: { ...(latestTenant.resourceLimits || {}), memoryMb: profile.memoryMb, cpuLimit: profile.cpuLimit },
       subscriptionStatus: isFree ? "free" : "active",
       paymentStatus: isFree ? "free" : (tenant.lifetimeAccess ? tenant.paymentStatus : "paid"),
@@ -4263,7 +4413,9 @@ async function changeTenantPlan(tenantId, planName) {
     if (previousPlan !== planName) {
       const account = (latestData.customerAccounts || []).find((item) => item.tenantId === tenantId);
       const toEmail = account?.email || account?.username;
-      if (toEmail) emailPlanUpgradedByAdmin(toEmail, account?.fullName || latestData.tenants[latestIndex].fullName, planName).catch(() => {});
+      const fullName = account?.fullName || latestData.tenants[latestIndex].fullName;
+      if (toEmail && shopifyGrant) emailShopifyPlanGranted(toEmail, fullName, latestData.tenants[latestIndex]).catch(() => {});
+      else if (toEmail) emailPlanUpgradedByAdmin(toEmail, fullName, planName).catch(() => {});
     }
 
     return { ok: true, tenant: latestData.tenants[latestIndex], container, resize };
@@ -8089,7 +8241,9 @@ function shopifyBillingOffer(data, tenant, now = Date.now()) {
     plan: tenant.plan || "Free",
     paymentProvider: tenant.paymentProvider || "",
     founding: foundingEligible ? { firstMonthUsd: FOUNDING_FIRST_MONTH_USD, remaining: founding.remaining } : null,
-    handover: handover ? { plan: handover.plan, paidThrough: handover.paidThrough, trialDays: handover.trialDays } : null
+    handover: handover ? { plan: handover.plan, paidThrough: handover.paidThrough, trialDays: handover.trialDays } : null,
+    // A plan the owner gave this store for free (Shopify shows the store as Free).
+    grant: isShopifyOwnerGrant(tenant) ? { plan: tenant.plan, endsAt: tenant.renewalDate || "" } : null
   };
 }
 
@@ -8147,7 +8301,7 @@ async function createShopifyAppWorkspace(input) {
     const tenant = data.tenants.find((entry) => entry.id === tenantId);
     Object.assign(tenant, { shopifyBillingRequired: true, shopifyShop: shop, shopifyShops: [shop], signupPlatform: "shopify" });
     await writeDatabase(data);
-    return { ok: true, created: true, tenant, email, fullName };
+    return { ok: true, created: true, tenant, email, fullName, founding: shopifyBillingOffer(data, tenant).founding };
   });
 }
 
@@ -9208,11 +9362,14 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
     if (String(currentTracking?.shopify?.shop || "").toLowerCase() !== billingState.shop) {
       return { ok: false, status: 409, errors: ["The Shopify subscription does not match this connected store."] };
     }
+    // A plan picked in Shopify replaces an owner grant (isShopifyOwnerGrant);
+    // only a plan the store pays for elsewhere is refused.
     if (billingState.plan !== "Free"
       && tenant.plan !== "Free"
       && tenant.paymentProvider
       && tenant.paymentProvider !== "shopify"
-      && !shopifyHandoverPending(tenant)) {
+      && !shopifyHandoverPending(tenant)
+      && !isShopifyOwnerGrant(tenant)) {
       return { ok: false, status: 409, errors: ["This Tagioo account already has a paid subscription through another billing provider."] };
     }
 
@@ -9261,6 +9418,7 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
         subscriptionStatus: "active",
         paymentStatus: "paid",
         paymentProvider: "shopify",
+        shopifyOwnerGrant: null,
         lifetimeAccess: false,
         lifetimePreviousBilling: null,
         lifetimeGrantedAt: "",
@@ -11455,6 +11613,31 @@ async function enrichProvisioningRequest(request) {
 const FREE_NUDGE_THRESHOLD = 12000;
 const FREE_HARD_CAP = 15000;
 const FREE_CYCLE_DAYS = 30;
+// A Shopify app can't upgrade a merchant itself: Shopify needs their approval.
+// Shopify-billed workspaces therefore keep tracking for a short grace after the
+// Free cap, ending early at twice the cap, so no conversions are lost while
+// they approve a plan in Shopify admin.
+const FREE_GRACE_MS = 48 * 60 * 60 * 1000;
+const FREE_GRACE_EVENT_CEILING = FREE_HARD_CAP * 2;
+
+// Free-plan usage the Tagioo Shopify app shows next to its plan button.
+function shopifyWorkspaceUsage(data, tenant, now = new Date()) {
+  if (tenant.plan !== "Free") return { plan: tenant.plan || "" };
+  return {
+    plan: "Free",
+    used: tenantUsageInCycle(data, tenant.id, tenant.cycleStart, tenant.cycleEnd, tenant.cycleBaseline),
+    limit: FREE_HARD_CAP,
+    paused: tenant.subscriptionStatus === "free_capped",
+    graceUntil: activeFreeGraceUntil(tenant, now)
+  };
+}
+
+// The grace end for this cycle while tracking still runs, otherwise "".
+function activeFreeGraceUntil(tenant, now = new Date()) {
+  if (!tenant?.freeGraceUntil || tenant.subscriptionStatus === "free_capped") return "";
+  if (tenant.freeGraceCycleStart !== tenant.cycleStart) return "";
+  return now < new Date(tenant.freeGraceUntil) ? tenant.freeGraceUntil : "";
+}
 
 // Sum a tenant's stored daily request counts inside the active rolling cycle.
 // Counts are persisted by Dhaka calendar day, so compare with Dhaka date keys.
@@ -11553,6 +11736,14 @@ async function enforceFreeTierUsage(data) {
 
     // Hard cap: stop the container once, on the transition to capped.
     if (used >= FREE_HARD_CAP) {
+      if (status !== "free_capped" && requiresShopifyBilling(tenant)) {
+        if (tenant.freeGraceCycleStart !== tenant.cycleStart) {
+          tenant.freeGraceCycleStart = tenant.cycleStart;
+          tenant.freeGraceUntil = new Date(now.getTime() + FREE_GRACE_MS).toISOString();
+          emailFreeTierGrace(toEmail, tenant, tenant.freeGraceUntil, cyclePurchaseStats(data, tenant.id, startKey, todayKey), shopifyEmailFounding(data, tenant)).catch(() => {});
+        }
+        if (now < new Date(tenant.freeGraceUntil) && used < FREE_GRACE_EVENT_CEILING) continue;
+      }
       if (status !== "free_capped" || !tenant.suspensionEnforcedAt) {
         const name = tenantContainerName(data, tenant.id);
         const stopped = name ? await controlContainerLifecycle(name, "stop").catch(() => null) : { ok: true };
@@ -11563,7 +11754,7 @@ async function enforceFreeTierUsage(data) {
         tenant.subscriptionStatus = "free_capped";
         tenant.cappedAt = now.toISOString();
         tenant.suspensionEnforcedAt = now.toISOString();
-        emailFreeTierCapped(toEmail, tenant, cyclePurchaseStats(data, tenant.id, startKey, todayKey)).catch(() => {});
+        emailFreeTierCapped(toEmail, tenant, cyclePurchaseStats(data, tenant.id, startKey, todayKey), shopifyEmailFounding(data, tenant)).catch(() => {});
       }
       continue;
     }
@@ -11573,12 +11764,14 @@ async function enforceFreeTierUsage(data) {
     if (used >= FREE_NUDGE_THRESHOLD && !tenant.nudgedAt && Number(tenant.cycleNudge || 0) < FREE_NUDGE_THRESHOLD) {
       tenant.nudgedAt = now.toISOString();
       tenant.cycleNudge = FREE_NUDGE_THRESHOLD;
-      emailFreeTierNudge(toEmail, tenant, FREE_NUDGE_THRESHOLD, used, FREE_HARD_CAP, cyclePurchaseStats(data, tenant.id, startKey, todayKey)).catch(() => {});
+      emailFreeTierNudge(toEmail, tenant, FREE_NUDGE_THRESHOLD, used, FREE_HARD_CAP, cyclePurchaseStats(data, tenant.id, startKey, todayKey), shopifyEmailFounding(data, tenant)).catch(() => {});
     }
   }
 }
 
 const RENEWAL_REMINDER_DAYS = [7, 3, 1];
+// An owner grant on a Shopify store gets one heads-up this many days before it ends.
+const SHOPIFY_GRANT_REMINDER_DAYS = 3;
 
 // Evaluate manual paid plans against their paid-through date. Send T-7/T-3/T-1
 // reminders, then move an unpaid tenant onto a fresh Free allowance as soon as
@@ -11707,6 +11900,16 @@ async function enforcePaidRenewals(data) {
         else tenant.suspensionEnforcedAt = "";
       }
       const daysLeft = Math.ceil((renewal.getTime() - now.getTime()) / 86400000);
+      // Shopify stores are never invoiced by Tagioo or shown bKash/Nagad
+      // numbers: an owner grant gets one Shopify heads-up 3 days out instead.
+      if (requiresShopifyBilling(tenant)) {
+        if (isShopifyOwnerGrant(tenant) && daysLeft <= SHOPIFY_GRANT_REMINDER_DAYS
+          && Number(tenant.renewalReminder ?? 99) > SHOPIFY_GRANT_REMINDER_DAYS) {
+          tenant.renewalReminder = SHOPIFY_GRANT_REMINDER_DAYS;
+          emailShopifyPlanEnding(toEmail, tenant, daysLeft, shopifyEmailFounding(data, tenant)).catch(() => {});
+        }
+        continue;
+      }
       let toSend = null;
       for (const mark of RENEWAL_REMINDER_DAYS) {
         if (daysLeft <= mark && mark < Number(tenant.renewalReminder ?? 99)) toSend = mark;
@@ -11720,7 +11923,18 @@ async function enforcePaidRenewals(data) {
 
     // Paid window ended without a confirmed renewal. A scheduled downgrade is
     // still staged for payment, but service immediately continues on Free.
-    if (tenant.scheduledPlan && tenant.scheduledPlan !== "Free" && planResourceProfiles[tenant.scheduledPlan]) {
+    // A Shopify store is never invoiced by Tagioo, so nothing is staged for it.
+    const shopifyBilled = requiresShopifyBilling(tenant);
+    if (shopifyBilled) {
+      tenant.scheduledPlan = "";
+      tenant.pendingPlan = "";
+      tenant.pendingBillingCycle = "";
+      tenant.pendingAmount = 0;
+      tenant.pendingInvoiceNo = "";
+      // Back on Free with no provider: the next Shopify sync records "shopify".
+      tenant.paymentProvider = "";
+      tenant.shopifyOwnerGrant = null;
+    } else if (tenant.scheduledPlan && tenant.scheduledPlan !== "Free" && planResourceProfiles[tenant.scheduledPlan]) {
       const cyc = billingCycleConfig[tenant.scheduledPlanCycle] ? tenant.scheduledPlanCycle : "monthly";
       tenant.pendingPlan = tenant.scheduledPlan;
       tenant.pendingBillingCycle = cyc;
@@ -11759,9 +11973,9 @@ async function enforcePaidRenewals(data) {
     tenant.suspensionEnforcedAt = name ? (tenant.suspensionEnforcedAt || now.toISOString()) : "";
     tenant.updatedAt = now.toISOString();
     if (name) {
-      renewalActions.push({ type: "fallback", tenantId: tenant.id, containerName: name, profile, toEmail, previousPlan });
+      renewalActions.push({ type: "fallback", tenantId: tenant.id, containerName: name, profile, toEmail, previousPlan, shopify: shopifyBilled });
     } else {
-      renewalActions.push({ type: "email", tenantId: tenant.id, toEmail, previousPlan });
+      renewalActions.push({ type: "email", tenantId: tenant.id, toEmail, previousPlan, shopify: shopifyBilled });
     }
   }
   return renewalActions;
@@ -11909,7 +12123,8 @@ async function persistDailySummaryLocked(summary) {
       }
       if (action.type === "fallback" || action.type === "email") {
         const tenant = (data.tenants || []).find((item) => item.id === action.tenantId);
-        emailRenewalMovedToFree(action.toEmail, tenant, action.previousPlan).catch(() => {});
+        if (action.shopify) emailShopifyPlanEnded(action.toEmail, tenant, action.previousPlan, shopifyEmailFounding(data, tenant)).catch(() => {});
+        else emailRenewalMovedToFree(action.toEmail, tenant, action.previousPlan).catch(() => {});
       }
     }
     if (lifecycleStateChanged) await writeDatabase(data);
@@ -13248,6 +13463,7 @@ async function customerDashboardData(data, session, requestedContainerId = "") {
     paymentProvider: requiresShopifyBilling(tenant) ? "shopify" : (tenant?.paymentProvider || ""),
     billingCurrency: billingCurrencyForTenant(tenant),
     shopifyPlanSelectionUrl: requiresShopifyBilling(tenant) ? shopifyPlanSelectionUrl(connectedShopifyShop || tenant?.shopifyShop) : "",
+    freeGraceUntil: requiresShopifyBilling(tenant) ? activeFreeGraceUntil(tenant) : "",
     requestsToday: todayLiveCount,
     requestsMonth,
     requestLimit,
@@ -14889,7 +15105,9 @@ const server = createServer(async (req, res) => {
         }
         if (result.created) {
           invalidateOwnerDashboardCache();
-          emailShopifyWorkspaceReady(result.email, result.fullName, shop).catch(() => {});
+          foundingSetupUrl()
+            .then((setupUrl) => emailShopifyWorkspaceReady(result.email, result.fullName, shop, result.founding, setupUrl))
+            .catch(() => {});
         }
         jsonResponse(res, 200, { linked: true, created: result.created, tenantId: result.tenant.id, tenantName: result.tenant.name || result.tenant.id });
         return;

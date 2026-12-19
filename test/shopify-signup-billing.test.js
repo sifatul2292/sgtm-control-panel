@@ -205,12 +205,76 @@ test("signup and login honour only the signed handoff cookie and clear it once u
 
 test("Free-tier emails send Shopify-billed workspaces to Shopify plan selection", () => {
   const ctx = vm.createContext({ requiresShopifyBilling, shopifyPlanSelectionUrl, shopifyShopForTenant });
-  vm.runInContext(extractFunction("upgradeCta"), ctx);
-  const shopify = ctx.upgradeCta({ shopifyBillingRequired: true, shopifyShop: "review-store.myshopify.com" }, "Upgrade now");
+  vm.runInContext([extractFunction("foundingFirstMonthUsd"), extractFunction("upgradeCta")].join("\n"), ctx);
+  const store = { shopifyBillingRequired: true, shopifyShop: "review-store.myshopify.com" };
+  const shopify = ctx.upgradeCta(store, "Upgrade now");
   assert.equal(shopify.href, "https://admin.shopify.com/store/review-store/apps/tagioo-tracking");
+  assert.equal(shopify.label, "Choose a plan in Shopify");
   assert.match(shopify.note, /billed through Shopify/);
+  assert.doesNotMatch(shopify.note, /View or change|Founding|\$3/);
   assert.doesNotMatch(shopify.note + shopify.label, /bKash|Nagad|Paddle|card/i);
   assert.equal(ctx.upgradeCta({ plan: "Free" }, "Upgrade now").href, "https://tagioo.com/#billing");
+
+  const founding = ctx.upgradeCta(store, "Upgrade now", { firstMonthUsd: 3, remaining: 10 });
+  assert.equal(founding.href, shopify.href);
+  assert.equal(founding.label, "Claim your $3 first month");
+  assert.match(founding.note, /Founding offer:<\/strong> your first month on any plan is <strong>\$3<\/strong>/);
+  assert.match(founding.note, /billed through Shopify/);
+  assert.doesNotMatch(founding.note + founding.label, /bKash|Nagad|Paddle|card/i);
+  // The founding offer never reaches a workspace billed outside Shopify.
+  assert.equal(ctx.upgradeCta({ plan: "Free" }, "Upgrade now", { firstMonthUsd: 3 }).note, "");
+});
+
+function renderShopifyWorkspaceEmail(...args) {
+  const sent = [];
+  const ctx = vm.createContext({
+    shopifyPlanSelectionUrl,
+    paddleUsdMonthly: { Starter: 30, Pro: 50, Enterprise: 100 },
+    sendEmail: async (message) => { sent.push(message); return { ok: true }; },
+  });
+  vm.runInContext([
+    extractFunction("escapeHtml"),
+    extractFunction("foundingFirstMonthUsd"),
+    extractFunction("emailShopifyWorkspaceReady", true),
+  ].join("\n"), ctx);
+  return ctx.emailShopifyWorkspaceReady(...args).then(() => sent[0]);
+}
+
+test("Shopify workspace email leads with the founding $3 first month", async () => {
+  const email = await renderShopifyWorkspaceEmail("owner@example.com", "Sifatul Alam", "review-store.myshopify.com",
+    { firstMonthUsd: 3, remaining: 10 }, "https://calendly.com/hello-tagioo/30min");
+  assert.equal(email.to, "owner@example.com");
+  assert.equal(email.subject, "Your Tagioo workspace is ready: your first month is $3");
+  assert.match(email.bodyHtml, /Welcome, Sifatul!/);
+  assert.match(email.bodyHtml, /\$3 for your first month \+ free setup/);
+  assert.match(email.bodyHtml, /Starter \$30, Pro \$50 or Enterprise \$100 a month on your Shopify bill/);
+  assert.match(email.bodyHtml, /href="https:\/\/admin\.shopify\.com\/store\/review-store\/apps\/tagioo-tracking"[^>]*>Claim your \$3 first month/);
+  assert.match(email.bodyHtml, /href="https:\/\/calendly\.com\/hello-tagioo\/30min"/);
+  assert.match(email.bodyHtml, /Forgot password/);
+  // Free is no longer the headline: no "ready on the Free plan".
+  assert.doesNotMatch(email.bodyHtml, /on the <strong>Free<\/strong> plan/);
+  assert.doesNotMatch(email.bodyHtml, /bKash|Nagad|Paddle|card/i);
+});
+
+test("Shopify workspace email asks for a reply when no booking link is set", async () => {
+  const email = await renderShopifyWorkspaceEmail("owner@example.com", "", "review-store.myshopify.com", { firstMonthUsd: 3 }, "");
+  assert.match(email.bodyHtml, /Welcome, there!/);
+  assert.match(email.bodyHtml, /Reply to this email and we'll set up your tracking with you/);
+  assert.doesNotMatch(email.bodyHtml, /calendly/);
+});
+
+test("Shopify workspace email drops the $3 offer once the store cannot claim it", async () => {
+  const email = await renderShopifyWorkspaceEmail("owner@example.com", "Sifatul", "review-store.myshopify.com", null, "https://calendly.com/x");
+  assert.equal(email.subject, "Your Tagioo workspace for Shopify is ready");
+  assert.doesNotMatch(email.bodyHtml, /\$3|Founding|founding/);
+  assert.match(email.bodyHtml, /Open Tagioo in Shopify/);
+  assert.match(email.bodyHtml, /15,000 tracked events every 30 days are included while you choose a plan/);
+});
+
+test("new Shopify workspaces get the founding offer the store can still claim", () => {
+  assert.match(extractFunction("createShopifyAppWorkspace", true), /founding: shopifyBillingOffer\(data, tenant\)\.founding/);
+  const route = extractBetween('if (pathname === "/api/integrations/shopify/workspace" && req.method === "POST")', 'const loaded = await readDatabaseCached();');
+  assert.match(route, /emailShopifyWorkspaceReady\(result\.email, result\.fullName, shop, result\.founding, setupUrl\)/);
 });
 
 test("Shopify workspaces never receive Tagioo's manual invoices or payment numbers", async () => {

@@ -249,6 +249,51 @@ Deployed through the Hostinger web terminal on srv1736566.
 - **After the deploy:** this Chrome was signed out of tagioo.com. The owner needs to
   sign in again there.
 
+## Part 3: Free-limit grace and one-click upgrade (local, not deployed)
+
+A Shopify app can't upgrade a merchant by itself, because Shopify requires their
+approval. So instead of pausing the moment a merchant reaches 15,000 events:
+
+- **Grace period.** In a Shopify-billed workspace, `enforceFreeTierUsage` keeps the
+  container running for 48 hours after the 15,000-event cap (`freeGraceUntil`,
+  `freeGraceCycleStart`).
+  - The grace ends early at 30,000 events (`FREE_GRACE_EVENT_CEILING`), so the small
+    Free container is protected.
+  - Each cycle gets one grace and one email ("tracking continues until <UTC time>",
+    with a button to Shopify plan selection).
+  - When the grace ends, the existing pause runs, along with the existing "paused"
+    email, whose button already points to Shopify.
+  - Workspaces billed outside Shopify are unchanged and pause at 15,000.
+- **One-click upgrade.**
+  - Dashboard banner: during the grace it reads "Tracking continues until …";
+    after it, "Tracking paused". On Shopify workspaces its button says **Choose a
+    plan in Shopify** and goes straight to that store's Shopify plan page.
+  - `app.js` is at v=122.
+- **Embedded app.**
+  - The workspace status call now returns `usage` (`used`, `limit`, `paused`,
+    `graceUntil`). The app shows a banner at 80%+, during the grace, or when paused,
+    each with a **Choose a plan** button.
+  - The usage arrives after the page has loaded, so a slow Tagioo answer never
+    delays the app.
+  - Paid stores skip the usage lookup.
+- **After approval.** Once the merchant approves a plan, the existing
+  return-from-Shopify sync moves the workspace to the paid plan. If it was
+  already paused, this restarts the container.
+- **Tests.**
+  - Panel: `test/shopify-free-grace.test.js` (6 tests) covers the grace start and its
+    single email, expiry, the 30,000 ceiling, workspaces billed outside Shopify, a
+    stale grace from a previous cycle, and the app usage payload. The full suite
+    passes 208 of 211; the 3 failures already failed before.
+  - App: 15 of 15 tests, lint, build and `tsc` pass.
+- **Local run.**
+  - A workspace seeded with 15,500 events started a 48-hour grace on the first
+    tick. Its grace email fired, the status API reported `paused: false` with the
+    grace end, and the dashboard banner showed the grace end and the Choose a plan
+    in Shopify button, which goes to Shopify plan selection.
+  - After the grace was forced to expire, the next tick paused the workspace and
+    the "paused" email fired. The banner switched to "Tracking paused" with the
+    same button.
+
 ## Resubmission note for the Partner Dashboard
 
 > Fixed 1.2.1. Merchants who install Tagioo from Shopify are billed only through

@@ -68,6 +68,8 @@ function workspaceContext(data) {
     publicCustomerAccount: (account) => account,
     resourceProfileForPlan: () => ({ monthlyRequestLimit: 15000, containerLimit: 1, domainLimit: 1 }),
     monthlyAmountForPlan: () => 0,
+    // The welcome email shows the founding $3 offer this store can still claim.
+    shopifyBillingOffer: (_data, tenant) => ({ founding: tenant.plan === "Free" ? { firstMonthUsd: 3, remaining: 24 } : null }),
   });
   vm.runInContext([
     extractFunction("sanitizeId"),
@@ -86,6 +88,7 @@ test("the app creates one Free, Shopify-billed workspace per store with no usabl
   const created = await ctx.createShopifyAppWorkspace(input);
   assert.equal(created.ok, true);
   assert.equal(created.created, true);
+  assert.equal(created.founding.firstMonthUsd, 3);
   assert.equal(writes(), 1);
   const tenant = data.tenants[0];
   assert.equal(tenant.id, "review-store");

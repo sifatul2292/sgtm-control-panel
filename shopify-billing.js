@@ -62,10 +62,34 @@ export function shopifyHandoverFor(tenant, now = Date.now()) {
 
 // Founding $3 first month on Shopify: same shared limit and once-per-store rule
 // as the Paddle checkout (a store that already paid a subscription doesn't get it).
+// A plan the owner gave for free (isShopifyOwnerGrant) was never paid for.
 export function shopifyFoundingEligible(tenant, foundingOpen) {
   if (!tenant || !foundingOpen) return false;
   if (tenant.foundingOffer || tenant.paddleSubscriptionId || tenant.lastPaddleSubscriptionId) return false;
-  return !(tenant.paymentStatus === "paid" && tenant.plan !== "Free");
+  return !(tenant.paymentStatus === "paid" && tenant.plan !== "Free" && !isShopifyOwnerGrant(tenant));
+}
+
+// Owner plan changes from the Tagioo admin. Paddle and paid Shopify plans change
+// only through their provider. A Shopify store on Free can be given a plan: it
+// becomes a free owner grant (isShopifyOwnerGrant). "" when the change may go ahead.
+export function ownerPlanChangeBlocker(tenant) {
+  if (!tenant) return "Customer not found.";
+  if (tenant.paymentProvider === "paddle" || (tenant.paymentProvider === "shopify" && tenant.plan !== "Free")) {
+    return "This subscription is managed by its billing provider.";
+  }
+  if (tenant.lifetimeAccess) return "Disable lifetime access before changing this customer's plan.";
+  return "";
+}
+
+// A paid plan the owner gave a Shopify store from the admin: no Shopify charge,
+// no Tagioo invoice. It ends at renewalDate (back to Free), and a plan the store
+// picks in Shopify replaces it. Shopify stores cannot pay Tagioo by card or
+// bKash, so a "manual" paid plan on one is such a grant, unless it is a paid
+// tagioo.com plan still being handed over to Shopify (shopifyHandover).
+export function isShopifyOwnerGrant(tenant) {
+  return Boolean(tenant && requiresShopifyBilling(tenant) && tenant.plan !== "Free"
+    && tenant.paymentProvider === "manual" && !tenant.lifetimeAccess
+    && !(tenant.shopifyHandover && !tenant.shopifyHandover.completedAt));
 }
 
 // A workspace waiting on a manual claim must settle that first; flipping it to
