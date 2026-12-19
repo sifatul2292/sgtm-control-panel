@@ -958,19 +958,14 @@ async function authenticateLogin(username, password) {
     };
   }
 
-  // Keep the data snapshot used for authentication long enough to decide whether
-  // this rare account needs the unpaid-signup release. Most customer logins can
-  // then redirect after one database parse instead of doing a second parse just
-  // to discover that there is nothing to change.
-  const readGeneration = dbWriteGeneration;
-  const loaded = await readDatabase();
+  // The read cache is invalidated by every write and by any change to the file,
+  // so it is current here, and the redirected shell's checkout gate reuses the
+  // same snapshot instead of decrypting and parsing the file again.
+  const loaded = await readDatabaseCached();
   const account = (loaded.data.customerAccounts || []).find(
     (item) => item.username === String(username || "").trim()
   ) || null;
   if (account && account.status === "active" && verifyPassword(password, account.passwordHash)) {
-    // The redirected shell's checkout gate reads the same fresh snapshot. Prime
-    // the short-lived read cache so it does not decrypt and parse the file again.
-    if (readGeneration === dbWriteGeneration) dbReadCacheEntry = { at: Date.now(), loaded };
     const tenant = (loaded.data.tenants || []).find((item) => item.id === account.tenantId) || null;
     return {
       username: account.username,
@@ -5142,7 +5137,7 @@ function serializeEventRow(item) {
   };
 }
 
-async function readDatabase() {
+async function readDatabase({ shared = false } = {}) {
   // A fresh read allocates another complete snapshot. Do not keep the cached
   // snapshot rooted while parsing it (especially on mutating auth/billing paths).
   dbReadCacheEntry = null;
@@ -5183,7 +5178,7 @@ async function readDatabase() {
         payments: parsed.payments || [],
         alerts: parsed.alerts || [],
         integrations: parsed.integrations || []
-      }, parsed)
+      }, parsed, { shared })
     };
   } catch (error) {
     if (error.code === "ENOENT") {
@@ -5199,33 +5194,40 @@ async function readDatabase() {
   }
 }
 
-// Short-TTL, in-flight-deduped read cache. The owner dashboard build fires ~7
-// readDatabase() calls concurrently (6 collectors + catalog), each re-parsing
-// the whole history.json — the dominant cost (~3.5s). This shares ONE parse
-// across the burst. READ-ONLY callers only; mutating paths use readDatabase()
-// directly (fresh copy) and writeDatabase() invalidates this cache.
-const DB_READ_CACHE_TTL_MS = Number(process.env.DB_READ_CACHE_TTL_MS || 5000);
-let dbReadCacheEntry = null;   // { at, loaded }
-let dbReadInFlight = null;     // Promise<loaded>
+// Parsed-snapshot cache for READ-ONLY callers; mutating paths use readDatabase()
+// directly (fresh copy). Decrypting and parsing history.json blocks the event
+// loop for seconds on the VPS, so a snapshot is reused for as long as the file
+// is unchanged: writeDatabase() bumps dbWriteGeneration, and a stat() of the file
+// (inode, size, mtime) catches out-of-process edits such as repair scripts or a
+// manual restore. Concurrent callers share one in-flight parse.
+let dbReadCacheEntry = null;   // { version, loaded }
+let dbReadInFlight = null;     // { version, promise }
 let dbWriteGeneration = 0;
 
+async function databaseFileVersion() {
+  const info = await stat(databasePath).catch(() => null);
+  return `${dbWriteGeneration}:${info ? `${info.ino}:${info.size}:${info.mtimeMs}` : "missing"}`;
+}
+
 async function readDatabaseCached() {
-  const now = Date.now();
-  if (dbReadCacheEntry && now - dbReadCacheEntry.at < DB_READ_CACHE_TTL_MS) {
-    return dbReadCacheEntry.loaded;
-  }
-  if (dbReadInFlight) return dbReadInFlight;
-  // Release an expired snapshot before allocating its replacement. Keeping
+  const version = await databaseFileVersion();
+  if (dbReadCacheEntry?.version === version) return dbReadCacheEntry.loaded;
+  if (dbReadInFlight?.version === version) return dbReadInFlight.promise;
+  // Release an outdated snapshot before allocating its replacement. Keeping
   // both full parsed databases alive doubled peak heap during cache refreshes.
   dbReadCacheEntry = null;
-  dbReadInFlight = readDatabase()
-    .then((loaded) => {
-      if (loaded.available) dbReadCacheEntry = { at: Date.now(), loaded };
-      dbReadInFlight = null;
-      return loaded;
-    })
-    .catch((error) => { dbReadInFlight = null; throw error; });
-  return dbReadInFlight;
+  const promise = readDatabase({ shared: true }).then((loaded) => {
+    // A newer read may have replaced this one while it was parsing.
+    if (dbReadInFlight?.promise !== promise) return loaded;
+    dbReadInFlight = null;
+    if (loaded.available) dbReadCacheEntry = { version, loaded };
+    return loaded;
+  }, (error) => {
+    if (dbReadInFlight?.promise === promise) dbReadInFlight = null;
+    throw error;
+  });
+  dbReadInFlight = { version, promise };
+  return promise;
 }
 
 async function writeDatabase(data) {
@@ -11336,6 +11338,16 @@ async function persistDailySummary(summary) {
   return withDbLock(() => persistDailySummaryLocked(summary));
 }
 
+// Per-tenant event detail (tenantEventHistory) is one gzip archive inside
+// history.json. Touching it unpacks, re-serializes and re-packs every tenant's
+// retained days on the main thread, which stalled the panel for seconds on every
+// cycle. Refresh those snapshots at most this often (and on a new day); daily
+// request counts, which billing and Free-tier enforcement read, still persist
+// every cycle.
+const EVENT_HISTORY_SNAPSHOT_INTERVAL_MS = Number(process.env.EVENT_HISTORY_SNAPSHOT_INTERVAL_MS || 10 * 60 * 1000);
+let eventHistorySnapshotAt = 0;
+let eventHistorySnapshotDay = "";
+
 async function persistDailySummaryLocked(summary) {
   const loaded = await readDatabase();
   // Only a DB read failure blocks persistence. An unavailable shared-log summary must
@@ -11354,6 +11366,8 @@ async function persistDailySummaryLocked(summary) {
 
   const data = loaded.data;
   const today = localDateKey();
+  const snapshotEventHistory = today !== eventHistorySnapshotDay
+    || Date.now() - eventHistorySnapshotAt >= EVENT_HISTORY_SNAPSHOT_INTERVAL_MS;
   if (summary.available) {
     // Same guard as storeTenantEventSnapshot: a freshly rotated log undercounts the
     // day, so never replace today's stored snapshot with a smaller one.
@@ -11376,7 +11390,6 @@ async function persistDailySummaryLocked(summary) {
   //     causing requestsMonth to reset to today-only after every nightly log rotation.
   const allTenants = [...(data.tenants || []), ...(data.owner?.customers || []), ...(data.customers?.tenants || [])];
   if (!data.tenantDailyRequests) data.tenantDailyRequests = {};
-  if (!data.tenantEventHistory) data.tenantEventHistory = {};
 
   // Source 1: shared log host counts (multi-tenant setups where one log covers all)
   if (allTenants.length && Array.isArray(summary.hosts) && summary.hosts.length) {
@@ -11397,7 +11410,7 @@ async function persistDailySummaryLocked(summary) {
         // and never lower today's stored count (rotated log undercounts the day).
         const existingCount = Number(data.tenantDailyRequests[tenant.id][today] || 0);
         data.tenantDailyRequests[tenant.id][today] = Math.max(existingCount, tenantHostCount);
-        storeTenantEventSnapshot(data, tenant.id, filterRequestSummaryForTenant(summary, tenant), today);
+        if (snapshotEventHistory) storeTenantEventSnapshot(data, tenant.id, filterRequestSummaryForTenant(summary, tenant), today);
       }
     }
   }
@@ -11420,7 +11433,7 @@ async function persistDailySummaryLocked(summary) {
         // Take the max: dedicated log count wins over the shared-log count (which would be 0)
         const existing = Number(data.tenantDailyRequests[tenant.id][today] || 0);
         data.tenantDailyRequests[tenant.id][today] = Math.max(existing, liveCount);
-        storeTenantEventSnapshot(data, tenant.id, todaySummary, today);
+        if (snapshotEventHistory) storeTenantEventSnapshot(data, tenant.id, todaySummary, today);
       }
     }));
   }
@@ -11434,7 +11447,7 @@ async function persistDailySummaryLocked(summary) {
       }
     }
   }
-  pruneTenantEventHistory(data.tenantEventHistory, 30);
+  if (snapshotEventHistory) pruneTenantEventHistory(data.tenantEventHistory, 30);
 
   // Repair/expire paid rows before Free enforcement so a legacy owner-granted
   // paid plan cannot be capped as Free during the same tick.
@@ -11446,6 +11459,10 @@ async function persistDailySummaryLocked(summary) {
 
   try {
     await writeDatabase(data);
+    if (snapshotEventHistory) {
+      eventHistorySnapshotAt = Date.now();
+      eventHistorySnapshotDay = today;
+    }
     let lifecycleStateChanged = false;
     for (const action of renewalActions) {
       let resumed = null;
@@ -11480,7 +11497,6 @@ async function persistDailySummaryLocked(summary) {
       path: databasePath,
       retentionDays: config.historyRetentionDays,
       tenantDailyRequests: data.tenantDailyRequests || {},
-      tenantEventHistory: data.tenantEventHistory || {},
       daily: Object.values(data.daily).sort((a, b) => b.date.localeCompare(a.date))
     };
   } catch (error) {
@@ -11490,7 +11506,6 @@ async function persistDailySummaryLocked(summary) {
       message: "Summary database could not be written.",
       detail: error.message,
       tenantDailyRequests: data.tenantDailyRequests || {},
-      tenantEventHistory: data.tenantEventHistory || {},
       daily: Object.values(data.daily).sort((a, b) => b.date.localeCompare(a.date))
     };
   }
@@ -11500,7 +11515,8 @@ async function persistDailySummaryLocked(summary) {
 // and per-tenant counts WITHOUT the expensive persistence work (per-tenant log
 // scans, free-tier/renewal enforcement, and the full DB write). Persistence is
 // done on a background timer instead (runPersistenceCycle), so dashboard loads
-// only read.
+// only read. tenantEventHistory is left out on purpose: the owner payload never
+// uses it, and reading it unpacks the whole event archive on the main thread.
 async function getHistorySummary() {
   const loaded = await readDatabaseCached();
   const data = loaded.data;
@@ -11509,7 +11525,6 @@ async function getHistorySummary() {
     path: databasePath,
     retentionDays: config.historyRetentionDays,
     tenantDailyRequests: data.tenantDailyRequests || {},
-    tenantEventHistory: data.tenantEventHistory || {},
     daily: Object.values(data.daily || {}).sort((a, b) => b.date.localeCompare(a.date))
   };
 }
@@ -11521,9 +11536,12 @@ let persistenceCycleRunning = false;
 async function runPersistenceCycle() {
   if (persistenceCycleRunning) return;
   persistenceCycleRunning = true;
+  const startedAt = Date.now();
   try {
     const summary = await summarizeRequestsToday(config.accessLog);
     await persistDailySummary(summary);
+    const took = Date.now() - startedAt;
+    if (took > 2000) console.warn(`[persistence] cycle took ${took}ms`);
   } catch (error) {
     console.error("[persistence] cycle error:", error.message);
   } finally {
@@ -12444,46 +12462,57 @@ async function getCustomerDashboardDataCached(session, containerId = "") {
 
 // ── Owner dashboard cache (stale-while-revalidate) ──────────────────────────
 // The owner payload is expensive to build (Docker stats, Nginx log scans,
-// per-tenant usage). Serve a cached copy instantly and refresh in the
-// background so the admin panel loads immediately instead of blocking on the
-// full rebuild every time.
+// per-tenant usage). It is rebuilt only when an owner loads the dashboard or,
+// while an owner is using the panel, when a mutation invalidates it. There is
+// no interval rebuild: a 30-second warmer that also restarted on every mutation
+// kept rebuilding with nobody watching and stalled every other request.
 const OWNER_DASHBOARD_FRESH_MS = Number(process.env.OWNER_DASHBOARD_FRESH_MS || 8000);
 // Serve a stale-but-instant copy for up to an hour so an owner logging in after
 // idle never blocks on a cold rebuild — they get the last payload immediately
 // and it refreshes in the background.
 const OWNER_DASHBOARD_STALE_MS = Number(process.env.OWNER_DASHBOARD_STALE_MS || 3600000);
-let ownerDashboardCache = null;       // { payload, at, refreshing }
+// A stale load waits this long for the refresh it starts, so the owner usually
+// sees current numbers; a slower build falls back to the stale copy.
+const OWNER_DASHBOARD_STALE_WAIT_MS = Number(process.env.OWNER_DASHBOARD_STALE_WAIT_MS || 2500);
+// An owner counts as active for this long after loading the dashboard.
+const OWNER_DASHBOARD_ACTIVE_MS = 15 * 60 * 1000;
+let ownerDashboardCache = null;       // { payload, at, dirty }
 let ownerDashboardLastAccess = 0;
 let ownerDashboardBuildInFlight = null;
+let ownerDashboardGeneration = 0;             // bumped by every invalidation
+let ownerDashboardStructuralGeneration = 0;   // generation of the latest structural one
 
 // Mark the cache dirty WITHOUT dropping it: keep serving the last payload
 // instantly and rebuild in the background. Nulling it would force the next
 // load to block on a full cold build right after an owner action.
 function invalidateOwnerDashboardCache({ structural = false } = {}) {
+  ownerDashboardGeneration += 1;
   // Container creation/deletion changes which rows exist. Serving the previous
   // list while a background refresh runs makes a successful new container look
   // as if it disappeared, so structural mutations deliberately force one fresh
   // build. Routine status/count updates retain stale-while-revalidate behavior.
   if (structural) {
+    ownerDashboardStructuralGeneration = ownerDashboardGeneration;
     ownerDashboardCache = null;
     return;
   }
   if (!ownerDashboardCache) return;
-  ownerDashboardLastAccess = Date.now();
-  if (!ownerDashboardCache.refreshing) refreshOwnerDashboardCache().catch(() => {});
+  ownerDashboardCache.dirty = true;
+  // Customer, webhook and Shopify app mutations are not owner activity: with no
+  // owner on the panel, the next owner load rebuilds instead.
+  if (Date.now() - ownerDashboardLastAccess < OWNER_DASHBOARD_ACTIVE_MS) refreshOwnerDashboardCache().catch(() => {});
 }
 
 function refreshOwnerDashboardCache() {
   if (ownerDashboardBuildInFlight) return ownerDashboardBuildInFlight;
-  if (ownerDashboardCache) ownerDashboardCache.refreshing = true;
+  const generation = ownerDashboardGeneration;
   ownerDashboardBuildInFlight = getDashboardData()
     .then((payload) => {
-      ownerDashboardCache = { payload, at: Date.now(), refreshing: false };
+      // Rows changed during the build: don't cache rows that may be missing.
+      if (ownerDashboardStructuralGeneration > generation) return payload;
+      // Any other mutation during the build may not be in this payload yet.
+      ownerDashboardCache = { payload, at: Date.now(), dirty: generation !== ownerDashboardGeneration };
       return payload;
-    })
-    .catch((error) => {
-      if (ownerDashboardCache) ownerDashboardCache.refreshing = false;
-      throw error;
     })
     .finally(() => { ownerDashboardBuildInFlight = null; });
   return ownerDashboardBuildInFlight;
@@ -12493,11 +12522,12 @@ async function getDashboardDataCached() {
   const now = Date.now();
   ownerDashboardLastAccess = now;
   const entry = ownerDashboardCache;
-  if (entry && now - entry.at < OWNER_DASHBOARD_FRESH_MS) {
+  if (entry && !entry.dirty && now - entry.at < OWNER_DASHBOARD_FRESH_MS) {
     return { ...entry.payload, timing: { ...(entry.payload.timing || {}), cache: "fresh" } };
   }
   if (entry && now - entry.at < OWNER_DASHBOARD_STALE_MS) {
-    if (!entry.refreshing) refreshOwnerDashboardCache().catch(() => {});
+    const refreshed = await withTimeout(refreshOwnerDashboardCache().catch(() => null), OWNER_DASHBOARD_STALE_WAIT_MS, null);
+    if (refreshed) return { ...refreshed, timing: { ...(refreshed.timing || {}), cache: "refreshed" } };
     return { ...entry.payload, timing: { ...(entry.payload.timing || {}), cache: "stale" } };
   }
   const startedAt = Date.now();
@@ -12507,17 +12537,6 @@ async function getDashboardDataCached() {
     timing: { ...(payload.timing || {}), dashboardMs: Date.now() - startedAt, cache: "miss" }
   };
 }
-
-// Keep the payload hot while an owner is actively using the panel; idle after
-// 15 minutes of no access so an unattended server isn't running Docker/Nginx
-// collectors forever.
-const OWNER_DASHBOARD_WARM_MS = Number(process.env.OWNER_DASHBOARD_WARM_MS || 30000);
-const ownerDashboardWarmer = setInterval(() => {
-  if (Date.now() - ownerDashboardLastAccess > 15 * 60 * 1000) return;
-  if (ownerDashboardCache?.refreshing) return;
-  refreshOwnerDashboardCache().catch(() => {});
-}, OWNER_DASHBOARD_WARM_MS);
-ownerDashboardWarmer.unref?.();
 
 function provisioningRequestsForTenant(data, tenantId, containerId = "") {
   const setupIds = new Set((data.customerSetup?.requests || [])
@@ -15973,7 +15992,6 @@ server.listen(config.port, config.host, () => {
   // Prioritize the first owner paint after a restart. The persistence sweep scans
   // every tenant log and can take many seconds; run it only after the dashboard
   // cache is ready instead of making cache warming wait behind it.
-  ownerDashboardLastAccess = Date.now();
   refreshOwnerDashboardCache()
     .catch(() => {})
     .finally(() => { runPersistenceCycle(); });
