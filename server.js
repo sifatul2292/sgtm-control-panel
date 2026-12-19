@@ -2044,10 +2044,11 @@ const event = {
   user: user,
   properties: properties
 };
+// No partner_name: TikTok accepts only partner names it has registered and
+// rejects the whole request (code 40002) for any other value.
 const body = {
   event_source: 'web',
   event_source_id: data.pixelId,
-  partner_name: 'TagiooServerGTM',
   data: [event]
 };
 // The test code goes out only while the container runs in Preview/debug, so a
