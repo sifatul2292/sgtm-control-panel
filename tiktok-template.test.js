@@ -61,6 +61,8 @@ test("TikTok server template imports fully configured", async () => {
   });
   await Promise.resolve();
   assert.equal(sent.body.event_source_id, "PIXEL");
+  // TikTok rejects unregistered partner names with code 40002.
+  assert.equal("partner_name" in sent.body, false);
   assert.equal(sent.body.data[0].event, "CompletePayment");
   assert.equal(sent.body.data[0].event_id, "order-42");
   assert.equal(sent.body.data[0].properties.contents[0].content_id, "sku-1");
