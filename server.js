@@ -256,7 +256,6 @@ const PURCHASE_ESTIMATE_WINDOW_MS = 5 * 60 * 1000;
 const EVENT_ESTIMATE_WINDOW_MS = 10 * 1000;
 const DASHBOARD_COMMAND_TIMEOUT_MS = 1000;
 const DOCKER_INSPECT_TIMEOUT_MS = 700;
-const DOCKER_LOG_TIMEOUT_MS = 600;
 const SSL_NETWORK_TIMEOUT_MS = 1000;
 const SUMMARY_CACHE_TTL_MS = Number(process.env.SUMMARY_CACHE_TTL_MS || 30000);
 // Customer summaries are less time-sensitive than owner real-time view.
@@ -5125,30 +5124,42 @@ async function addDockerInspectState(containers) {
   });
 }
 
-// Live per-container CPU/memory from `docker stats`. Read-only snapshot
-// (--no-stream). Merged onto containers by name; missing stats (e.g. stopped
-// container) leave the fields null so the UI can show "—".
+// Live per-container CPU/memory from `docker stats`. `docker stats --no-stream`
+// samples for ~2s, so it never runs on the owner dashboard build path: the build
+// merges the last snapshot and kicks a background refresh at most once a minute.
+// Missing stats (first build, stopped container) leave the fields null → "—".
+const DOCKER_STATS_REFRESH_MS = 60000;
+const DOCKER_STATS_TIMEOUT_MS = 5000;
+let dockerStatsSnapshot = { byName: new Map(), at: 0, refreshing: false };
+
+function refreshDockerStatsInBackground() {
+  if (dockerStatsSnapshot.refreshing || Date.now() - dockerStatsSnapshot.at < DOCKER_STATS_REFRESH_MS) return;
+  dockerStatsSnapshot.refreshing = true;
+  command("docker", ["stats", "--no-stream", "--format", "{{json .}}"], { timeout: DOCKER_STATS_TIMEOUT_MS })
+    .then((stats) => {
+      if (!stats.ok) return;
+      const byName = new Map();
+      for (const line of stats.stdout.split("\n").filter(Boolean)) {
+        try {
+          const row = JSON.parse(line);
+          if (row.Name) byName.set(row.Name, row);
+        } catch {
+          // ignore malformed stats line
+        }
+      }
+      dockerStatsSnapshot.byName = byName;
+    })
+    .catch(() => {})
+    .finally(() => {
+      dockerStatsSnapshot.at = Date.now();
+      dockerStatsSnapshot.refreshing = false;
+    });
+}
+
 async function addDockerStats(containers) {
   if (!containers.length) return containers;
-
-  const stats = await command("docker", [
-    "stats",
-    "--no-stream",
-    "--format",
-    "{{json .}}"
-  ], { timeout: DOCKER_INSPECT_TIMEOUT_MS });
-
-  if (!stats.ok) return containers;
-
-  const byName = new Map();
-  for (const line of stats.stdout.split("\n").filter(Boolean)) {
-    try {
-      const row = JSON.parse(line);
-      if (row.Name) byName.set(row.Name, row);
-    } catch {
-      // ignore malformed stats line
-    }
-  }
+  refreshDockerStatsInBackground();
+  const byName = dockerStatsSnapshot.byName;
 
   const parsePercent = (value) => {
     const num = parseFloat(String(value || "").replace("%", ""));
@@ -5172,52 +5183,11 @@ async function addDockerStats(containers) {
   });
 }
 
-async function getDockerLogs(containers) {
-  if (!containers.length) {
-    return unavailable("No containers found for Docker log preview.");
-  }
-
-  const running = containers.find((container) => container.state === "running") || containers[0];
-  const logs = await command("docker", [
-    "logs",
-    "--timestamps",
-    "--tail",
-    String(config.logTailLines),
-    running.id
-  ], { timeout: DOCKER_LOG_TIMEOUT_MS });
-
-  if (!logs.ok) {
-    return unavailable("Docker logs are not available.", logs.stderr || logs.error);
-  }
-
-  return {
-    available: true,
-    container: running.name,
-    containerId: running.id,
-    lines: filterDockerLogLines(splitLines([logs.stdout, logs.stderr].filter(Boolean).join("\n")))
-  };
-}
-
 function splitLines(value) {
   return String(value || "")
     .split("\n")
     .map((line) => line.trimEnd())
     .filter(Boolean);
-}
-
-function filterDockerLogLines(lines) {
-  return lines.filter((line) => {
-    const lower = line.toLowerCase();
-    return !config.dockerLogExclude.some((pattern) => lower.includes(pattern.toLowerCase()));
-  });
-}
-
-function filterLogLinesForHosts(lines) {
-  if (!config.trackingHosts.length) return lines;
-  return lines.filter((line) => {
-    const lower = line.toLowerCase();
-    return config.trackingHosts.some((host) => lower.includes(host.toLowerCase()));
-  });
 }
 
 async function tailFile(pathname, lineCount) {
@@ -7062,6 +7032,30 @@ async function verifyTenantTracking(tenant) {
   return { ok: Boolean(checks.container?.ok && checks.ga4?.ok && checks.meta?.ok), checks, at: new Date().toISOString() };
 }
 
+// The tracking config of the container a Shopify store is connected to (the
+// Tagioo app records the shop on it), else the workspace's primary container.
+function shopifyTrackingEntry(tenant, requests, shop) {
+  const entries = scopedTrackingEntries(tenant, requests);
+  return entries.find((entry) => entry.tracking?.shopify?.shop === shop) || entries[0] || null;
+}
+
+// Web GTM template for the Shopify app's optional web container: the Shopify
+// variant (page_view custom event from the Tagioo web GTM theme app embed),
+// GA4 plus Meta when the container has a pixel id. Google Ads and TikTok ids
+// are not stored on the container, so those come from the Setup guide.
+function shopifyWebTemplateInput(tracking = {}) {
+  const pixelId = String(tracking.meta?.pixelId || "");
+  return {
+    platform: "shopify",
+    businessType: "ecommerce",
+    destinations: pixelId ? ["ga4", "meta"] : ["ga4"],
+    trackingDomain: tracking.domain || "",
+    ga4MeasurementId: tracking.measurementId || "",
+    metaPixelId: pixelId,
+    currency: tracking.currency || "USD"
+  };
+}
+
 // Persist the latest verification result so the Setup Assistant can show it on load.
 async function recordTenantVerify(tenantId, result, containerId = "") {
   if (!tenantId) return;
@@ -7108,6 +7102,9 @@ async function saveTenantTrackingConfig(tenantId, input, containerId = "") {
       if (domain) tracking.domain = domain;
       if (platform) tracking.platform = input.businessType === "saas" ? "custom" : platform;
       if (["ecommerce", "lead", "general", "saas"].includes(input.businessType)) tracking.businessType = input.businessType;
+      // Store currency, so the Setup guide opens with it filled in next time.
+      const currency = String(input.currency || "").trim().toUpperCase();
+      if (/^[A-Z]{3}$/.test(currency)) tracking.currency = currency;
       if (input.setupAssistantCompleted) {
         tracking.setupAssistantCompletedAt = new Date().toISOString();
         tracking.webGtmContainerId = String(input.webGtmContainerId || "").trim().toUpperCase();
@@ -7159,6 +7156,7 @@ function publicTenantTracking(tenant, scopedTracking = null) {
     measurementId: tracking.measurementId || "",
     platform: tracking.platform || "",
     businessType: tracking.businessType || "ecommerce",
+    currency: tracking.currency || "",
     setupAssistantCompletedAt: tracking.setupAssistantCompletedAt || "",
     webGtmContainerId: tracking.webGtmContainerId || "",
     shopify: tracking.shopify?.shop ? {
@@ -10685,12 +10683,14 @@ function buildOwnerDashboard({ customers, docker, ssl, orders, requestSummary, u
       subscriptionStatus,
       paymentStatus,
       renewalDate,
-      monthlyAmount: Number(customer.monthlyAmount || monthlyAmountForPlan(plan)),
+      monthlyAmount: Number(customer.monthlyAmount || (["paddle", "shopify"].includes(customer.paymentProvider) ? paddleUsdMonthly[plan] || 0 : monthlyAmountForPlan(plan))),
       customerContainers,
       requestedContainers: customerContainers.filter((container) => container.status === "requested").length,
       requestsToday,
       requestsMonth,
       usagePeriod: periodUsage?.period || usage.period || "",
+      lastEventDate: periodUsage?.lastEventDate || (requestsToday > 0 ? localDateKey() : ""),
+      events7d: Number(periodUsage?.events7d || 0),
       requestLimit,
       usagePercent,
       usageStatus: requestLimit && usagePercent >= 100 ? "over_limit" : requestLimit && usagePercent >= 80 ? "warning" : "healthy",
@@ -12038,11 +12038,7 @@ async function persistDailySummaryLocked(summary) {
     });
     for (const tenant of allTenants) {
       if (!tenant?.id) continue;
-      const tenantHostCount = summaryHasHostInfo
-        ? summary.hosts
-          .filter((h) => hostMatchesTenant(h.key || h.name, tenant))
-          .reduce((s, h) => s + Number(h.count || 0), 0)
-        : Number(summary.count || 0);
+      const tenantHostCount = sharedLogCountForTenant(summary, tenant, summaryHasHostInfo);
       if (!data.tenantDailyRequests[tenant.id]) data.tenantDailyRequests[tenant.id] = {};
       if (tenantHostCount > 0) {
         // Only overwrite if the shared log actually has data for this tenant,
@@ -12632,10 +12628,18 @@ async function getSslFromDomain(domain, port) {
     : unavailable("SSL expiry date could not be parsed.", x509.stdout);
 }
 
-async function getSslSummary() {
+async function getSslSummaryUncached() {
   if (config.sslCertPath) return getSslFromCertFile(config.sslCertPath);
   if (config.sslDomain) return getSslFromDomain(config.sslDomain, config.sslPort);
   return unavailable("Set SSL_CERT_PATH or SSL_DOMAIN to enable SSL expiry checks.");
+}
+
+// Certificate expiry moves once a day at most, but the domain probe is an
+// `openssl s_client` network round-trip (up to SSL_NETWORK_TIMEOUT_MS). Cache it
+// for 30 min (stale copy served while refreshing) so it never gates a build.
+const SSL_SUMMARY_TTL_MS = 30 * 60 * 1000;
+async function getSslSummary() {
+  return cachedSummary(`ssl:${config.sslCertPath}:${config.sslDomain}:${config.sslPort}`, getSslSummaryUncached, { ttl: SSL_SUMMARY_TTL_MS });
 }
 
 function buildDeploymentChecks({ docker, requestSummary, accessLog, errorLog, ssl, database }) {
@@ -12796,37 +12800,38 @@ async function getSystemMetrics() {
   }
 }
 
+// Cheap readability probe for the owner build. The old build tailed both Nginx
+// logs on every rebuild only to feed the owner Event Logs view (now removed);
+// the remaining consumers (Deployment checks) only need "is it readable".
+async function logFileStatus(pathname) {
+  try {
+    await access(pathname, fsConstants.R_OK);
+    return { available: true, path: pathname, message: "Log file readable.", lines: [] };
+  } catch (error) {
+    return { available: false, path: pathname, message: "Log file could not be read.", detail: error.message, lines: [] };
+  }
+}
+
 async function getDashboardData() {
   const __t0 = Date.now();
   const __stage = {};
   let __mark = __t0;
   const __lap = (name) => { __stage[name] = Date.now() - __mark; __mark = Date.now(); };
+  // Owner build only. Docker stats and SSL are served from their own background
+  // caches; Docker logs / raw log tails / retained event lists fed only the
+  // removed owner Event Logs view and are no longer collected here.
   const [docker, requestSummary, accessLog, errorLog, ssl, system] = await Promise.all([
     getDockerSummary(),
     summarizeRequestsToday(config.accessLog),
-    tailFile(config.accessLog, config.logTailLines),
-    tailFile(config.errorLog, config.logTailLines),
+    logFileStatus(config.accessLog),
+    logFileStatus(config.errorLog),
     getSslSummary(),
     getSystemMetrics()
   ]);
   __lap("io");
 
-  const dockerLogs = docker.available
-    ? await withTimeout(
-      getDockerLogs(docker.containers),
-      DOCKER_LOG_TIMEOUT_MS + 200,
-      timeoutResult("Docker logs are not available.", "Docker log collection timed out.")
-    )
-    : unavailable("Docker logs are not available because Docker could not be queried.", docker.detail);
-
-  if (errorLog.available) {
-    errorLog.lines = filterLogLinesForHosts(errorLog.lines);
-    errorLog.message = errorLog.lines.length
-      ? errorLog.message
-      : "No recent Nginx errors matched the configured tracking host filter.";
-  }
-  // Run independent DB-backed collectors in parallel. Only persistDailySummary writes
-  // (atomic temp+rename), the rest read, so concurrent access is safe.
+  // Run independent DB-backed collectors in parallel. All of them share one
+  // cached history.json parse (readDatabaseCached).
   const [history, provisioning, workers, orders, customerAccounts, customerSetup] = await Promise.all([
     getHistorySummary(),
     getProvisioningSummary(),
@@ -12847,7 +12852,6 @@ async function getDashboardData() {
   attachContainerOwnership(docker, owner.customers || []);
   const alerts = buildServerAlerts({ docker, requestCount: requestSummary, accessLog, errorLog, ssl });
   const deploymentChecks = buildDeploymentChecks({ docker, requestSummary, accessLog, errorLog, ssl, database: history });
-  const retainedEvents = retainedSummaryFromSnapshots((history.daily || []).slice(0, 30), requestSummary);
   __lap("assemble");
   const __total = Date.now() - __t0;
   if (__total > 2000) {
@@ -12855,23 +12859,25 @@ async function getDashboardData() {
   }
   void sendAlertHooks(alerts);
 
+  // Aggregates only: the per-request event lists were for the owner Event Logs
+  // view. Analytics reads events/clients/hourly, which stay.
+  const todayEvents = { ...requestSummary, recentEvents: [], purchaseEvents: [] };
+  const { tenants: _catalogTenants, ...customersMeta } = customers;
   return {
     generatedAt: new Date().toISOString(),
     readOnly: true,
+    timing: { buildMs: __total, stages: __stage },
     docker,
     nginx: {
-      requestCountToday: requestSummary,
-      todayEvents: requestSummary,
-      retainedEvents,
+      requestCountToday: todayEvents,
+      todayEvents,
+      retainedEvents: { available: false, recentEvents: [], purchaseEvents: [] },
       accessLog,
       errorLog
     },
-    dockerLogs,
+    dockerLogs: unavailable("Docker logs are not part of the owner dashboard."),
     alerts,
     deploymentChecks,
-    // Per-tenant retained events are server-side inputs for usage calculations.
-    // Sending every tenant/day event list made the owner payload enormous even
-    // though the browser only consumes the aggregate daily rows.
     history: {
       available: history.available,
       path: history.path,
@@ -12879,7 +12885,9 @@ async function getDashboardData() {
       daily: (history.daily || []).map(({ recentEvents, purchaseEvents, ...day }) => day)
     },
     orders,
-    customers,
+    // owner.customers is the enriched superset of the catalog rows; sending the
+    // catalog tenants too doubled the largest part of the payload.
+    customers: customersMeta,
     customerAccounts,
     customerSetup,
     owner,
@@ -13108,6 +13116,7 @@ const OWNER_DASHBOARD_STALE_MS = Number(process.env.OWNER_DASHBOARD_STALE_MS || 
 let ownerDashboardCache = null;       // { payload, at, refreshing }
 let ownerDashboardLastAccess = 0;
 let ownerDashboardBuildInFlight = null;
+let ownerDashboardPendingFresh = null;  // rebuild that includes the latest change
 
 // Mark the cache dirty WITHOUT dropping it: keep serving the last payload
 // instantly and rebuild in the background. Nulling it would force the next
@@ -13123,15 +13132,34 @@ function invalidateOwnerDashboardCache({ structural = false } = {}) {
   }
   if (!ownerDashboardCache) return;
   ownerDashboardLastAccess = Date.now();
-  if (!ownerDashboardCache.refreshing) refreshOwnerDashboardCache().catch(() => {});
+  // Data changed: the next read waits briefly for this rebuild (cheap since the
+  // 2026-12-08 trim) instead of showing the owner the pre-change list.
+  ownerDashboardCache.dirty = true;
+  refreshOwnerDashboardCache({ force: true }).catch(() => {});
 }
 
-function refreshOwnerDashboardCache() {
-  if (ownerDashboardBuildInFlight) return ownerDashboardBuildInFlight;
+let ownerDashboardRebuildQueued = false;
+function refreshOwnerDashboardCache({ force = false } = {}) {
+  if (ownerDashboardBuildInFlight) {
+    // A build that started before the change may hold old data: chain one more.
+    if (force && !ownerDashboardRebuildQueued) {
+      ownerDashboardRebuildQueued = true;
+      const chained = ownerDashboardBuildInFlight.catch(() => {}).then(() => {
+        ownerDashboardRebuildQueued = false;
+        return refreshOwnerDashboardCache();
+      });
+      ownerDashboardPendingFresh = chained;
+      return chained;
+    }
+    return ownerDashboardPendingFresh || ownerDashboardBuildInFlight;
+  }
   if (ownerDashboardCache) ownerDashboardCache.refreshing = true;
   ownerDashboardBuildInFlight = getDashboardData()
     .then((payload) => {
-      ownerDashboardCache = { payload, at: Date.now(), refreshing: false };
+      // If a change arrived mid-build, this payload may predate it: stay dirty
+      // until the chained rebuild lands.
+      ownerDashboardCache = { payload, at: Date.now(), refreshing: false, dirty: ownerDashboardRebuildQueued };
+      if (!ownerDashboardRebuildQueued) ownerDashboardPendingFresh = null;
       return payload;
     })
     .catch((error) => {
@@ -13146,7 +13174,13 @@ async function getDashboardDataCached() {
   const now = Date.now();
   ownerDashboardLastAccess = now;
   const entry = ownerDashboardCache;
-  if (entry && now - entry.at < OWNER_DASHBOARD_FRESH_MS) {
+  if (entry?.dirty) {
+    // After an owner action, wait up to 3s for the rebuild that includes it.
+    const pending = ownerDashboardPendingFresh || ownerDashboardBuildInFlight || refreshOwnerDashboardCache();
+    const fresh = await Promise.race([pending.catch(() => null), new Promise((r) => setTimeout(r, 3000, null))]);
+    if (fresh) return { ...fresh, timing: { ...(fresh.timing || {}), cache: "rebuilt" } };
+  }
+  if (entry && !entry.dirty && now - entry.at < OWNER_DASHBOARD_FRESH_MS) {
     return { ...entry.payload, timing: { ...(entry.payload.timing || {}), cache: "fresh" } };
   }
   if (entry && now - entry.at < OWNER_DASHBOARD_STALE_MS) {
@@ -13257,9 +13291,22 @@ function tenantBillingUsageMap(data, tenants = []) {
       ...Object.keys(sqliteSnaps)
     ]);
     let accumulatedCount = 0;
+    // Owner customer table: last day with any events + the last-7-day total,
+    // from the same per-day counts (no extra reads).
+    const weekStartKey = localDateKey(new Date(Date.now() - 6 * 86400000));
+    let lastEventDate = "";
+    let events7d = 0;
+    const hasTrackingSource = tenant.source === "environment" || tenantSetupRequests.length > 0
+      || getTenantContainers(tenant.id, tenant, [], data.provisioning?.requests || []).length > 0;
     for (const d of dayKeys) {
-      if (d < startKey || d > todayKey) continue;
-      accumulatedCount += Math.max(Number(tenantDailyReqs[d] || 0), Number(sqliteSnaps[d]?.total || 0));
+      if (d > todayKey) continue;
+      const dayCount = Math.max(Number(tenantDailyReqs[d] || 0), Number(sqliteSnaps[d]?.total || 0));
+      // No container = no real events; older stored days may still hold
+      // shared-log counts that were credited to every tenant (fixed 2026-12-08).
+      if (hasTrackingSource && dayCount > 0 && d > lastEventDate) lastEventDate = d;
+      if (hasTrackingSource && d >= weekStartKey) events7d += dayCount;
+      if (d < startKey) continue;
+      accumulatedCount += dayCount;
     }
     const isFreeCycle = tenant.plan === "Free" || ["free", "free_capped", "pending_payment"].includes(String(tenant.subscriptionStatus || ""));
     const rawCount = Math.max(accumulatedCount, Number(tenant.requestsMonth || 0));
@@ -13267,7 +13314,9 @@ function tenantBillingUsageMap(data, tenants = []) {
     return [tenant.id, {
       requestsMonth: isFreeCycle ? cycleCount : rawCount,
       period: period.label,
-      available: cycleCount > 0
+      available: cycleCount > 0,
+      lastEventDate,
+      events7d
     }];
   });
   return Object.fromEntries(entries);
@@ -13544,6 +13593,18 @@ async function customerDashboardData(data, session, requestedContainerId = "") {
     integrations: getIntegrationSummary({ orders: tenantOrders, requestSummary: todayEventsSummary }),
     config: { ...publicCustomerConfig(data), cpanelBridgeEnabled: cpanelBridgeAvailableFor(session.tenantId) }
   };
+}
+
+// Today's count from the shared access log for one tenant. Without host info
+// the log can't say whose hits they are, so they belong to the default
+// (environment) account only. Giving them to every tenant credited each
+// customer ~7 phantom events a day, even with no container, which ate Free
+// quotas and made every customer look active today.
+function sharedLogCountForTenant(summary, tenant, hasHostInfo) {
+  if (!hasHostInfo) return tenant?.source === "environment" ? Number(summary?.count || 0) : 0;
+  return (summary?.hosts || [])
+    .filter((h) => hostMatchesTenant(h.key || h.name, tenant))
+    .reduce((sum, h) => sum + Number(h.count || 0), 0);
 }
 
 function hostMatchesTenant(host, tenant) {
@@ -15118,11 +15179,63 @@ const server = createServer(async (req, res) => {
         return;
       }
       const tenant = findShopifyWorkspace(loaded.data, shop, sanitizeId(payload.tenantId || ""));
+      if (payload.intent === "web-template" || payload.intent === "verify-tracking" || payload.intent === "checkout-pixel" || payload.intent === "preview-status" || payload.intent === "preview-start") {
+        if (!tenant) {
+          jsonResponse(res, 404, { error: "This store has no Tagioo workspace yet." });
+          return;
+        }
+        const entry = shopifyTrackingEntry(tenant, loaded.data.customerSetupRequests || [], shop);
+        if (!entry?.tracking?.domain || !entry.tracking.measurementId) {
+          jsonResponse(res, 409, { error: "Connect a Tagioo container with a GA4 Measurement ID first." });
+          return;
+        }
+        if (payload.intent === "preview-status" || payload.intent === "preview-start") {
+          // GTM server Preview for the store's own container only: the setup
+          // request behind this tracking entry, then its provisioning record.
+          const setup = (loaded.data.customerSetupRequests || []).find((request) => request.id === entry.containerId && request.tenantId === tenant.id);
+          const record = setup ? (loaded.data.provisioning?.requests || []).find((item) =>
+            (item.id === setup.provisioningRequestId || item.sourceRequestId === setup.id) && item.tenantId === tenant.id) : null;
+          if (!record) {
+            jsonResponse(res, 200, { ok: true, enabled: false });
+            return;
+          }
+          if ((record.workerId || config.localWorkerId) !== config.localWorkerId) {
+            jsonResponse(res, 200, { ok: true, enabled: false, code: "remote_worker" });
+            return;
+          }
+          try {
+            const { status: httpStatus, ...result } = await previewManager[payload.intent === "preview-start" ? "start" : "status"](record);
+            jsonResponse(res, result.ok ? 200 : httpStatus || 500, result);
+          } catch (error) {
+            jsonResponse(res, error.status || 500, { ok: false, error: error.status ? error.message : "Preview request failed." });
+          }
+          return;
+        }
+        if (payload.intent === "checkout-pixel") {
+          const metaPixelId = String(entry.tracking.meta?.pixelId || "");
+          if (!/^\d{6,20}$/.test(metaPixelId)) {
+            jsonResponse(res, 409, { error: "Add your Meta Pixel ID in Tagioo first." });
+            return;
+          }
+          jsonResponse(res, 200, { metaPixelId });
+          return;
+        }
+        if (payload.intent === "web-template") {
+          jsonResponse(res, 200, { fileName: "tagioo-shopify-web-template.json", template: buildWebGtmTemplate(shopifyWebTemplateInput(entry.tracking)) });
+          return;
+        }
+        const result = await verifyTenantTracking({ ...tenant, tracking: entry.tracking });
+        await recordTenantVerify(tenant.id, result, entry.containerId);
+        jsonResponse(res, 200, { ...result, hasMeta: Boolean(entry.tracking.meta?.pixelId), hasApiSecret: Boolean(entry.tracking.apiSecret) });
+        return;
+      }
       if (payload.intent === "billing-offer") {
         jsonResponse(res, 200, tenant ? { linked: true, tenantId: tenant.id, offer: shopifyBillingOffer(loaded.data, tenant) } : { linked: false });
         return;
       }
-      jsonResponse(res, 200, tenant ? { linked: true, tenantId: tenant.id, tenantName: tenant.name || tenant.id } : { linked: false });
+      jsonResponse(res, 200, tenant
+        ? { linked: true, tenantId: tenant.id, tenantName: tenant.name || tenant.id, usage: shopifyWorkspaceUsage(loaded.data, tenant) }
+        : { linked: false });
       return;
     }
 
