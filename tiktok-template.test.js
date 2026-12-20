@@ -9,7 +9,11 @@ const definitionStart = source.indexOf("function tagiooTikTokEventsApiTemplateDa
 const definitionEnd = source.indexOf("\nfunction gtmTag(", definitionStart);
 const definition = source.slice(definitionStart, definitionEnd).trim();
 assert.ok(definitionStart >= 0 && definitionEnd > definitionStart, "TikTok Events API template must remain defined");
-const templateData = vm.runInNewContext(`(${definition})`)();
+// The template embeds the shared country and match-key rules.
+const sharedStart = source.indexOf("// ── Country data for matching keys");
+const sharedEnd = source.indexOf("function tagiooGooglePhoneTemplateData() {", sharedStart);
+assert.ok(sharedStart >= 0 && sharedEnd > sharedStart, "shared match-key rules must remain defined");
+const templateData = vm.runInNewContext(`${source.slice(sharedStart, sharedEnd)}\n(${definition})`)();
 
 test("TikTok server template imports fully configured", async () => {
   assert.match(templateData, /___SANDBOXED_JS_FOR_SERVER___/);

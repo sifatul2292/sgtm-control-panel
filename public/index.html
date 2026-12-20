@@ -945,6 +945,13 @@
                       <span class="field-help">Your billing or store currency.</span>
                     </label>
                     <label>
+                      Store country
+                      <select name="defaultCountry" data-country-select>
+                        <option value="">Auto (from currency)</option>
+                      </select>
+                      <span class="field-help">Used for buyers' phone numbers typed without a country code.</span>
+                    </label>
+                    <label>
                       Data layer event names
                       <select name="dataLayerEvents">
                         <option value="standard">Standard GA4 (view_item, purchase)</option>
@@ -1238,7 +1245,7 @@
               </div>
               <div class="emq-row emq-row--required">
                 <strong>phone_number</strong>
-                <span>E.164 format: <code>+8801700000000</code></span>
+                <span>E.164 format: <code>+14155550123</code></span>
                 <span class="emq-badge emq-badge--high">+5–8%</span>
                 <span>All events when user is known</span>
               </div>
@@ -1286,7 +1293,7 @@ window.dataLayer.push({
   event_id: crypto.randomUUID(),   // unique per fire — required for deduplication
   user_data: {                     // push whenever user session has this data
     email_address: 'user@example.com',  // lowercase
-    phone_number:  '+8801700000000',    // E.164 with country code
+    phone_number:  '+14155550123',    // E.164 with country code
     first_name:    'john',              // lowercase
     last_name:     'doe',               // lowercase
     external_id:   'user_12345'         // your DB / CRM user ID
@@ -1306,13 +1313,13 @@ window.dataLayer.push({
   event_id: crypto.randomUUID(),
   user_data: {
     email_address: 'user@example.com',
-    phone_number:  '+8801700000000',
+    phone_number:  '+14155550123',
     first_name:    'john',
     last_name:     'doe',
     external_id:   'user_12345'
   },
   ecommerce: {
-    currency: 'BDT',
+    currency: 'USD',
     value:    1200,       // viewed product price
     items: [{
       item_id:       'SKU-123',
@@ -1337,13 +1344,13 @@ window.dataLayer.push({
   event_id: crypto.randomUUID(),
   user_data: {                     // critical — often missing, always include
     email_address: 'user@example.com',
-    phone_number:  '+8801700000000',
+    phone_number:  '+14155550123',
     first_name:    'john',
     last_name:     'doe',
     external_id:   'user_12345'
   },
   ecommerce: {
-    currency: 'BDT',
+    currency: 'USD',
     value:    2400,       // price × quantity of items being added
     items: [{
       item_id:   'SKU-123',
@@ -1366,13 +1373,13 @@ window.dataLayer.push({
   event_id: crypto.randomUUID(),
   user_data: {                     // email now usually known from checkout form
     email_address: 'user@example.com',
-    phone_number:  '+8801700000000',
+    phone_number:  '+14155550123',
     first_name:    'john',
     last_name:     'doe',
     external_id:   'user_12345'
   },
   ecommerce: {
-    currency: 'BDT',
+    currency: 'USD',
     value:    3600,       // full cart total
     items: [              // all cart items
       { item_id: 'SKU-123', item_name: 'Product A', price: 1200, quantity: 2 },
@@ -1393,13 +1400,13 @@ window.dataLayer.push({
   event_id: 'ORDER-001',           // use order ID — deduplicates Pixel + CAPI conversion
   user_data: {
     email_address: 'user@example.com',
-    phone_number:  '+8801700000000',
+    phone_number:  '+14155550123',
     first_name:    'john',
     last_name:     'doe',
     external_id:   'user_12345'
   },
   ecommerce: {
-    currency:       'BDT',
+    currency:       'USD',
     value:          3600,          // order total
     transaction_id: 'ORDER-001',   // same as event_id — prevents duplicate conversions
     items: [
@@ -1893,7 +1900,7 @@ window.dataLayer.push({
               <ul>
                 <li><span class="check-icon">□</span> <strong>user_data pushed on every event</strong> — not just purchase. PageView, ViewContent, AddToCart, InitiateCheckout all need it for session-level match.</li>
                 <li><span class="check-icon">□</span> <strong>event_id is unique per event</strong> — use <code>crypto.randomUUID()</code> or <code>Date.now() + Math.random()</code>. Prevents deduplication errors between Pixel and CAPI.</li>
-                <li><span class="check-icon">□</span> <strong>Phone in E.164 format</strong> — must start with <code>+</code> and country code. <code>+8801700000000</code> not <code>01700000000</code>.</li>
+                <li><span class="check-icon">□</span> <strong>Phone in E.164 format</strong> — best with <code>+</code> and the country code: <code>+14155550123</code>, not <code>(415) 555-0123</code>. A local number is still matched when the buyer's country is sent too.</li>
                 <li><span class="check-icon">□</span> <strong>Names lowercase</strong> — send <code>john</code> not <code>John</code>. Meta normalises before hashing; mismatches reduce match rate.</li>
                 <li><span class="check-icon">□</span> <strong>external_id consistent</strong> — use the same user ID you use in your CRM. Must be identical across browser and server events.</li>
                 <li><span class="check-icon">□</span> <strong>AddToCart must include user_data</strong> — commonly missed. Push it even for guest users if phone/email was collected at any point in the session.</li>
@@ -2408,7 +2415,7 @@ window.dataLayer.push({
                   </label>
                   <label>
                     Phone number
-                    <input id="customerProfilePhone" name="phone" placeholder="+880 1700 000000" />
+                    <input id="customerProfilePhone" name="phone" placeholder="+1 415 555 0123" />
                   </label>
                   <button class="button button-primary" type="submit">Save Changes</button>
                   <p id="customerProfileFormMessage" class="form-message" role="status" aria-live="polite"></p>
@@ -2572,6 +2579,6 @@ window.dataLayer.push({
       <div id="customerSearchResults" class="customer-search-results"></div>
       <p class="customer-search-hint">↑ ↓ to choose · Enter to open · Esc to close</p>
     </dialog>
-    <script src="/app.js?v=147" type="module"></script>
+    <script src="/app.js?v=148" type="module"></script>
   </body>
 </html>
