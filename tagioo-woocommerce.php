@@ -3,7 +3,7 @@
  * Plugin Name:       Tagioo Server-Side Tracking for WooCommerce
  * Plugin URI:        https://tagioo.com/woocommerce
  * Description:       Server-side tracking for WooCommerce. Loads Google Tag Manager, pushes GA4 ecommerce events to the dataLayer and sends a server-side purchase hit to your server-side GTM container.
- * Version:           2.7.2
+ * Version:           2.7.3
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Requires Plugins:  woocommerce
@@ -18,7 +18,7 @@
 
 defined('ABSPATH') || exit;
 
-define('TAGIOO_VERSION', '2.7.2');
+define('TAGIOO_VERSION', '2.7.3');
 define('TAGIOO_OPTION',  'tagioo_settings');
 define('TAGIOO_META_FBP',   '_tagioo_fbp');
 define('TAGIOO_META_FBC',   '_tagioo_fbc');
@@ -444,8 +444,8 @@ function tagioo_dial_code(string $cc): string {
 // dial code for the order's billing country, dropping the national trunk 0
 // (BD 01712345678 → +8801712345678). Italy, San Marino and Vatican City keep
 // the leading 0 (Italian landlines: 06… → +3906…). A number that already starts
-// with the dial code (BD shoppers often type 8801…) is kept as is. Unknown
-// country → digits only, which Meta still accepts.
+// with the dial code and a valid national length (8801…, 6591…) is kept as is.
+// Unknown country → digits only, which Meta still accepts.
 function tagioo_normalize_phone(string $raw, string $country = ''): string {
     $phone = preg_replace('/[^0-9+]/', '', $raw);
     if (!$phone) return '';
@@ -455,17 +455,33 @@ function tagioo_normalize_phone(string $raw, string $country = ''): string {
     if ($cc === '' && function_exists('WC') && WC()->countries) $cc = strtoupper((string) WC()->countries->get_base_country());
     $dial = tagioo_dial_code($cc);
     if ($dial === '') return $phone;
-    // +1 and +7 numbers are always 10 national digits, so only an 11-digit number
-    // already carries the code (a Kazakh mobile 701… must not be mistaken for +7 01…).
-    if (strlen($dial) === 1) {
-        if (strlen($phone) === 11 && str_starts_with($phone, $dial)) return '+' . $phone;
-    } elseif (str_starts_with($phone, $dial) && strlen($phone) > strlen($dial) + 8) {
-        return '+' . $phone;
+    // Russia and Kazakhstan: 10 national digits, trunk 8 instead of 0.
+    if ($dial === '7') {
+        if (preg_match('/^8\d{10}$/', $phone)) return '+7' . substr($phone, 1);
+        if (preg_match('/^7\d{10}$/', $phone)) return '+' . $phone;
+        return '+7' . $phone;
     }
-    // Russia and Kazakhstan dial a trunk 8 instead of 0 (8 912 … → +7 912 …).
-    if ($dial === '7' && strlen($phone) === 11 && str_starts_with($phone, '8')) return '+7' . substr($phone, 1);
+    // Already carries the code when what follows it is a valid national number
+    // for that country (SG 6591234567 is +65 9123 4567, but IN 9123456789 is a
+    // local Indian mobile). Same rule as Tagioo's server templates.
+    $rest    = strlen($phone) - strlen($dial);
+    $lengths = tagioo_national_lengths($dial === '1' ? 'US' : $cc);
+    $has_code = $lengths ? in_array($rest, $lengths, true) : $rest >= (strlen($dial) >= 3 ? 7 : 8);
+    if ($phone[0] !== '0' && str_starts_with($phone, $dial) && $has_code) return '+' . $phone;
     if (in_array($cc, ['IT', 'SM', 'VA'], true)) return '+' . $dial . $phone;
     return '+' . $dial . ltrim($phone, '0');
+}
+
+// National number lengths (digits after the country code) for common countries.
+function tagioo_national_lengths(string $cc): array {
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        foreach (explode(' ', 'US10 BD10 IN10 PK10 NP10 LK9 AE9 SA9 QA8 KW8 OM8 BH8 MY9/10 SG8 HK8 AU9 NZ8/9/10 GB10 IE9 DE10/11 FR9 ES9 IT9/10 NL9 BE8/9 CH9 AT10/11 SE9 NO8 DK8 FI9/10 PL9 PT9 GR10 TR10 EG10 NG10 KE9 ZA9 BR10/11 MX10 AR10 CO10 CL9 PE9 CN11 JP10 KR9/10 ID9/10/11/12 PH10 TH9 VN9 TW9 IL9 JO9 IQ10 MA9 DZ9 UA9 RO9 CZ9 HU9') as $entry) {
+            $map[substr($entry, 0, 2)] = array_map('intval', explode('/', substr($entry, 2)));
+        }
+    }
+    return $map[strtoupper($cc)] ?? [];
 }
 
 /**
