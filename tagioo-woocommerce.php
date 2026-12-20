@@ -368,8 +368,13 @@ function tagioo_currency(): string {
     return function_exists('get_woocommerce_currency') ? get_woocommerce_currency() : 'USD';
 }
 
+// Rounded to the store's own decimals (3 for KWD, BHD, OMR, JOD; 0 for JPY).
+function tagioo_decimals(): int {
+    return function_exists('wc_get_price_decimals') ? (int) wc_get_price_decimals() : 2;
+}
+
 function tagioo_price(string $price): float {
-    return round((float) $price, 2);
+    return round((float) $price, tagioo_decimals());
 }
 
 function tagioo_item_from_product(\WC_Product $product, int $qty = 1): array {
@@ -867,7 +872,7 @@ function tagioo_cart_ecommerce(): ?array {
         $value  += ((float) $product->get_price() * $qty);
     }
     if (!$items) return null;
-    return ['currency' => tagioo_currency(), 'value' => round($value, 2), 'items' => $items];
+    return ['currency' => tagioo_currency(), 'value' => round($value, tagioo_decimals()), 'items' => $items];
 }
 
 // ---------------------------------------------------------------------------
