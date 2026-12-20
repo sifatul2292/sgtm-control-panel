@@ -1338,6 +1338,327 @@ function gtmTrigger(id, name, eventName, filterClient = "") {
   return trigger;
 }
 
+// ── Country data for matching keys (phone, address) ─────────────────────────
+// Tagioo serves stores in every country, so phone numbers and addresses are put
+// in the exact form Meta, TikTok and Google hash, using the buyer's own country.
+// Calling codes by ISO 3166-1 alpha-2.
+const CALLING_CODES_TABLE = "AD376 AE971 AF93 AG1 AI1 AL355 AM374 AO244 AR54 AS1 AT43 AU61 AW297 AX358 AZ994 " +
+  "BA387 BB1 BD880 BE32 BF226 BG359 BH973 BI257 BJ229 BL590 BM1 BN673 BO591 BQ599 BR55 BS1 BT975 BW267 BY375 BZ501 " +
+  "CA1 CC61 CD243 CF236 CG242 CH41 CI225 CK682 CL56 CM237 CN86 CO57 CR506 CU53 CV238 CW599 CX61 CY357 CZ420 " +
+  "DE49 DJ253 DK45 DM1 DO1 DZ213 EC593 EE372 EG20 EH212 ER291 ES34 ET251 FI358 FJ679 FK500 FM691 FO298 FR33 " +
+  "GA241 GB44 GD1 GE995 GF594 GG44 GH233 GI350 GL299 GM220 GN224 GP590 GQ240 GR30 GT502 GU1 GW245 GY592 " +
+  "HK852 HN504 HR385 HT509 HU36 ID62 IE353 IL972 IM44 IN91 IO246 IQ964 IR98 IS354 IT39 JE44 JM1 JO962 JP81 " +
+  "KE254 KG996 KH855 KI686 KM269 KN1 KP850 KR82 KW965 KY1 KZ7 LA856 LB961 LC1 LI423 LK94 LR231 LS266 LT370 LU352 LV371 LY218 " +
+  "MA212 MC377 MD373 ME382 MF590 MG261 MH692 MK389 ML223 MM95 MN976 MO853 MP1 MQ596 MR222 MS1 MT356 MU230 MV960 MW265 MX52 MY60 MZ258 " +
+  "NA264 NC687 NE227 NF672 NG234 NI505 NL31 NO47 NP977 NR674 NU683 NZ64 OM968 PA507 PE51 PF689 PG675 PH63 PK92 PL48 PM508 PN64 PR1 PS970 PT351 PW680 PY595 " +
+  "QA974 RE262 RO40 RS381 RU7 RW250 SA966 SB677 SC248 SD249 SE46 SG65 SH290 SI386 SJ47 SK421 SL232 SM378 SN221 SO252 SR597 SS211 ST239 SV503 SX1 SY963 SZ268 " +
+  "TC1 TD235 TG228 TH66 TJ992 TK690 TL670 TM993 TN216 TO676 TR90 TT1 TV688 TW886 TZ255 UA380 UG256 US1 UY598 UZ998 " +
+  "VA39 VC1 VE58 VG1 VI1 VN84 VU678 WF681 WS685 XK383 YE967 YT262 ZA27 ZM260 ZW263";
+// Digits of a national number (trunk 0 dropped) where the calling code could
+// also open a local number, so 9123456789 stays an Indian local number. Other
+// countries use a length floor. NANP (code 1) is 10 everywhere.
+const NATIONAL_LENGTHS_TABLE = "US10 BD10 IN10 PK10 NP10 LK9 AE9 SA9 QA8 KW8 OM8 BH8 MY9/10 SG8 HK8 AU9 NZ8/9/10 GB10 IE9 " +
+  "DE10/11 FR9 ES9 IT9/10 NL9 BE8/9 CH9 AT10/11 SE9 NO8 DK8 FI9/10 PL9 PT9 GR10 TR10 EG10 NG10 KE9 ZA9 BR10/11 MX10 AR10 " +
+  "CO10 CL9 PE9 CN11 JP10 KR9/10 ID9/10/11/12 PH10 TH9 VN9 TW9 IL9 JO9 IQ10 MA9 DZ9 UA9 RO9 CZ9 HU9";
+const CALLING_CODES = Object.fromEntries(CALLING_CODES_TABLE.split(" ").map((entry) => [entry.slice(0, 2), entry.slice(2)]));
+const NATIONAL_LENGTHS = Object.fromEntries(NATIONAL_LENGTHS_TABLE.split(" ").map((entry) => [entry.slice(0, 2), entry.slice(2).split("/").map(Number)]));
+// Currencies used by one country, for a store that has not picked its country.
+// Shared currencies (USD, EUR, XOF...) say nothing about the store's country.
+const SINGLE_COUNTRY_CURRENCIES = {
+  BDT: "BD", INR: "IN", PKR: "PK", NPR: "NP", LKR: "LK", AED: "AE", SAR: "SA", QAR: "QA", KWD: "KW", OMR: "OM", BHD: "BH",
+  MYR: "MY", SGD: "SG", HKD: "HK", TWD: "TW", JPY: "JP", CNY: "CN", KRW: "KR", IDR: "ID", PHP: "PH", THB: "TH", VND: "VN",
+  GBP: "GB", SEK: "SE", NOK: "NO", DKK: "DK", PLN: "PL", CZK: "CZ", HUF: "HU", RON: "RO", UAH: "UA", RUB: "RU", TRY: "TR",
+  ILS: "IL", JOD: "JO", EGP: "EG", MAD: "MA", NGN: "NG", KES: "KE", GHS: "GH", ZAR: "ZA", BRL: "BR", MXN: "MX", ARS: "AR",
+  COP: "CO", CLP: "CL", PEN: "PE", CAD: "CA", AUD: "AU", NZD: "NZ"
+};
+
+// The store's own country: the one picked in Setup, else the country of a
+// single-country currency, else unknown ("").
+function storeCountry(input = {}) {
+  const picked = String(input.defaultCountry || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(picked) && CALLING_CODES[picked]) return picked;
+  return SINGLE_COUNTRY_CURRENCIES[String(input.currency || "").trim().toUpperCase()] || "";
+}
+
+// Phone digits with the country code (E.164 without the +), for any country.
+// A + or 00 already gives the code. A local number gets the calling code of the
+// buyer's country (else the store's), its trunk prefix dropped: a leading 0, or
+// 8 in Russia and Kazakhstan; Italy, San Marino and Vatican City keep their 0.
+// A number already written with the code but no + is kept when the rest is a
+// whole national number. Unknown country: digits as typed.
+function phoneE164Digits(value, country = "", fallbackCountry = "") {
+  const raw = String(value ?? "").trim();
+  let digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  if (raw.startsWith("+")) return digits;
+  if (digits.startsWith("00")) return digits.slice(2);
+  let cc = String(country || "").trim().toUpperCase();
+  if (!CALLING_CODES[cc]) cc = String(fallbackCountry || "").trim().toUpperCase();
+  const code = CALLING_CODES[cc];
+  if (!code) return digits;
+  if (code === "7") {
+    if (/^8\d{10}$/.test(digits)) return `7${digits.slice(1)}`;
+    if (/^7\d{10}$/.test(digits)) return digits;
+    return `7${digits}`;
+  }
+  const rest = digits.length - code.length;
+  const lengths = NATIONAL_LENGTHS[code === "1" ? "US" : cc];
+  if (!digits.startsWith("0") && digits.startsWith(code) &&
+      (lengths ? lengths.includes(rest) : rest >= (code.length >= 3 ? 7 : 8))) return digits;
+  if (digits.startsWith("0") && !["IT", "SM", "VA"].includes(cc)) digits = digits.replace(/^0+/, "");
+  return code + digits;
+}
+
+// A customer field in the form Meta matches (Google and TikTok use the same
+// for email and names): email lower-cased; phone digits with country code;
+// names and city lower-case letters only (no spaces or punctuation, any
+// script); state and zip lower-case letters and digits, US zip 5 digits;
+// country the 2-letter code. A value that is already a SHA-256 hash is kept.
+function normalizeMatchField(key, value, country = "", fallbackCountry = "") {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^[a-f0-9]{64}$/i.test(raw)) return raw.toLowerCase();
+  const lower = raw.toLowerCase();
+  switch (key) {
+    case "em": return lower;
+    case "ph": return phoneE164Digits(raw, country, fallbackCountry);
+    // ASCII spaces, punctuation and symbols only, exactly as the Server GTM
+    // copy below can, so every source hashes a name the same way.
+    case "fn": case "ln": case "ct": return lower.replace(/[\s!-@[-`{-~]/g, "");
+    case "st": return lower.replace(/[\s!-/:-@[-`{-~]/g, "");
+    case "zp": {
+      const zip = lower.replace(/[\s!-/:-@[-`{-~]/g, "");
+      return String(country || fallbackCountry).toUpperCase() === "US" ? zip.slice(0, 5) : zip;
+    }
+    case "country": return /^[a-z]{2}$/.test(lower) ? lower : "";
+    default: return lower;
+  }
+}
+
+// The same rules for Server GTM's sandboxed JavaScript (no regular expressions
+// there), shared by the Meta CAPI, TikTok Events API and Google phone templates
+// so every tag hashes a field the same way. Uses makeString and sha256Sync.
+function sgtmMatchNormalizerJs() {
+  return `
+const TAGIOO_CC = '${CALLING_CODES_TABLE}';
+const TAGIOO_NL = '${NATIONAL_LENGTHS_TABLE}';
+const TAGIOO_ASCII_DROP = ' \\t\\n\\r!"#$%&\\'()*+,-./0123456789:;<=>?@[\\\\]^_\`{|}~';
+function tgCallingCode(country) {
+  const cc = makeString(country || '').trim().toUpperCase();
+  if (cc.length !== 2) return '';
+  const list = TAGIOO_CC.split(' ');
+  for (let i = 0; i < list.length; i++) if (list[i].substring(0, 2) === cc) return list[i].substring(2);
+  return '';
+}
+function tgNationalLengths(country) {
+  const list = TAGIOO_NL.split(' ');
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].substring(0, 2) === country) return list[i].substring(2).split('/').map((n) => makeString(n));
+  }
+  return undefined;
+}
+function tgDigits(value) {
+  const raw = makeString(value);
+  let digits = '';
+  for (let i = 0; i < raw.length; i++) if ('0123456789'.indexOf(raw.charAt(i)) !== -1) digits += raw.charAt(i);
+  return digits;
+}
+// Phone digits with country code (E.164 without +); see phoneE164Digits.
+function tgPhoneDigits(value, country, fallbackCountry, fallbackCode) {
+  const raw = makeString(value || '').trim();
+  let digits = tgDigits(raw);
+  if (!digits) return '';
+  if (raw.charAt(0) === '+') return digits;
+  if (digits.indexOf('00') === 0) return digits.substring(2);
+  let cc = makeString(country || '').trim().toUpperCase();
+  let code = tgCallingCode(cc);
+  if (!code) { cc = makeString(fallbackCountry || '').trim().toUpperCase(); code = tgCallingCode(cc); }
+  if (!code) { cc = ''; code = tgDigits(fallbackCode || ''); }
+  if (!code) return digits;
+  if (code === '7') {
+    if (digits.length === 11 && digits.charAt(0) === '8') return '7' + digits.substring(1);
+    if (digits.length === 11 && digits.charAt(0) === '7') return digits;
+    return '7' + digits;
+  }
+  const rest = makeString(digits.length - code.length);
+  const lengths = tgNationalLengths(code === '1' ? 'US' : cc);
+  if (digits.charAt(0) !== '0' && digits.indexOf(code) === 0 &&
+      (lengths ? lengths.indexOf(rest) !== -1 : digits.length - code.length >= (code.length >= 3 ? 7 : 8))) return digits;
+  if (digits.charAt(0) === '0' && cc !== 'IT' && cc !== 'SM' && cc !== 'VA') {
+    while (digits.charAt(0) === '0') digits = digits.substring(1);
+  }
+  return code + digits;
+}
+// Lower-case, without ASCII spaces, punctuation and symbols (and digits unless
+// keepDigits). Letters of any script are kept.
+function tgStrip(value, keepDigits) {
+  const lower = makeString(value).trim().toLowerCase();
+  let out = '';
+  for (let i = 0; i < lower.length; i++) {
+    const c = lower.charAt(i);
+    if (TAGIOO_ASCII_DROP.indexOf(c) === -1 || (keepDigits && '0123456789'.indexOf(c) !== -1)) out += c;
+  }
+  return out;
+}
+function tgIsHash(value) {
+  return makeString(value || '').trim().match('^[A-Fa-f0-9]{64}$') !== null;
+}
+// A customer field in Meta's match form; see normalizeMatchField.
+function tgNormalize(key, value, country, fallbackCountry, fallbackCode) {
+  if (value === undefined || value === null) return '';
+  const raw = makeString(value).trim();
+  if (!raw) return '';
+  if (tgIsHash(raw)) return raw.toLowerCase();
+  if (key === 'em') return raw.toLowerCase();
+  if (key === 'ph') return tgPhoneDigits(raw, country, fallbackCountry, fallbackCode);
+  if (key === 'fn' || key === 'ln' || key === 'ct') return tgStrip(raw, false);
+  if (key === 'st') return tgStrip(raw, true);
+  if (key === 'zp') {
+    const zip = tgStrip(raw, true);
+    const zipCountry = makeString(country || fallbackCountry || '').toUpperCase();
+    return zipCountry === 'US' ? zip.substring(0, 5) : zip;
+  }
+  if (key === 'country') {
+    const lower = raw.toLowerCase();
+    return lower.length === 2 && 'abcdefghijklmnopqrstuvwxyz'.indexOf(lower.charAt(0)) !== -1 && 'abcdefghijklmnopqrstuvwxyz'.indexOf(lower.charAt(1)) !== -1 ? lower : '';
+  }
+  return raw.toLowerCase();
+}
+// SHA-256 of the normalized field (a hash stays as it is), or undefined.
+function tgMatchHash(key, value, country, fallbackCountry, fallbackCode) {
+  const normalized = tgNormalize(key, value, country, fallbackCountry, fallbackCode);
+  if (!normalized) return undefined;
+  return tgIsHash(normalized) ? normalized : sha256Sync(normalized, { outputEncoding: 'hex' });
+}
+`;
+}
+
+// Server GTM variable for the Google Ads conversion tags' enhanced conversions:
+// the buyer's phone as SHA-256 of its E.164 form (+8801712345678), the only form
+// Google matches. Takes phone_e164 when a source already sent that hash (Tagioo
+// Shopify pixel, purchase recovery), else puts a plain phone_number in E.164
+// with the buyer's (or the store's) country. A phone_number that is already a
+// hash is Meta's form and is never used.
+function tagiooGooglePhoneTemplateData() {
+  return `___TERMS_OF_SERVICE___
+
+By creating or modifying this file you agree to Google Tag Manager's Community
+Template Gallery Developer Terms of Service available at
+https://developers.google.com/tag-manager/gallery-tos (or such other URL as
+Google may provide), as modified from time to time.
+
+
+___INFO___
+
+{
+  "type": "MACRO",
+  "id": "cvt_0_103",
+  "version": 1,
+  "securityGroups": [],
+  "displayName": "Tagioo Phone E.164 Hash",
+  "categories": ["ADVERTISING", "CONVERSIONS"],
+  "brand": {
+    "id": "tagioo",
+    "displayName": "Tagioo"
+  },
+  "description": "The buyer's phone as SHA-256 of its E.164 form, for Google Ads enhanced conversions.",
+  "containerContexts": ["SERVER"]
+}
+
+
+___TEMPLATE_PARAMETERS___
+
+[
+  {
+    "type": "TEXT",
+    "name": "defaultCountry",
+    "displayName": "Store country (2-letter, used when the buyer's country is unknown)",
+    "simpleValueType": true
+  },
+  {
+    "type": "TEXT",
+    "name": "phoneCountryCode",
+    "displayName": "Country calling code for local phone numbers (e.g. 44)",
+    "simpleValueType": true
+  }
+]
+
+
+___SANDBOXED_JS_FOR_SERVER___
+
+const getAllEventData = require('getAllEventData');
+const makeString = require('makeString');
+const sha256Sync = require('sha256Sync');
+${sgtmMatchNormalizerJs()}
+const eventData = getAllEventData() || {};
+const userData = eventData.user_data || {};
+function pick(key) {
+  const nested = userData[key];
+  if (nested !== undefined && nested !== null && nested !== '') return nested;
+  const flat = eventData['user_data.' + key];
+  if (flat !== undefined && flat !== null && flat !== '') return flat;
+  return eventData[key];
+}
+const dedicated = pick('phone_e164');
+if (tgIsHash(dedicated)) return makeString(dedicated).trim().toLowerCase();
+const plain = dedicated !== undefined && dedicated !== null && dedicated !== '' ? dedicated : pick('phone_number');
+if (plain === undefined || plain === null || plain === '' || tgIsHash(plain)) return undefined;
+const digits = tgPhoneDigits(plain, pick('country'), data.defaultCountry, data.phoneCountryCode);
+return digits ? sha256Sync('+' + digits, { outputEncoding: 'hex' }) : undefined;
+
+
+___SERVER_PERMISSIONS___
+
+[
+  {
+    "instance": {
+      "key": { "publicId": "read_event_data", "versionId": "1" },
+      "param": [{ "key": "eventDataAccess", "value": { "type": 1, "string": "any" } }]
+    },
+    "isRequired": true
+  }
+]
+
+
+___TESTS___
+
+scenarios:
+- name: hash sent by the Shopify pixel is passed through
+  code: |-
+    mock('getAllEventData', { user_data: { phone_e164: 'ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789', phone_number: '01712345678' } });
+    assertThat(runCode({ defaultCountry: 'BD', phoneCountryCode: '880' })).isEqualTo('abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789');
+- name: local Bangladesh number
+  code: |-
+    mock('getAllEventData', { user_data: { phone_number: '01712-345678', country: 'bd' } });
+    assertThat(runCode({ defaultCountry: '', phoneCountryCode: '' })).isEqualTo('650037f77977759c37e1a76c2e101bc1957b7f52f9567ecaa65a35586e05c08c');
+- name: local UK number from a dotted GA4 parameter, store in Bangladesh
+  code: |-
+    mock('getAllEventData', { 'user_data.phone_number': '07911 123456', 'user_data.country': 'GB' });
+    assertThat(runCode({ defaultCountry: 'BD', phoneCountryCode: '880' })).isEqualTo('20b18ac9de7b3aad174961827d8e451c410af9aedfd1d699927f4b29b81aa1fa');
+- name: Indian local number that starts with 91, store country only
+  code: |-
+    mock('getAllEventData', { user_data: { phone_number: '9123456789' } });
+    assertThat(runCode({ defaultCountry: 'IN', phoneCountryCode: '91' })).isEqualTo('63fdee3fa08e8f960f872d4c3401dfc5671709db6d244b6a0a22ce096b215419');
+- name: international format
+  code: |-
+    mock('getAllEventData', { user_data: { phone_number: '+44 7911 123456' } });
+    assertThat(runCode({ defaultCountry: 'US', phoneCountryCode: '1' })).isEqualTo('20b18ac9de7b3aad174961827d8e451c410af9aedfd1d699927f4b29b81aa1fa');
+- name: Meta-form hash alone is not used
+  code: |-
+    mock('getAllEventData', { user_data: { phone_number: 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789' } });
+    assertThat(runCode({ defaultCountry: 'BD', phoneCountryCode: '880' })).isUndefined();
+- name: no phone
+  code: |-
+    mock('getAllEventData', { user_data: { email_address: 'a@b.co' } });
+    assertThat(runCode({ defaultCountry: 'BD', phoneCountryCode: '880' })).isUndefined();
+
+
+___NOTES___
+
+Generated by Tagioo.
+`;
+}
+
 function tagiooMetaCapiTemplateData() {
   return `___TERMS_OF_SERVICE___
 
@@ -1436,6 +1757,7 @@ const makeNumber = require('makeNumber');
 const sendHttpRequest = require('sendHttpRequest');
 const setCookie = require('setCookie');
 const sha256Sync = require('sha256Sync');
+${sgtmMatchNormalizerJs()}
 
 const eventData = getAllEventData();
 const eventMap = {
@@ -1515,6 +1837,13 @@ const userData = eventData.user_data || {};
 // Browser GA4 tags send customer fields as dotted parameter names
 // (user_data.email_address); accept those as well as a nested user_data object.
 function ud(key) { return firstValue(userData[key], eventData['user_data.' + key]); }
+// The buyer's own country decides a local phone number's calling code; the
+// store's country stands in when the hit has none.
+const buyerCountry = firstValue(ud('country'), eventData.country);
+function addMatch(key, value) {
+  const hashed = tgMatchHash(key, value, buyerCountry, data.defaultCountry, '');
+  if (hashed !== undefined) event.user_data[key] = hashed;
+}
 
 // Meta rejects events whose event_time is older than 7 days. Honor the
 // upstream event_time (so COD orders attribute to the real purchase moment),
@@ -1557,24 +1886,26 @@ if (storedRaw) {
   });
 }
 
-addHashed(event.user_data, 'em', firstValue(ud('email_address'), userData.email, eventData.email_address, eventData.email, stored.em));
-addHashed(event.user_data, 'ph', firstValue(ud('phone_number'), eventData.phone_number, stored.ph));
-addHashed(event.user_data, 'fn', firstValue(ud('first_name'), eventData.first_name, stored.fn));
-addHashed(event.user_data, 'ln', firstValue(ud('last_name'), eventData.last_name, stored.ln));
+// Plain values are put in Meta's match form first (phone digits with country
+// code, names and city without spaces or punctuation, and so on).
+addMatch('em', firstValue(ud('email_address'), userData.email, eventData.email_address, eventData.email, stored.em));
+addMatch('ph', firstValue(ud('phone_number'), eventData.phone_number, stored.ph));
+addMatch('fn', firstValue(ud('first_name'), eventData.first_name, stored.fn));
+addMatch('ln', firstValue(ud('last_name'), eventData.last_name, stored.ln));
 // external_id: storefront id, then the id remembered for this visitor, then the
 // stable first-party FPID cookie the GA4 client sets on every visitor. Backend
 // hits (e.g. WooCommerce purchase recovery) carry no cookies, so a guest order
 // falls back to its hashed phone or email rather than going without one.
 addHashed(event.user_data, 'external_id', firstValue(ud('external_id'), eventData.external_id, stored.external_id, getCookieValues('FPID', true)[0], event.user_data.ph, event.user_data.em));
-addHashed(event.user_data, 'ct', firstValue(ud('city'), eventData.city, stored.ct));
-addHashed(event.user_data, 'st', firstValue(ud('region'), eventData.region, stored.st));
-addHashed(event.user_data, 'zp', firstValue(ud('postal_code'), eventData.postal_code, stored.zp));
+addMatch('ct', firstValue(ud('city'), eventData.city, stored.ct));
+addMatch('st', firstValue(ud('region'), eventData.region, stored.st));
+addMatch('zp', firstValue(ud('postal_code'), eventData.postal_code, stored.zp));
 // Country must reflect the actual visitor: the pushed value, then the one
 // remembered for them, then Cloudflare's country header (forwarded by Tagioo's
 // Nginx), then the store's configured default. Unknown/Tor codes are ignored.
 let headerCountry = makeString(firstValue(getRequestHeader('x-tagioo-country'), getRequestHeader('cf-ipcountry')) || '');
 if (headerCountry.match('^[A-Za-z]{2}$') === null || headerCountry === 'XX' || headerCountry === 'T1') headerCountry = '';
-addHashed(event.user_data, 'country', firstValue(ud('country'), eventData.country, stored.country, headerCountry, data.defaultCountry));
+addMatch('country', firstValue(ud('country'), eventData.country, stored.country, headerCountry, data.defaultCountry));
 
 if (!adStorageDenied && (event.user_data.em || event.user_data.ph)) {
   const remembered = [];
@@ -1781,7 +2112,13 @@ ___TEMPLATE_PARAMETERS___
   {
     "type": "TEXT",
     "name": "phoneCountryCode",
-    "displayName": "Country calling code for local phone numbers (e.g. 880)",
+    "displayName": "Country calling code for local phone numbers (e.g. 44)",
+    "simpleValueType": true
+  },
+  {
+    "type": "TEXT",
+    "name": "defaultCountry",
+    "displayName": "Store country (2-letter, used when the buyer's country is unknown)",
     "simpleValueType": true
   },
   {
@@ -1818,6 +2155,7 @@ const parseUrl = require('parseUrl');
 const sendHttpRequest = require('sendHttpRequest');
 const setCookie = require('setCookie');
 const sha256Sync = require('sha256Sync');
+${sgtmMatchNormalizerJs()}
 
 const eventData = getAllEventData();
 const eventMap = {
@@ -1872,17 +2210,7 @@ function isSha256(value) {
 // and brackets would otherwise change the hash.
 function hashPhoneE164(value) {
   if (value === undefined || value === null || value === '') return undefined;
-  const raw = makeString(value).trim();
-  let digits = '';
-  for (let i = 0; i < raw.length; i++) {
-    if ('0123456789'.indexOf(raw.charAt(i)) !== -1) digits += raw.charAt(i);
-  }
-  const countryCode = makeString(data.phoneCountryCode || '').trim();
-  if (raw.charAt(0) !== '+') {
-    if (digits.indexOf('00') === 0) digits = digits.substring(2);
-    else if (countryCode && digits.charAt(0) === '0') digits = countryCode + digits.substring(1);
-    else if (countryCode === '880' && digits.match('^1[0-9]{9}$') !== null) digits = countryCode + digits;
-  }
+  const digits = tgPhoneDigits(value, buyerCountry(), data.defaultCountry, data.phoneCountryCode);
   if (!digits) return undefined;
   return sha256Sync('+' + digits, { outputEncoding: 'hex' });
 }
@@ -1937,6 +2265,9 @@ const userData = eventData.user_data || {};
 // Browser GA4 tags send customer fields as dotted parameter names
 // (user_data.email_address); accept those as well as a nested user_data object.
 function ud(key) { return firstValue(userData[key], eventData['user_data.' + key]); }
+// The buyer's own country decides a local phone number's calling code; the
+// store's calling code stands in when the hit has none.
+function buyerCountry() { return firstValue(ud('country'), eventData.country); }
 
 // Shared with the Tagioo Meta CAPI tag: hashed identity remembered in a
 // first-party HttpOnly cookie and reused on later events. Skipped when the hit
@@ -1954,15 +2285,16 @@ if (storedRaw) {
 
 const user = {};
 addHashed(user, 'email', firstValue(ud('email_address'), userData.email, ud('sha256_email_address'), eventData.email_address, eventData.email, stored.em), true);
-// Phone: the cookie holds two hashes. 'ph' is the Meta tag's form (trimmed,
-// lower-cased raw value) and stays identical to what that tag writes; 'tph' is
+// Phone: the cookie holds two hashes. 'ph' is the Meta tag's form (digits
+// with country code) and stays identical to what that tag writes; 'tph' is
 // TikTok's E.164 form. TikTok only gets the E.164 hash: a dedicated field
 // (phone_e164 from the Tagioo Shopify pixel and purchase recovery,
 // tiktok_sha256_phone from custom backends), else a plain phone_number
 // normalised here, else the remembered tph. A phone_number that arrives
 // already hashed is Meta's form (no +), so it is never reused for TikTok.
 const rawPhone = firstValue(ud('phone_number'), eventData.phone_number);
-const metaPhone = hash(firstValue(rawPhone, stored.ph), true);
+// Same match form as the Meta tag writes, so both tags remember one 'ph'.
+const metaPhone = tgMatchHash('ph', firstValue(rawPhone, stored.ph), buyerCountry(), data.defaultCountry, data.phoneCountryCode);
 const dedicatedPhone = firstValue(ud('phone_e164'), eventData.phone_e164, ud('tiktok_sha256_phone'), eventData.tiktok_sha256_phone);
 // The remembered tph only stands in while the hit's phone (if any) is the one
 // it was made from.
@@ -1988,7 +2320,7 @@ if (!adStorageDenied && (user.email || user.phone || metaPhone)) {
     if (parts.length === 2 && parts[1].match('^[a-f0-9]{64}$') !== null) kept[parts[0]] = parts[1];
   });
   ['fn', 'ln', 'ct', 'st', 'zp', 'country'].forEach((key) => {
-    const value = hash(extra[key], true) || kept[key];
+    const value = tgMatchHash(key, extra[key], buyerCountry(), data.defaultCountry, data.phoneCountryCode) || kept[key];
     if (value) remembered.push(key + ':' + value);
   });
   setCookie('tagioo_ud', remembered.join('~'), { domain: 'auto', path: '/', 'max-age': 7776000, secure: true, httpOnly: true, sameSite: 'lax' });
@@ -2376,15 +2708,10 @@ function metaPixelEventScript(metaEventName, saas = false) {
     "fbq('track','" + metaEventName + "',p,eid?{eventID:String(eid)}:{});sent[key]=1;})();</script>";
 }
 
-// Calling code of the store's country (defaultCountry, else BD for BDT stores),
-// for the countries Tagioo stores sell in. A local number with a trunk 0
-// (01712345678) only becomes E.164 once its country code is known.
+// Calling code of the store's country (picked in Setup, else implied by a
+// single-country currency), for local phone numbers without a country.
 function phoneCallingCode(input = {}) {
-  const codes = { BD: "880", IN: "91", PK: "92", NP: "977", LK: "94", AE: "971", SA: "966", QA: "974", KW: "965", OM: "968", BH: "973", MY: "60", SG: "65", GB: "44", US: "1", CA: "1", AU: "61" };
-  const country = /^[A-Za-z]{2}$/.test(String(input.defaultCountry || "").trim())
-    ? String(input.defaultCountry).trim().toUpperCase()
-    : (String(input.currency || "").trim().toUpperCase() === "BDT" ? "BD" : "");
-  return codes[country] || "";
+  return CALLING_CODES[storeCountry(input)] || "";
 }
 
 // TikTok's official Pixel loader (events.js?sdkid=<pixel>&lib=ttq), shared by
@@ -2418,15 +2745,23 @@ function tiktokPixelBaseScript() {
 // the +E.164 number) is passed as it is; a plain number is put in E.164 form
 // (country code added to local numbers); a phone_number that is already a hash
 // is Meta's digits-only form and would never match, so it is left out.
-function tiktokIdentifyScript(callingCode = "") {
-  return "var cc='" + String(callingCode).replace(/\D/g, "") + "';" +
+function tiktokIdentifyScript(callingCode = "", homeCountry = "") {
+  // Same rules as phoneE164Digits: the buyer's country (ud.country), else the
+  // store's, gives a local number its calling code.
+  return "var cc='" + String(callingCode).replace(/\D/g, "") + "',hc='" + String(homeCountry).replace(/[^A-Za-z]/g, "").toUpperCase() + "';" +
+    "var CC='" + CALLING_CODES_TABLE + "',NL='" + NATIONAL_LENGTHS_TABLE + "';" +
+    "function lk(t,c){var m=(' '+t+' ').match(new RegExp(' '+c+'([0-9/]+) '));return m?m[1]:'';}" +
     "function hx(v){return /^[a-f0-9]{64}$/i.test(String(v).trim());}" +
-    "function e164(v){v=String(v).trim();var d=v.replace(/\\D/g,'');if(v.charAt(0)!=='+'){if(d.indexOf('00')===0)d=d.substring(2);else if(cc&&d.charAt(0)==='0')d=cc+d.substring(1);else if(cc==='880'&&/^1\\d{9}$/.test(d))d=cc+d;}return d?'+'+d:'';}" +
+    "function e164(v,ctry){v=String(v).trim();var d=v.replace(/\\D/g,'');if(!d)return '';if(v.charAt(0)==='+')return '+'+d;if(d.indexOf('00')===0)return '+'+d.substring(2);" +
+    "var c=String(ctry||'').toUpperCase(),code=/^[A-Z]{2}$/.test(c)?lk(CC,c):'';if(!code){c=hc;code=c?lk(CC,c):'';}if(!code){c='';code=cc;}if(!code)return '+'+d;" +
+    "if(code==='7'){if(/^8\\d{10}$/.test(d))return '+7'+d.substring(1);if(/^7\\d{10}$/.test(d))return '+'+d;return '+7'+d;}" +
+    "var rest=d.length-code.length,ls=lk(NL,code==='1'?'US':c);if(d.charAt(0)!=='0'&&d.indexOf(code)===0&&(ls?('/'+ls+'/').indexOf('/'+rest+'/')!==-1:rest>=(code.length>=3?7:8)))return '+'+d;" +
+    "if(d.charAt(0)==='0'&&c!=='IT'&&c!=='SM'&&c!=='VA')d=d.replace(/^0+/,'');return '+'+code+d;}" +
     "var ud=null;for(var j=dl.length-1;j>=0;j--){var x=dl[j];if(x&&x.user_data&&typeof x.user_data==='object'&&(!eid||s(x.event_id||'')===eid)){ud=x.user_data;break;}}" +
     "if(ud){var idp={},em=ud.email_address||ud.sha256_email_address,tp=ud.phone_e164||ud.tiktok_sha256_phone;" +
     "if(em)idp.email=String(em).trim().toLowerCase();" +
-    "if(tp)idp.phone_number=hx(tp)?String(tp).trim().toLowerCase():e164(tp);" +
-    "else if(ud.phone_number&&!hx(ud.phone_number))idp.phone_number=e164(ud.phone_number);" +
+    "if(tp)idp.phone_number=hx(tp)?String(tp).trim().toLowerCase():e164(tp,ud.country);" +
+    "else if(ud.phone_number&&!hx(ud.phone_number))idp.phone_number=e164(ud.phone_number,ud.country);" +
     "if(!idp.phone_number)delete idp.phone_number;" +
     "if(ud.external_id)idp.external_id=String(ud.external_id);" +
     "for(var k in idp){ttq.identify(idp);break;}}";
@@ -2435,10 +2770,10 @@ function tiktokIdentifyScript(callingCode = "") {
 // Browser-side TikTok Pixel event tag. Same message-anchored id + fallback as
 // Meta, and one send per pixel, event and id (a repeated GTM event or a
 // re-fired tag does not double-count).
-function tiktokPixelEventScript(tiktokEventName, callingCode = "") {
+function tiktokPixelEventScript(tiktokEventName, callingCode = "", homeCountry = "") {
   return "<script>(function(){" + PIXEL_CONTEXT_SCRIPT + TIKTOK_PIXEL_BOOTSTRAP_SCRIPT +
     "var sent=window.__tagiooTikTokSent=window.__tagiooTikTokSent||{},key=pixel+'|" + tiktokEventName + "|'+eid;" +
-    "if(eid&&sent[key])return;" + tiktokIdentifyScript(callingCode) +
+    "if(eid&&sent[key])return;" + tiktokIdentifyScript(callingCode, homeCountry) +
     "var items=ec.items||[];var contents=items.map(function(it){return {content_id:String(it.item_id||it.id||''),content_name:it.item_name,quantity:it.quantity||1,price:it.price};});" +
     "var p={contents:contents,content_type:'product'};if(ec.currency)p.currency=ec.currency;if(ec.value!=null&&ec.value!=='')p.value=ec.value;" +
     "ttq.track('" + tiktokEventName + "',p,eid?{event_id:String(eid)}:{});if(eid)sent[key]=1;})();</script>";
@@ -2447,7 +2782,7 @@ function tiktokPixelEventScript(tiktokEventName, callingCode = "") {
 function cleanLaravelTrackerConfig(input) {
   const clean = (value, limit = 300) => String(value || "").trim().slice(0, limit);
   return {
-    currency: clean(input.currency || "BDT", 12).toUpperCase(),
+    currency: clean(input.currency || "USD", 12).toUpperCase(),
     productPattern: clean(input.laravelProductPattern),
     checkoutPattern: clean(input.laravelCheckoutPattern),
     purchasePattern: clean(input.laravelPurchasePattern),
@@ -2501,7 +2836,7 @@ function buildWebGtmTemplate(input) {
     platform: cleanTemplateValue(input.platform, "custom"),
     destinations,
     trackingDomain: cleanTemplateValue(input.trackingDomain, "https://track.yourdomain.com"),
-    currency: cleanTemplateValue(input.currency, "BDT")
+    currency: cleanTemplateValue(input.currency, "USD")
   };
   const folders = [gtmFolder(1, "Tagioo - Config"), gtmFolder(2, "Tagioo - Data Layer"), gtmFolder(3, "Tagioo - GA4"), gtmFolder(4, "Tagioo - Meta"), gtmFolder(5, "Tagioo - Google Ads"), gtmFolder(6, "Tagioo - TikTok")];
   const variables = [
@@ -2780,7 +3115,7 @@ function buildWebGtmTemplate(input) {
     const callingCode = phoneCallingCode(input);
     for (const [eventName, tiktokEventName, triggerId] of tiktokEventMap) {
       const tiktokTag = gtmTag(tags.length + 1, `Tagioo TikTok - ${tiktokEventName}`, "html", [
-        gtmTemplateParam("html", tiktokPixelEventScript(tiktokEventName, callingCode))
+        gtmTemplateParam("html", tiktokPixelEventScript(tiktokEventName, callingCode, storeCountry(input)))
       ], [triggerId], "6");
       if (!firesPerEvent) tiktokTag.tagFiringOption = "ONCE_PER_LOAD";
       tags.push(tiktokTag);
@@ -2803,12 +3138,11 @@ function buildServerGtmTemplate(input) {
   const destinations = selectedDestinations(input);
   const ga4ApiSecret = String(input.ga4ApiSecret || "").trim();
   const metaTestEventCode = String(input.metaTestEventCode || "").trim();
-  // Store-level fallback country for Meta. Kept as BD for BDT stores so existing
-  // Bangladesh setups keep their country match key; others leave it empty and
-  // rely on the visitor's own country (pushed value or Cloudflare header).
-  const metaDefaultCountry = /^[A-Za-z]{2}$/.test(String(input.defaultCountry || "").trim())
-    ? String(input.defaultCountry).trim().toUpperCase()
-    : (String(input.currency || "").trim().toUpperCase() === "BDT" ? "BD" : "");
+  // Store-level fallback country for Meta and TikTok: the one picked in Setup,
+  // else implied by a single-country currency (BDT -> BD, GBP -> GB); else
+  // empty, and the visitor's own country (pushed value or Cloudflare header)
+  // is used.
+  const metaDefaultCountry = storeCountry(input);
   // Cookie life extension: drive the GA4 server client's FPID max-age. When the
   // power-up is off we keep the long-lived 730d default; when on, use the chosen days.
   const cookieMaxAgeInSec = String((input.cookieExtensionEnabled ? clampCookieDays(input.cookieExtensionDays) : COOKIE_DAYS_DEFAULT) * 86400);
@@ -2953,6 +3287,7 @@ function buildServerGtmTemplate(input) {
       // variable that no longer exists.
       gtmTemplateParam("testEventCode", String(input.tiktokTestEventCode || "").trim() ? "{{Tagioo - tiktok_test_event_code}}" : ""),
       gtmTemplateParam("phoneCountryCode", phoneCallingCode(input)),
+      gtmTemplateParam("defaultCountry", metaDefaultCountry),
       // web.json from the same Setup Assistant run carries the TikTok Pixel,
       // whose ttq.page() is the one Pageview sender.
       gtmBooleanParam("skipPageview", input.tiktokBrowserPageview === true),
@@ -3015,10 +3350,15 @@ function buildServerGtmTemplate(input) {
       ], ["4"], "5"));
     }
     // Enhanced conversions: Google matches a phone only as the SHA-256 of
-    // E.164 (+8801...). user_data.phone_number holds Meta's digits-only hash,
-    // so swap in phone_e164 (sent by the Shopify pixel and purchase recovery)
-    // for the Google Ads conversion tags only, and only when it is a hash.
-    variables.push(gtmEventDataVariable(42, "ed - phone_e164", "user_data.phone_e164"));
+    // E.164 (+4479..., +8801...), while user_data.phone_number holds Meta's
+    // form or a plain number. For the Google Ads conversion tags only, swap in
+    // the Tagioo phone variable's E.164 hash (phone_e164 as sent, else the plain
+    // number with the buyer's or store's calling code), only when there is one.
+    variables.push({
+      accountId: "0", containerId: "0", variableId: "42", name: "Tagioo - Google Ads phone (E.164 hash)", type: "cvt_0_103",
+      parameter: [gtmTemplateParam("defaultCountry", metaDefaultCountry), gtmTemplateParam("phoneCountryCode", phoneCallingCode(input))],
+      fingerprint: String(Date.now()), parentFolderId: "5"
+    });
     transformations.push({
       accountId: "0", containerId: "0", transformationId: "1",
       name: "Tagioo Google Ads - E.164 phone", type: "tf_augment_event",
@@ -3028,7 +3368,7 @@ function buildServerGtmTemplate(input) {
         { type: "TEMPLATE", key: "booleanExpressionString" },
         { type: "LIST", key: "augmentEventTable", list: [{ type: "MAP", map: [
           gtmTemplateParam("paramName", "user_data.phone_number"),
-          gtmTemplateParam("paramValue", "{{ed - phone_e164}}")
+          gtmTemplateParam("paramValue", "{{Tagioo - Google Ads phone (E.164 hash)}}")
         ] }] },
         { type: "LIST", key: "affectedTags" },
         { type: "LIST", key: "affectedTagTypes", list: [{ type: "MAP", map: [
@@ -3036,8 +3376,8 @@ function buildServerGtmTemplate(input) {
           { type: "LIST", key: "tagTypeExceptions" }
         ] }] },
         { type: "LIST", key: "matchingConditionsTable", list: [{ type: "MAP", map: [
-          gtmTemplateParam("variableName", "ed - phone_e164"),
-          gtmTemplateParam("variableReference", "{{ed - phone_e164}}"),
+          gtmTemplateParam("variableName", "Tagioo - Google Ads phone (E.164 hash)"),
+          gtmTemplateParam("variableReference", "{{Tagioo - Google Ads phone (E.164 hash)}}"),
           gtmTemplateParam("expressionType", "REGEX"),
           gtmTemplateParam("expressionValue", "^[a-f0-9]{64}$")
         ] }] }
@@ -3060,6 +3400,7 @@ function buildServerGtmTemplate(input) {
   const customTemplates = [];
   if (destinations.includes("meta")) customTemplates.push(gtmCustomTemplate(101, "Tagioo Meta CAPI", tagiooMetaCapiTemplateData()));
   if (destinations.includes("tiktok")) customTemplates.push(gtmCustomTemplate(102, "Tagioo TikTok Events API", tagiooTikTokEventsApiTemplateData()));
+  if (destinations.includes("googleAds")) customTemplates.push(gtmCustomTemplate(103, "Tagioo Phone E.164 Hash", tagiooGooglePhoneTemplateData()));
   if (customTemplates.length) content.customTemplate = customTemplates;
   return gtmExport("server", "Tagioo Server GTM Template", payload, content);
 }
@@ -6071,7 +6412,9 @@ function orderDate(value = new Date()) {
 function normalizeOrderPayload(body) {
   const id = String(firstValue(body, ["order_id", "orderId", "orderNo", "order_no", "id", "transaction_id", "transactionId"])).trim();
   const amount = parseMoney(firstValue(body, ["amount", "total", "totalAmount", "total_amount", "value", "revenue"]));
-  const currency = String(firstValue(body, ["currency", "currencyCode", "currency_code"]) || "BDT").trim().toUpperCase();
+  // No currency in the webhook: left empty here, and the store's saved currency
+  // is used when the order is sent on (never a guessed one).
+  const currency = String(firstValue(body, ["currency", "currencyCode", "currency_code"]) || "").trim().toUpperCase();
   const createdAt = orderDate(firstValue(body, ["created_at", "createdAt", "ordered_at", "orderedAt", "date", "time"]));
   const tenantId = sanitizeId(firstValue(body, ["tenant_id", "tenantId", "customer_id", "customerId"]) || config.tenantId);
   const containerId = normalizeContainerId(firstValue(body, ["container_id", "containerId"]) || "");
@@ -6457,10 +6800,11 @@ async function forwardOrderToSgtm(order, tracking, { metaDirect = false, legacy 
     cid: mpClientId(order.id),
     en: "purchase",
     _et: "1",
-    cu: order.currency || "BDT",
+    cu: order.currency || tracking.currency || "",
     "ep.transaction_id": String(order.id),
     "epn.value": String(order.amount)
   });
+  if (!params.get("cu")) params.delete("cu");
   // Same event_id as the app pixel / browser purchase (the order id).
   if (!legacy) params.set("ep.event_id", String(order.id));
   // Meta already got this purchase straight from sendOrderToMetaCapi: tell the
@@ -6480,11 +6824,17 @@ async function forwardOrderToSgtm(order, tracking, { metaDirect = false, legacy 
   // the Shopify pixel does, so no plain email or phone reaches the tracking
   // domain's access log. phone_number is Meta's digits-only form, phone_e164
   // TikTok's +digits form. Click ids go as sent.
-  const emailHash = sha256Hex(order.email);
-  if (emailHash) params.set("ep.user_data.email_address", emailHash);
-  const phoneHash = sha256Hex(order.phone, { digitsOnly: true });
-  if (phoneHash) params.set("ep.user_data.phone_number", phoneHash);
-  const phoneE164Hash = sha256PhoneE164(order.phone, phoneCallingCode({ defaultCountry: tracking.defaultCountry, currency: tracking.currency || order.currency }));
+  // A local phone gets the buyer's country code (the order's country, else the
+  // store's), and names and address go in Meta's match form, for every country.
+  const buyerCountry = order.country;
+  const homeCountry = storeCountry({ defaultCountry: tracking.defaultCountry, currency: tracking.currency || order.currency });
+  const matchParams = [["email_address", "em", order.email], ["phone_number", "ph", order.phone], ["first_name", "fn", order.firstName],
+    ["last_name", "ln", order.lastName], ["city", "ct", order.city], ["region", "st", order.region], ["postal_code", "zp", order.postalCode], ["country", "country", order.country]];
+  for (const [param, key, value] of matchParams) {
+    const hashed = sha256Match(key, value, buyerCountry, homeCountry);
+    if (hashed) params.set(`ep.user_data.${param}`, hashed);
+  }
+  const phoneE164Hash = sha256PhoneE164(order.phone, buyerCountry, homeCountry);
   if (phoneE164Hash) params.set("ep.user_data.phone_e164", phoneE164Hash);
   if (order.ttclid) params.set("ep.ttclid", order.ttclid);
   if (order.ttp) params.set("ep.ttp", order.ttp);
@@ -6725,11 +7075,11 @@ function tagiooNameParts(fullNameRaw) {
 async function sendTagiooLeadToMetaCapi(visitor, eventId, values = {}) {
   const { firstName, lastName } = tagiooNameParts(values.fullName);
   const userData = {};
-  const em = sha256Hex(values.email); if (em) userData.em = [em];
-  const ph = sha256Hex(values.phone, { digitsOnly: true }); if (ph) userData.ph = [ph];
-  const fn = sha256Hex(firstName); if (fn) userData.fn = [fn];
-  const ln = sha256Hex(lastName); if (ln) userData.ln = [ln];
-  const country = sha256Hex(values.country); if (country) userData.country = [country];
+  const em = sha256Match("em", values.email); if (em) userData.em = [em];
+  const ph = sha256Match("ph", values.phone, values.country); if (ph) userData.ph = [ph];
+  const fn = sha256Match("fn", firstName); if (fn) userData.fn = [fn];
+  const ln = sha256Match("ln", lastName); if (ln) userData.ln = [ln];
+  const country = sha256Match("country", values.country); if (country) userData.country = [country];
   const event = applyTagiooVisitorContext({
     event_name: "Lead",
     event_time: Math.floor(Date.now() / 1000),
@@ -6752,11 +7102,11 @@ async function sendTagiooSignupToMetaCapi(values, eventId, visitor, tenantId = "
 
   const userData = {};
   const ext = sha256Hex(tenantId); if (ext) userData.external_id = [ext];
-  const em = sha256Hex(values.email); if (em) userData.em = [em];
-  const ph = sha256Hex(values.phone, { digitsOnly: true }); if (ph) userData.ph = [ph];
-  const fn = sha256Hex(firstName); if (fn) userData.fn = [fn];
-  const ln = sha256Hex(lastName); if (ln) userData.ln = [ln];
-  const country = sha256Hex(values.country); if (country) userData.country = [country];
+  const em = sha256Match("em", values.email); if (em) userData.em = [em];
+  const ph = sha256Match("ph", values.phone, values.country); if (ph) userData.ph = [ph];
+  const fn = sha256Match("fn", firstName); if (fn) userData.fn = [fn];
+  const ln = sha256Match("ln", lastName); if (ln) userData.ln = [ln];
+  const country = sha256Match("country", values.country); if (country) userData.country = [country];
 
   const event = applyTagiooVisitorContext({
     event_name: "CompleteRegistration",
@@ -6779,11 +7129,11 @@ async function sendTagiooPurchaseToMetaCapi(tenant, payment, eventId) {
   const { firstName, lastName } = tagiooNameParts(tenant?.fullName);
 
   const userData = {};
-  const em = sha256Hex(tenant?.email); if (em) userData.em = [em];
-  const ph = sha256Hex(tenant?.phone, { digitsOnly: true }); if (ph) userData.ph = [ph];
-  const fn = sha256Hex(firstName); if (fn) userData.fn = [fn];
-  const ln = sha256Hex(lastName); if (ln) userData.ln = [ln];
-  const country = sha256Hex(tenant?.country); if (country) userData.country = [country];
+  const em = sha256Match("em", tenant?.email); if (em) userData.em = [em];
+  const ph = sha256Match("ph", tenant?.phone, tenant?.country); if (ph) userData.ph = [ph];
+  const fn = sha256Match("fn", firstName); if (fn) userData.fn = [fn];
+  const ln = sha256Match("ln", lastName); if (ln) userData.ln = [ln];
+  const country = sha256Match("country", tenant?.country); if (country) userData.country = [country];
   const ext = sha256Hex(tenant?.id); if (ext) userData.external_id = [ext];
 
   const value = Number(payment.amount);
@@ -6819,11 +7169,11 @@ async function sendTagiooPurchaseToMetaCapi(tenant, payment, eventId) {
 function tagiooBuyerUserData(tenant) {
   const { firstName, lastName } = tagiooNameParts(tenant?.fullName);
   const userData = {};
-  const em = sha256Hex(tenant?.email); if (em) userData.em = [em];
-  const ph = sha256Hex(tenant?.phone, { digitsOnly: true }); if (ph) userData.ph = [ph];
-  const fn = sha256Hex(firstName); if (fn) userData.fn = [fn];
-  const ln = sha256Hex(lastName); if (ln) userData.ln = [ln];
-  const country = sha256Hex(tenant?.country); if (country) userData.country = [country];
+  const em = sha256Match("em", tenant?.email); if (em) userData.em = [em];
+  const ph = sha256Match("ph", tenant?.phone, tenant?.country); if (ph) userData.ph = [ph];
+  const fn = sha256Match("fn", firstName); if (fn) userData.fn = [fn];
+  const ln = sha256Match("ln", lastName); if (ln) userData.ln = [ln];
+  const country = sha256Match("country", tenant?.country); if (country) userData.country = [country];
   const ext = sha256Hex(tenant?.id); if (ext) userData.external_id = [ext];
   return userData;
 }
@@ -6946,14 +7296,12 @@ async function sendOrderToMetaCapi(tenant, order) {
   if (!meta.pixelId || !meta.capiToken) return;
 
   const userData = {};
-  const em = sha256Hex(order.email); if (em) userData.em = [em];
-  const ph = sha256Hex(order.phone, { digitsOnly: true }); if (ph) userData.ph = [ph];
-  const fn = sha256Hex(order.firstName); if (fn) userData.fn = [fn];
-  const ln = sha256Hex(order.lastName); if (ln) userData.ln = [ln];
-  const ct = sha256Hex(order.city); if (ct) userData.ct = [ct];
-  const st = sha256Hex(order.region); if (st) userData.st = [st];
-  const zp = sha256Hex(order.postalCode); if (zp) userData.zp = [zp];
-  const country = sha256Hex(order.country); if (country) userData.country = [country];
+  const homeCountry = storeCountry({ defaultCountry: tenant.tracking.defaultCountry, currency: tenant.tracking.currency || order.currency });
+  for (const [key, value] of [["em", order.email], ["ph", order.phone], ["fn", order.firstName], ["ln", order.lastName],
+    ["ct", order.city], ["st", order.region], ["zp", order.postalCode], ["country", order.country]]) {
+    const hashed = sha256Match(key, value, order.country, homeCountry);
+    if (hashed) userData[key] = [hashed];
+  }
   if (order.customerIp) userData.client_ip_address = order.customerIp;
   if (order.customerUserAgent) userData.client_user_agent = order.customerUserAgent;
   if (order.fbp) userData.fbp = order.fbp;
@@ -6961,7 +7309,8 @@ async function sendOrderToMetaCapi(tenant, order) {
   // Meta needs at least one user-data key to match the event to a person.
   if (!Object.keys(userData).length) return;
 
-  const customData = { currency: order.currency || "BDT", order_id: String(order.id) };
+  const customData = { currency: order.currency || tenant.tracking.currency || "", order_id: String(order.id) };
+  if (!customData.currency) delete customData.currency;
   const value = Number(order.amount);
   if (Number.isFinite(value)) customData.value = value;
   if (order.items.length) {
@@ -7159,6 +7508,12 @@ async function saveTenantTrackingConfig(tenantId, input, containerId = "") {
       // Store currency, so the Setup guide opens with it filled in next time.
       const currency = String(input.currency || "").trim().toUpperCase();
       if (/^[A-Z]{3}$/.test(currency)) tracking.currency = currency;
+      // Store country ("" = work it out from the currency).
+      if (input.defaultCountry !== undefined) {
+        const country = String(input.defaultCountry || "").trim().toUpperCase();
+        if (!country) delete tracking.defaultCountry;
+        else if (CALLING_CODES[country]) tracking.defaultCountry = country;
+      }
       if (input.setupAssistantCompleted) {
         tracking.setupAssistantCompletedAt = new Date().toISOString();
         tracking.webGtmContainerId = String(input.webGtmContainerId || "").trim().toUpperCase();
@@ -7211,6 +7566,7 @@ function publicTenantTracking(tenant, scopedTracking = null) {
     platform: tracking.platform || "",
     businessType: tracking.businessType || "ecommerce",
     currency: tracking.currency || "",
+    defaultCountry: tracking.defaultCountry || "",
     setupAssistantCompletedAt: tracking.setupAssistantCompletedAt || "",
     webGtmContainerId: tracking.webGtmContainerId || "",
     shopify: tracking.shopify?.shop ? {
@@ -7430,21 +7786,21 @@ function sha256Hex(value, { digitsOnly = false } = {}) {
   return createHash("sha256").update(normalized).digest("hex");
 }
 
-// SHA-256 of a phone in E.164 form (+ and digits), the form TikTok matches on.
-// A leading 00 becomes +. Without a + or 00, a local number's trunk 0 gives way
-// to the store's calling code (01712345678 -> +8801712345678 for 880); any other
-// number without + is taken to carry its country code already.
-function sha256PhoneE164(value, callingCode = "") {
-  const raw = String(value || "").trim();
-  let digits = raw.replace(/\D/g, "");
-  const code = String(callingCode || "").replace(/\D/g, "");
-  if (!raw.startsWith("+")) {
-    if (digits.startsWith("00")) digits = digits.slice(2);
-    else if (code && digits.startsWith("0")) digits = code + digits.slice(1);
-    else if (code === "880" && /^1\d{9}$/.test(digits)) digits = code + digits;
-  }
-  if (!digits) return undefined;
-  return createHash("sha256").update("+" + digits).digest("hex");
+// SHA-256 of a customer field in Meta's match form (normalizeMatchField):
+// phone digits with the buyer's (else the store's) calling code, names and
+// city without spaces or punctuation, and so on. A hash stays as it is.
+function sha256Match(key, value, country = "", fallbackCountry = "") {
+  const normalized = normalizeMatchField(key, value, country, fallbackCountry);
+  if (!normalized) return undefined;
+  return /^[a-f0-9]{64}$/.test(normalized) ? normalized : createHash("sha256").update(normalized).digest("hex");
+}
+
+// SHA-256 of a phone in E.164 form (+ and digits), the form TikTok and Google
+// match on; see phoneE164Digits.
+function sha256PhoneE164(value, country = "", fallbackCountry = "") {
+  if (/^[a-f0-9]{64}$/i.test(String(value || "").trim())) return undefined;
+  const digits = phoneE164Digits(value, country, fallbackCountry);
+  return digits ? createHash("sha256").update("+" + digits).digest("hex") : undefined;
 }
 
 // Coerce a CSV event_time cell (unix seconds, unix ms, or ISO date) to unix seconds.
@@ -7460,21 +7816,18 @@ function offlineEventTime(value) {
 
 // Build Meta CAPI events from parsed CSV rows. Mirrors the field/hashing map used
 // by the in-container Meta template (server.js Meta CAPI block).
-function buildOfflineMetaEvents(rows) {
+function buildOfflineMetaEvents(rows, homeCountry = "") {
   const events = [];
   const rowErrors = [];
   rows.forEach((row, idx) => {
     const eventName = row.event_name || "";
     if (!eventName) { rowErrors.push(`Row ${idx + 2}: missing event_name.`); return; }
     const userData = {};
-    const em = sha256Hex(row.email); if (em) userData.em = [em];
-    const ph = sha256Hex(row.phone, { digitsOnly: true }); if (ph) userData.ph = [ph];
-    const fn = sha256Hex(row.first_name); if (fn) userData.fn = [fn];
-    const ln = sha256Hex(row.last_name); if (ln) userData.ln = [ln];
-    const ct = sha256Hex(row.city); if (ct) userData.ct = [ct];
-    const st = sha256Hex(row.state); if (st) userData.st = [st];
-    const zp = sha256Hex(row.zip); if (zp) userData.zp = [zp];
-    const country = sha256Hex(row.country); if (country) userData.country = [country];
+    for (const [key, value] of [["em", row.email], ["ph", row.phone], ["fn", row.first_name], ["ln", row.last_name],
+      ["ct", row.city], ["st", row.state], ["zp", row.zip], ["country", row.country]]) {
+      const hashed = sha256Match(key, value, row.country, homeCountry);
+      if (hashed) userData[key] = [hashed];
+    }
     if (!Object.keys(userData).length) { rowErrors.push(`Row ${idx + 2}: no usable customer match key (email/phone/etc).`); return; }
     const customData = {};
     if (row.currency) customData.currency = String(row.currency).trim().toUpperCase();
@@ -7564,14 +7917,14 @@ async function handleOfflineConversionUpload(session, csvText, { validateOnly = 
   const { rows, errors } = parseOfflineCsv(csvText);
   if (errors.length) return { ok: false, status: 400, errors };
   if (!rows.length) return { ok: false, status: 400, errors: ["No data rows found in CSV."] };
-  const { events, rowErrors } = buildOfflineMetaEvents(rows);
-  if (!events.length) return { ok: false, status: 400, errors: rowErrors.length ? rowErrors : ["No valid rows to send."] };
-
   let tenant = await tenantForSession(session);
   if (tenant && containerId) {
     const loaded = await readDatabaseCached();
     tenant = { ...tenant, tracking: trackingForContainer(tenant, loaded.available ? loaded.data.customerSetupRequests || [] : [], containerId) };
   }
+  // Rows without a country use the store's for local phone numbers.
+  const { events, rowErrors } = buildOfflineMetaEvents(rows, storeCountry(tenant?.tracking || {}));
+  if (!events.length) return { ok: false, status: 400, errors: rowErrors.length ? rowErrors : ["No valid rows to send."] };
   const meta = (tenant && tenant.tracking && tenant.tracking.meta) || {};
   if (!meta.pixelId || !meta.capiToken) {
     return { ok: false, status: 409, errors: ["Connect your Meta pixel + CAPI token in the Setup Assistant before uploading offline conversions."] };

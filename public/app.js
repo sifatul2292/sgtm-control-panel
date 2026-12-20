@@ -3270,6 +3270,7 @@ function renderSetupAssistant(data) {
     const platform = tenantTracking.platform || (tenantTracking.shopify?.shop ? "shopify" : "");
     if (form.platform && platform) form.platform.value = platform;
     if (form.currency && tenantTracking.currency) form.currency.value = tenantTracking.currency;
+    if (form.defaultCountry) form.defaultCountry.value = tenantTracking.defaultCountry || "";
     // Destinations follow what is saved: Meta stays ticked only when the
     // container has Meta details (or none are saved yet, the default).
     const metaBox = els.setupAssistantForm.querySelector("input[name='destinations'][value='meta']");
@@ -3538,6 +3539,20 @@ function updateSetupAssistantStep() {
   }
   prevAssistantStep = setupAssistantStep;
 }
+
+// Store country options, named in the visitor's language.
+const STORE_COUNTRIES = "AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+function fillCountrySelects() {
+  let names = null;
+  try { names = new Intl.DisplayNames([navigator.language || "en", "en"], { type: "region" }); } catch { names = null; }
+  const label = (code) => { try { return (names && names.of(code)) || code; } catch { return code; } };
+  const options = STORE_COUNTRIES.map((code) => [code, label(code)]).sort((a, b) => a[1].localeCompare(b[1]));
+  document.querySelectorAll("select[data-country-select]").forEach((select) => {
+    if (select.options.length > 1) return;
+    for (const [code, name] of options) select.add(new Option(`${name} (${code})`, code));
+  });
+}
+fillCountrySelects();
 
 function setupAssistantPayload() {
   const form = els.setupAssistantForm;
@@ -5386,7 +5401,7 @@ function renderIntegrations(data) {
   const examples = [
     {
       title: "Custom store",
-      body: `POST /api/orders/webhook\nHeaders: x-order-webhook-secret: <secret>\n\n{"order_id":"0478","total":359,"currency":"BDT","created_at":"2026-06-02T00:22:00+06:00","source":"store","order_type":"custom"}`
+      body: `POST /api/orders/webhook\nHeaders: x-order-webhook-secret: <secret>\n\n{"order_id":"0478","total":359,"currency":"USD","created_at":"2026-06-02T00:22:00+06:00","source":"store","order_type":"custom"}`
     },
     {
       title: "Shopify mapping",

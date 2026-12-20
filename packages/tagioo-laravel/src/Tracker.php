@@ -33,7 +33,9 @@ class Tracker
 
             $payload['order_id'] = $orderId;
             $payload['total'] = $amount;
-            $payload['currency'] = strtoupper((string) ($payload['currency'] ?? 'BDT'));
+            // No currency on the order: TAGIOO_CURRENCY, else empty and Tagioo uses
+            // the store currency saved in Setup (never a guessed one).
+            $payload['currency'] = strtoupper((string) ($payload['currency'] ?? config('tagioo.currency', '')));
             // Calling purchase() means the storefront accepted the order. COD
             // orders are often still "pending" financially, but GA4/Meta define
             // Purchase at successful order placement, not later cash collection.
@@ -81,7 +83,7 @@ class Tracker
         return [
             'order_id' => $get(['id', 'order_id', 'order_number', 'number', 'transaction_id']),
             'total' => $get(['grand_total', 'total', 'total_amount', 'amount', 'payable_amount']),
-            'currency' => $get(['currency', 'currency_code'], 'BDT'),
+            'currency' => $get(['currency', 'currency_code'], config('tagioo.currency', '')),
             'status' => $get(['status', 'payment_status'], 'completed'),
             'created_at' => $this->dateValue($get(['created_at', 'ordered_at', 'paid_at'])),
             'email' => $this->first($billing, ['email'], $this->first($customer, ['email'], $get(['email', 'customer_email']))),
