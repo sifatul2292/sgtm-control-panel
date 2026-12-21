@@ -4,7 +4,7 @@ Tags: woocommerce, server-side tracking, google tag manager, ga4, conversions ap
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.7.2
+Stable tag: 2.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -126,6 +126,10 @@ The plugin tries each purchase up to five times, waiting a little longer each ti
 
 == Changelog ==
 
+= 2.7.3 =
+* Phone numbers typed with the country code but without "+" are no longer given the code twice in countries with short numbers, such as Singapore, Hong Kong, Qatar or Norway.
+* Order values are rounded to the store currency's own decimals (3 for KWD, BHD, OMR and JOD; none for JPY).
+
 = 2.7.2 =
 * The server-side purchase now carries the shopper's TikTok identifiers: the TikTok Pixel's _ttp cookie and the ttclid from the ad click's landing page, so TikTok can match and attribute the order.
 
@@ -147,6 +151,9 @@ The plugin tries each purchase up to five times, waiting a little longer each ti
 * Added `view_item_list`, `search`, `view_cart`, `remove_from_cart`, `add_shipping_info` and `add_payment_info` events.
 
 == Upgrade Notice ==
+
+= 2.7.3 =
+More accurate phone matching for shoppers outside Bangladesh, and correct values for 3-decimal and 0-decimal currencies.
 
 = 2.7.2 =
 Better TikTok matching for server-side purchases. No settings change.
