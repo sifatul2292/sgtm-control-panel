@@ -3,7 +3,7 @@
  * Plugin Name:       Tagioo Server-Side Tracking for WooCommerce
  * Plugin URI:        https://tagioo.com/woocommerce
  * Description:       Server-side tracking for WooCommerce. Loads Google Tag Manager, pushes GA4 ecommerce events to the dataLayer and sends a server-side purchase hit to your server-side GTM container.
- * Version:           2.7.3
+ * Version:           2.7.4
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Requires Plugins:  woocommerce
@@ -18,7 +18,7 @@
 
 defined('ABSPATH') || exit;
 
-define('TAGIOO_VERSION', '2.7.3');
+define('TAGIOO_VERSION', '2.7.4');
 define('TAGIOO_OPTION',  'tagioo_settings');
 define('TAGIOO_META_FBP',   '_tagioo_fbp');
 define('TAGIOO_META_FBC',   '_tagioo_fbc');
@@ -26,6 +26,9 @@ define('TAGIOO_META_TTP',   '_tagioo_ttp');
 define('TAGIOO_META_TTCLID', '_tagioo_ttclid');
 define('TAGIOO_META_UA',    '_tagioo_ua');
 define('TAGIOO_META_IP',    '_tagioo_ip');
+define('TAGIOO_META_GA_CID', '_tagioo_ga_cid');
+define('TAGIOO_META_GA_SID', '_tagioo_ga_sid');
+define('TAGIOO_META_FPID',   '_tagioo_fpid');
 define('TAGIOO_META_SS_FIRED', '_tagioo_ss_purchase_fired');
 define('TAGIOO_META_CONSENT',     '_tagioo_consent');
 define('TAGIOO_META_CONSENT_SRC', '_tagioo_consent_src');
@@ -654,6 +657,23 @@ add_action('init', function () {
     }
 }, 1);
 
+// The shopper's GA4 identity for the current request, so a purchase sent later from
+// the backend joins the visit that led to it instead of starting a new one with no source.
+//   cid  — client ID from _ga ("GA1.1.123.456" → "123.456")
+//   sid  — session ID from _ga_<stream> ("GS1.1.<sid>.…" or "GS2.1.s<sid>$o…")
+//   fpid — the server-managed client ID cookie set by the store's own server container.
+//          The container uses it in place of cid, exactly as it does for browser hits.
+// Each value is '' when its cookie is missing or malformed.
+function tagioo_ga_identity(string $measurement_id): array {
+    $cookie = static fn(string $name): string => isset($_COOKIE[$name]) && is_string($_COOKIE[$name]) ? sanitize_text_field(wp_unslash($_COOKIE[$name])) : '';
+    $stream = preg_replace('/^G-/i', '', trim($measurement_id));
+    return [
+        'cid'  => preg_match('/^GA\d+\.[\d-]+\.(\d+\.\d+)$/', $cookie('_ga'), $m) ? $m[1] : '',
+        'sid'  => $stream !== '' && preg_match('/^(?:GS1\.[\d-]+\.|GS2\.[\d-]+\.(?:[^$]*\$)*?s)(\d{9,11})(?=[.$]|$)/', $cookie('_ga_' . $stream), $m) ? $m[1] : '',
+        'fpid' => preg_match('/^FPID\d+\.[\d-]+\.[A-Za-z0-9+\/=_-]{8,200}\.\d+$/', $cookie('FPID')) ? $cookie('FPID') : '',
+    ];
+}
+
 // Attach Meta identifiers + real client IP/UA to the order. Reads cookies and
 // server vars directly → works on BOTH classic and block (Store API) checkout,
 // with no hidden form fields to depend on.
@@ -676,8 +696,17 @@ function tagioo_attach_meta_identifiers(\WC_Order $order): void {
     if ($ip && !$order->get_meta(TAGIOO_META_IP)) $order->update_meta_data(TAGIOO_META_IP, $ip);
     // Consent at the moment of purchase; the backend hit runs later from cron,
     // where the shopper's cookies are no longer available.
+    [$consent, $source] = tagioo_consent_enabled() ? tagioo_marketing_consent() : ['', ''];
+    // GA4 identity, under the same consent rule as the Meta cookies above: cookies left
+    // over from an earlier "Accept" are not used once the shopper has said no.
+    $ga_allowed = !tagioo_consent_enabled() || (tagioo_consent_mode() === 'banner' ? $consent === 'granted' : $consent !== 'denied');
+    if ($ga_allowed) {
+        $ga = tagioo_ga_identity((string) tagioo_opt('measurement_id'));
+        if ($ga['cid']  && !$order->get_meta(TAGIOO_META_GA_CID)) $order->update_meta_data(TAGIOO_META_GA_CID, $ga['cid']);
+        if ($ga['sid']  && !$order->get_meta(TAGIOO_META_GA_SID)) $order->update_meta_data(TAGIOO_META_GA_SID, $ga['sid']);
+        if ($ga['fpid'] && !$order->get_meta(TAGIOO_META_FPID))   $order->update_meta_data(TAGIOO_META_FPID,   $ga['fpid']);
+    }
     if (tagioo_consent_enabled() && !$order->get_meta(TAGIOO_META_CONSENT)) {
-        [$consent, $source] = tagioo_marketing_consent();
         $order->update_meta_data(TAGIOO_META_CONSENT, $consent);
         $order->update_meta_data(TAGIOO_META_CONSENT_SRC, $source);
     }
@@ -1236,6 +1265,12 @@ add_action('tagioo_server_purchase', function (int $order_id, int $attempt = 1) 
     $ua  = $order->get_meta(TAGIOO_META_UA);
     $ip  = $order->get_meta(TAGIOO_META_IP) ?: $order->get_customer_ip_address();
 
+    // GA4 identity captured at checkout. Orders without it (created in the admin, consent
+    // refused, cookies blocked) keep the per-order placeholder IDs.
+    $ga_cid = (string) $order->get_meta(TAGIOO_META_GA_CID);
+    $ga_sid = (string) $order->get_meta(TAGIOO_META_GA_SID);
+    $fpid   = (string) $order->get_meta(TAGIOO_META_FPID);
+
     // event_time = order placed time (not send time) so COD orders sent days
     // later still attribute to the real conversion moment — unless that is
     // older than Meta's 7-day limit (see tagioo_purchase_event_time()).
@@ -1247,10 +1282,10 @@ add_action('tagioo_server_purchase', function (int $order_id, int $attempt = 1) 
     $params = [
         'v'                => '2',
         'tid'              => $mid,
-        'cid'              => 'tagioo_server.' . $order_num,
+        'cid'              => $ga_cid ?: 'tagioo_server.' . $order_num,
         'en'               => 'purchase',
         '_et'              => '100',                 // engagement, so GA4 records it
-        'sid'              => (string) $ts,
+        'sid'              => $ga_sid ?: (string) $ts,
         '_p'               => (string) wp_rand(1, 2147483647),
         'cu'               => $order->get_currency(),
         'epn.value'        => tagioo_price((string) $order->get_total()),
@@ -1313,6 +1348,9 @@ add_action('tagioo_server_purchase', function (int $order_id, int $attempt = 1) 
     $headers = [];
     if ($ip) $headers['X-Forwarded-For'] = $ip;
     if ($ua) $headers['User-Agent']      = $ua;
+    // Sent back only to the store's own container, which set this cookie, so it resolves
+    // the same client ID as the shopper's browser hits.
+    if ($fpid) $headers['Cookie'] = 'FPID=' . rawurlencode($fpid);
 
     // Blocking: we're in a scheduled job, not the checkout request, so we can
     // wait for the status and decide whether to retry.

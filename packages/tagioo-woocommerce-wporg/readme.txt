@@ -4,7 +4,7 @@ Tags: woocommerce, server-side tracking, google tag manager, ga4, conversions ap
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.7.3
+Stable tag: 2.7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Google Privacy Policy: https://policies.google.com/privacy
 
 = Your server-side GTM container (sGTM domain) =
 
-When an sGTM domain, GA4 Measurement ID and API secret are set and "Server-side purchase hit" is on, the plugin sends one request per paid order from your server to `<your sGTM domain>/g/collect`. The request contains the order number and ID, total, tax, shipping, currency, coupon codes, line items, and the customer's billing email, phone, first and last name, city, state, postcode and country, customer ID, IP address, user agent, Meta `_fbp`/`_fbc` values, TikTok `_ttp`/`ttclid` values and (when consent is enabled) the shopper's marketing consent. Your sGTM container then forwards this data to the destinations you configure there, such as Google Analytics 4, the Meta Conversions API or the TikTok Events API.
+When an sGTM domain, GA4 Measurement ID and API secret are set and "Server-side purchase hit" is on, the plugin sends one request per paid order from your server to `<your sGTM domain>/g/collect`. The request contains the order number and ID, total, tax, shipping, currency, coupon codes, line items, and the customer's billing email, phone, first and last name, city, state, postcode and country, customer ID, IP address, user agent, Meta `_fbp`/`_fbc` values, TikTok `_ttp`/`ttclid` values, the shopper's Google Analytics client ID and session ID and (when consent is enabled) the shopper's marketing consent. Your sGTM container then forwards this data to the destinations you configure there, such as Google Analytics 4, the Meta Conversions API or the TikTok Events API.
 The sGTM domain is chosen by you. If it is hosted by Tagioo, the Tagioo terms and privacy policy apply:
 Tagioo Terms: https://tagioo.com/terms
 Tagioo Privacy Policy: https://tagioo.com/privacy
@@ -73,7 +73,7 @@ The plugin sets these cookies on the store's own domain:
 * `tagioo_consent` — the shopper's choice in the Tagioo consent banner (180 days).
 * `tagioo_q` — a short-lived flag (10 minutes) that tells the page an add/remove-to-cart event is waiting to be sent.
 
-It saves the shopper's `_fbp`, `_fbc`, `_ttp`, `ttclid`, IP address, user agent and consent choice as order meta so the server-side purchase hit can send them later.
+It saves the shopper's `_fbp`, `_fbc`, `_ttp`, `ttclid`, Google Analytics client ID and session ID (from the `_ga` cookies and your container's `FPID` cookie), IP address, user agent and consent choice as order meta so the server-side purchase hit can send them later.
 
 You are responsible for telling shoppers about this tracking in your privacy policy and for choosing the cookie consent option your store needs.
 
@@ -125,6 +125,9 @@ The plugin tries each purchase up to five times, waiting a little longer each ti
 3. The optional Tagioo cookie consent banner on a WooCommerce store.
 
 == Changelog ==
+
+= 2.7.4 =
+* The server-side purchase now carries the shopper's own Google Analytics client ID and session ID, saved at checkout, so GA4 can connect the order to the visit that led to it instead of listing it as Unassigned. Orders without those cookies are sent as before.
 
 = 2.7.3 =
 * Phone numbers typed with the country code but without "+" are no longer given the code twice in countries with short numbers, such as Singapore, Hong Kong, Qatar or Norway.
