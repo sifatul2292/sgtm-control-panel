@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 450" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Where enhanced conversions data gets lost</title>
+<desc id="d">Customer data goes from checkout to the purchase event, to the Google Ads tag, to Google Ads. A break at the purchase event shows Missing user-provided data. A break at the tag shows Incorrect data formatting. A break in Google Ads shows Enhanced conversions not in use.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="450" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Where enhanced conversions data gets lost</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Check the four stops in order</text>
+<rect x="48" y="112" width="258" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="148" font-size="17" font-weight="700" fill="#0c0c0e">1. Checkout</text>
+<text x="68" y="176" font-size="14" fill="#58585e">Shopper types email</text>
+<text x="68" y="198" font-size="14" fill="#58585e">and phone</text>
+<rect x="330" y="112" width="258" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="350" y="148" font-size="17" font-weight="700" fill="#0c0c0e">2. Purchase event</text>
+<text x="350" y="176" font-size="14" fill="#a83400">Data must be here</text>
+<text x="350" y="198" font-size="14" fill="#a83400">when the tag fires</text>
+<rect x="612" y="112" width="258" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="632" y="148" font-size="17" font-weight="700" fill="#fff">3. Google Ads tag</text>
+<text x="632" y="176" font-size="14" fill="#fff">Correct format,</text>
+<text x="632" y="198" font-size="14" fill="#fff">then SHA-256</text>
+<rect x="894" y="112" width="258" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="914" y="148" font-size="17" font-weight="700" fill="#fff">4. Google Ads</text>
+<text x="914" y="176" font-size="14" fill="#fff">Terms accepted,</text>
+<text x="914" y="198" font-size="14" fill="#fff">setting turned on</text>
+<text x="48" y="264" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">IF IT BREAKS HERE, YOU SEE</text>
+<rect x="48" y="282" width="258" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="68" y="318" font-size="17" font-weight="700" fill="#0c0c0e">No alert</text>
+<text x="68" y="346" font-size="14" fill="#0c0c0e">Google can&#x27;t see</text>
+<text x="68" y="368" font-size="14" fill="#0c0c0e">this stop</text>
+<rect x="330" y="282" width="258" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="350" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Missing data</text>
+<text x="350" y="346" font-size="14" fill="#0c0c0e">User-provided data</text>
+<text x="350" y="368" font-size="14" fill="#0c0c0e">or fields missing</text>
+<rect x="612" y="282" width="258" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="632" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Wrong format</text>
+<text x="632" y="346" font-size="14" fill="#0c0c0e">Bad format, or</text>
+<text x="632" y="368" font-size="14" fill="#0c0c0e">address incomplete</text>
+<rect x="894" y="282" width="258" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="914" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Not in use</text>
+<text x="914" y="346" font-size="14" fill="#0c0c0e">Terms not accepted</text>
+<text x="914" y="368" font-size="14" fill="#0c0c0e">yet</text>
+<text x="48" y="430" font-size="13" fill="#6e6e76">Source: Google Ads Help, enhanced conversions diagnostics report</text>
+</svg>

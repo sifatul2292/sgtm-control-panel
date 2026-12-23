@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 450" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Debug from left to right</title>
+<desc id="d">Four checks in order: the request arrives, a client claims it, the tag fires, and the platform accepts it. If it does not arrive, the URL or preview window is wrong. If not claimed, there is no matching client. If not fired, check the trigger or consent. If not accepted, read the response body.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="450" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Debug from left to right</text>
+<text x="48" y="84" font-size="15" fill="#58585e">The first step that fails is your problem. Skip nothing.</text>
+<rect x="48" y="112" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="148" font-size="17" font-weight="700" fill="#0c0c0e">1. Arrives</text>
+<text x="68" y="176" font-size="14" fill="#58585e">Is there a request</text>
+<text x="68" y="198" font-size="14" fill="#58585e">in the left panel?</text>
+<line x1="296" y1="167" x2="329" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="112" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="355" y="148" font-size="17" font-weight="700" fill="#0c0c0e">2. Claimed</text>
+<text x="355" y="176" font-size="14" fill="#58585e">Did a client pick</text>
+<text x="355" y="198" font-size="14" fill="#58585e">it up?</text>
+<line x1="583" y1="167" x2="616" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="112" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="642" y="148" font-size="17" font-weight="700" fill="#0c0c0e">3. Fires</text>
+<text x="642" y="176" font-size="14" fill="#58585e">Is the tag under</text>
+<text x="642" y="198" font-size="14" fill="#58585e">Tags Fired?</text>
+<line x1="870" y1="167" x2="903" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="112" width="243" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="929" y="148" font-size="17" font-weight="700" fill="#fff">4. Accepted</text>
+<text x="929" y="176" font-size="14" fill="#fff">Did the platform</text>
+<text x="929" y="198" font-size="14" fill="#fff">reply with success?</text>
+<text x="48" y="264" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">IF NOT</text>
+<rect x="48" y="282" width="243" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="68" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Wrong URL</text>
+<text x="68" y="346" font-size="14" fill="#0c0c0e">or wrong preview</text>
+<text x="68" y="368" font-size="14" fill="#0c0c0e">window</text>
+<rect x="335" y="282" width="243" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="355" y="318" font-size="17" font-weight="700" fill="#0c0c0e">No client</text>
+<text x="355" y="346" font-size="14" fill="#0c0c0e">or the wrong one</text>
+<text x="355" y="368" font-size="14" fill="#0c0c0e">answered</text>
+<rect x="622" y="282" width="243" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="642" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Trigger</text>
+<text x="642" y="346" font-size="14" fill="#0c0c0e">or consent stopped</text>
+<text x="642" y="368" font-size="14" fill="#0c0c0e">the tag</text>
+<rect x="909" y="282" width="243" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="929" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Bad data</text>
+<text x="929" y="346" font-size="14" fill="#0c0c0e">Read the response</text>
+<text x="929" y="368" font-size="14" fill="#0c0c0e">body</text>
+<text x="48" y="430" font-size="13" fill="#6e6e76">Source: Google Tag Manager documentation, preview and debug server containers</text>
+</svg>

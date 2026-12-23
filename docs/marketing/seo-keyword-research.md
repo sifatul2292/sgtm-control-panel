@@ -33,6 +33,13 @@ Status key: **LIVE** = published · **QUEUED** = written and scheduled (date sho
 | safari-itp-ios-tracking | ITP / iOS | QUEUED 11-01 |
 | google-ads-server-side-tracking | server side tracking google ads, google ads server side tracking, server side conversion tracking google ads, google tag gateway vs server side, google ads conversion tracking setup / in GTM / extension, is it necessary, is it legal, $20/day | QUEUED 10-21 |
 | meta-purchases-not-matching-shopify | meta purchases not matching shopify, meta shows fewer sales than shopify, facebook shows more sales than shopify, facebook purchases but no shopify orders, normal gap shopify vs meta, events manager double purchases (2026-10-27 Shorts + blog plan #1, #6, #7 merged) | LIVE 10-29 |
+| conversions-api-access-token | conversions api access token, conversions api token, meta/facebook capi token, how to get conversions api token | QUEUED 12-25 |
+| google-tag-gateway-vs-server-side-tagging | google tag gateway vs server side tagging/tracking/gtm | QUEUED 12-26 |
+| event-match-quality | event match quality, meta capi emq, improve event match quality score | QUEUED 12-27 |
+| ga4-unassigned-traffic | ga4 unassigned traffic, (not set) source, unassigned after server side tracking | QUEUED 12-28 |
+| enhanced-conversions-not-working | enhanced conversions not working, needs attention, missing user-provided data | QUEUED 12-29 |
+| gtm-server-side-preview | server side gtm preview, gtm preview not working, server container not receiving requests | QUEUED 12-30 |
+| test-shopify-conversion-tracking | test shopify conversion tracking, check shopify tracking is working, shopify test order pixel | QUEUED 12-31 |
 
 ## New article candidates (pick which to write)
 
@@ -110,3 +117,12 @@ The generator holds back posts until their `published:` date. On each publish da
 `npm run build:blog`, deploy, then request indexing in Search Console. Google doesn't penalize
 publishing several good posts at once. Steady publishing still helps with crawl rhythm,
 gives each post time to pick up internal links, and lets us learn from Search Console as we go.
+
+## Competitor blog review (2026-12-24)
+
+Read from public sitemaps: Stape 426 blog URLs, Aimerce 515, Analyzify 351, JENTIS 136, wetracked 96,
+TAGGRS 95, TrackBee 93, PixelYourSite 42 (about 1,750 in all, some are category pages). Elevar, Addingwell,
+Tracklution and Conversios had no readable blog sitemap. Topics most of them cover that Tagioo does not
+have yet, best fit first: consent mode with server-side tracking, Conversions API Gateway vs server GTM,
+Klaviyo server-side, Pinterest / Snapchat / Reddit / LinkedIn / Microsoft CAPI, bot traffic, profit (POAS)
+bidding, ChatGPT ads tracking, server-side tracking for agencies.

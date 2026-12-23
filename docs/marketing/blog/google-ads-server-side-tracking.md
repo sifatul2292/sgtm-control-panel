@@ -153,6 +153,8 @@ Analytics Mania explains the difference really well in this video:
 
 @[youtube](uMQpirSsJ-0 "Google Tag Gateway vs Server-side tracking. What's the difference? (Analytics Mania)")
 
+> **Recommended article:** [Google tag gateway vs server-side tagging](/blog/google-tag-gateway-vs-server-side-tagging)
+
 ## Before you start: take a 15-minute baseline
 
 Please don't skip this one.
@@ -262,6 +264,8 @@ Only collect and send this data where your privacy notice and consent allow it.
 Google's own Google Ads channel shows the setup in GTM:
 
 @[youtube](mmy4vEtA0fE "Google Ads Tutorials: Account level Implementation of Enhanced Conversions with Google Tag Manager (Google Ads)")
+
+> **Recommended article:** [Enhanced conversions not working? Fix "Needs attention"](/blog/enhanced-conversions-not-working)
 
 ### Step 7 (optional): Add server-side remarketing
 

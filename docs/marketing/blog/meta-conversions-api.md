@@ -215,6 +215,8 @@ How to raise your score, in order of impact:
 
 Don't panic if `ViewContent` scores lower than `Purchase`. Anonymous browsing events have fewer details. That's normal.
 
+> **Recommended article:** [How to improve a low Event Match Quality score](/blog/event-match-quality)
+
 ## What is "event coverage", and what's a good target?
 
 Event coverage tells you how much of your Pixel traffic your server is also covering.
@@ -241,6 +243,8 @@ Here's the outline. Your exact screens depend on the tag template you use.
 Prefer to watch? Jon Loomer explains the simpler routes here:
 
 @[youtube](JWukUV_l2L0 "The Easiest Way to Set Up the Conversions API (Jon Loomer)")
+
+> **Recommended article:** [How to get a Conversions API access token](/blog/conversions-api-access-token)
 
 ## How do you test the Conversions API with Test Events?
 

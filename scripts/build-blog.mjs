@@ -189,6 +189,11 @@ function imageSize(src) {
       return vb ? { w: Math.round(+vb[1]), h: Math.round(+vb[2]) } : null;
     }
     if (buf.readUInt32BE(0) === 0x89504e47) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    if (buf.toString("latin1", 8, 12) === "WEBP") {
+      const kind = buf.toString("latin1", 12, 16);
+      if (kind === "VP8 ") return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+      if (kind === "VP8X") return { w: buf.readUIntLE(24, 3) + 1, h: buf.readUIntLE(27, 3) + 1 };
+    }
   } catch {
     throw new Error(`Image not found: ${src}`);
   }
@@ -452,8 +457,11 @@ function lastModified(file) {
 
 function buildSitemap(posts) {
   const newest = posts.reduce((d, p) => (p.meta.updated > d ? p.meta.updated : d), "");
+  // Never move a date back: on the server the git history is older than the deployed files.
+  const old = existsSync(new URL("public/sitemap.xml", root)) ? readFileSync(new URL("public/sitemap.xml", root), "utf8") : "";
+  const later = (loc, date) => [date, old.split(`<loc>${loc}</loc><lastmod>`)[1]?.slice(0, 10) || ""].sort().at(-1);
   const urls = [
-    ...STATIC_PAGES.map(([path, file, priority]) => ({ loc: SITE + path, lastmod: lastModified(file), priority })),
+    ...STATIC_PAGES.map(([path, file, priority]) => ({ loc: SITE + path, lastmod: later(SITE + path, lastModified(file)), priority })),
     { loc: `${SITE}/blog`, lastmod: newest, priority: "0.8" },
     ...posts.map((p) => ({ loc: `${SITE}/blog/${p.slug}`, lastmod: p.meta.updated, priority: p.meta.featured ? "0.8" : "0.7" })),
   ];

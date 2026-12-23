@@ -254,6 +254,8 @@ A tip: web container preview inside Shopify's pixel sandbox can be unreliable, b
 
 For more GA4 checks, such as DebugView and missing page data, see our guide to [GA4 server-side tracking](/blog/ga4-server-side-tracking).
 
+> **Recommended article:** [How to test Shopify conversion tracking with one order](/blog/test-shopify-conversion-tracking)
+
 ## 7 common Shopify tracking mistakes
 
 1. **Old Additional scripts still trusted:** tracking that lived there no longer runs. *Fix: rebuild it in Customer events.*

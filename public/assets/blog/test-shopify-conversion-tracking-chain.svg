@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">One test order, five places to look</title>
+<desc id="d">Follow one test order from Shopify to your server, Meta Test events, TikTok Test events and Google. The same order ID and value should show at every stop.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="280" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">One test order, five places to look</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Follow the order number from Shopify to the ad platforms</text>
+<rect x="48" y="112" width="186" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Shopify</text>
+<text x="68" y="176" font-size="14" fill="#58585e">Order number</text>
+<text x="68" y="198" font-size="14" fill="#58585e">and total</text>
+<line x1="239" y1="167" x2="272" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="278" y="112" width="186" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="298" y="148" font-size="17" font-weight="700" fill="#fff">Your server</text>
+<text x="298" y="176" font-size="14" fill="#fff">Purchase arrived,</text>
+<text x="298" y="198" font-size="14" fill="#fff">one time</text>
+<line x1="468" y1="167" x2="501" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="507" y="112" width="186" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="527" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Meta</text>
+<text x="527" y="176" font-size="14" fill="#58585e">Test events shows</text>
+<text x="527" y="198" font-size="14" fill="#58585e">Purchase</text>
+<line x1="698" y1="167" x2="731" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="737" y="112" width="186" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="757" y="148" font-size="17" font-weight="700" fill="#0c0c0e">TikTok</text>
+<text x="757" y="176" font-size="14" fill="#58585e">Test events shows</text>
+<text x="757" y="198" font-size="14" fill="#58585e">Purchase</text>
+<line x1="927" y1="167" x2="960" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="966" y="112" width="186" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="986" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Google</text>
+<text x="986" y="176" font-size="14" fill="#58585e">GA4 DebugView,</text>
+<text x="986" y="198" font-size="14" fill="#58585e">Ads status</text>
+<text x="48" y="260" font-size="13" fill="#6e6e76">The same order ID and value should show at every stop</text>
+</svg>

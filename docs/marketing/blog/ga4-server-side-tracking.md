@@ -218,6 +218,8 @@ About that consent row: it's not a bug. If a visitor declines analytics consent,
 
 Just make sure the consent state reaches the server container, so server tags behave the same way ([Google's server-side consent mode docs](https://developers.google.com/tag-platform/tag-manager/server-side/consent-mode)).
 
+> **Recommended article:** [Unassigned traffic in GA4: why it happens and how to fix it](/blog/ga4-unassigned-traffic)
+
 ## How do you debug GA4 server-side tracking?
 
 Use the layers in order. The first one that looks wrong is where the problem lives:

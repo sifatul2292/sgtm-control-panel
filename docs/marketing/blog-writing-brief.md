@@ -41,6 +41,8 @@ Media (each on its own line):
 - Image: `![Alt text describing the image](/assets/blog/file.svg "Caption shown under it")`.
   Local files go in `public/assets/blog/`; width/height are read automatically. Prefer SVG
   diagrams (light background, Inter/system font, text >= 13px at 1200px wide).
+- Screenshots: `public/assets/blog/screens/*.webp`. The repo is public: cover tokens, API secrets,
+  test codes, IP addresses, emails and private order links before saving. Caption demo data as such.
 - YouTube: `@[youtube](VIDEO_ID "Title (Channel)" YYYY-MM-DD)`. Date optional; when given,
   VideoObject schema is emitted. Verify the ID first:
   `curl "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=VIDEO_ID&format=json"`.
@@ -145,4 +147,7 @@ server-side-gtm-setup, stape-alternative, woocommerce-server-side-tracking,
 meta-capi-woocommerce, meta-conversions-api, ad-blocker-tracking-loss,
 server-side-tagging-cost, first-party-tracking, safari-itp-ios-tracking,
 tiktok-events-api, ga4-server-side-tracking, shopify-server-side-tracking,
-google-ads-server-side-tracking, meta-purchases-not-matching-shopify
+google-ads-server-side-tracking, meta-purchases-not-matching-shopify,
+conversions-api-access-token, google-tag-gateway-vs-server-side-tagging, event-match-quality,
+ga4-unassigned-traffic, enhanced-conversions-not-working, gtm-server-side-preview,
+test-shopify-conversion-tracking

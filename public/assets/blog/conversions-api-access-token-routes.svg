@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 482" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Two ways to get a Conversions API access token</title>
+<desc id="d">Route 1: open your dataset in Events Manager, go to Settings, Conversions API, click Generate access token, and paste it into your server. Route 2: in Business settings, assign the dataset to a system user, generate a token there, and use it on your server.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="482" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Two ways to get a Conversions API access token</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Most stores only need the first one</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">ROUTE 1: EVENTS MANAGER</text>
+<rect x="48" y="144" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Your dataset</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Events Manager,</text>
+<text x="68" y="230" font-size="14" fill="#58585e">then Settings</text>
+<line x1="296" y1="199" x2="329" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="144" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="355" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Conversions API</text>
+<text x="355" y="208" font-size="14" fill="#58585e">Scroll to</text>
+<text x="355" y="230" font-size="14" fill="#58585e">direct integration</text>
+<line x1="583" y1="199" x2="616" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="144" width="243" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="642" y="180" font-size="17" font-weight="700" fill="#fff">Generate access token</text>
+<text x="642" y="208" font-size="14" fill="#fff">Meta makes the app</text>
+<text x="642" y="230" font-size="14" fill="#fff">and system user</text>
+<line x1="870" y1="199" x2="903" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="144" width="243" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="929" y="180" font-size="17" font-weight="700" fill="#fff">Your server</text>
+<text x="929" y="208" font-size="14" fill="#fff">Paste once,</text>
+<text x="929" y="230" font-size="14" fill="#fff">keep it private</text>
+<text x="48" y="296" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">ROUTE 2: YOUR OWN SYSTEM USER</text>
+<rect x="48" y="314" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="350" font-size="17" font-weight="700" fill="#0c0c0e">Business settings</text>
+<text x="68" y="378" font-size="14" fill="#58585e">Needs an existing</text>
+<text x="68" y="400" font-size="14" fill="#58585e">Meta app</text>
+<line x1="296" y1="369" x2="329" y2="369" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="314" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="355" y="350" font-size="17" font-weight="700" fill="#0c0c0e">System user</text>
+<text x="355" y="378" font-size="14" fill="#58585e">Assign the</text>
+<text x="355" y="400" font-size="14" fill="#58585e">dataset to it</text>
+<line x1="583" y1="369" x2="616" y2="369" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="314" width="243" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="642" y="350" font-size="17" font-weight="700" fill="#0c0c0e">Generate token</text>
+<text x="642" y="378" font-size="14" fill="#a83400">From the system</text>
+<text x="642" y="400" font-size="14" fill="#a83400">user screen</text>
+<line x1="870" y1="369" x2="903" y2="369" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="314" width="243" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="929" y="350" font-size="17" font-weight="700" fill="#fff">Your server</text>
+<text x="929" y="378" font-size="14" fill="#fff">Good for agencies</text>
+<text x="929" y="400" font-size="14" fill="#fff">and dev teams</text>
+<text x="48" y="462" font-size="13" fill="#6e6e76">Source: Meta for Developers, Conversions API: Get Started</text>
+</svg>

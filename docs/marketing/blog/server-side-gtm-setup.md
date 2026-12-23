@@ -224,6 +224,8 @@ Finally, **check Meta Test Events.** Confirm server events arrive and are dedupl
 
 A 2xx response from each vendor is the minimum. Also check that the value, currency and order ID match the order you just placed.
 
+> **Recommended article:** [GTM server-side preview not working? How to debug it](/blog/gtm-server-side-preview)
+
 ### Step 8: Publish and verify
 
 1. **Publish the server container.**
