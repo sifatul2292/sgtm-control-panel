@@ -20,6 +20,7 @@ import { appendProtectedDataAudit } from "./protected-data-audit.js";
 import { staffPasswordPolicyErrors } from "./staff-password-policy.js";
 import { foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 import { openPaddleInbox } from "./paddle-inbox.js";
+import { withSiteChrome } from "./auth-chrome.js";
 import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
 import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
@@ -419,7 +420,8 @@ function htmlResponse(res, status, body, headers = {}) {
     "cache-control": PRIVATE_CACHE_CONTROL,
     ...headers
   });
-  res.end(body);
+  // Account pages carry markers for the site header and footer; other pages pass through.
+  res.end(withSiteChrome(body, { publicDir, region: marketingRegion(res.req), foundingBar: foundingBarEnabled() }));
 }
 
 function redirect(res, location) {
@@ -3654,73 +3656,33 @@ function loginPage(error = "", opts = {}) {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Sign in — Tagioo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />
     ${gtmHead()}
   </head>
   <body class="login-body">
     ${gtmNoscript()}
+    <!-- site-header:login -->
     <div class="login-layout">
 
-      <!-- ── Brand panel ── -->
-      <aside class="login-brand">
-        <a class="lb-logo" href="/">
-          <img src="/assets/tagioo-logo.svg" alt="Tagioo" width="142" height="42" style="display:block;width:142px;height:42px;object-fit:contain;background:#fff;border-radius:6px;padding:4px;box-sizing:border-box">
-        </a>
-        <div class="lb-hero">
-          <h2>Track every purchase.<br>Boost every campaign.</h2>
-          <p>Server-side GTM built for Bangladesh ecommerce. Recover lost conversions and feed Meta &amp; Google clean data.</p>
-        </div>
-        <div class="lb-stats">
-          <div class="lb-stat">
-            <span class="lb-stat-num">15,000</span>
-            <small>free events / month</small>
-          </div>
-          <div class="lb-stat">
-            <span class="lb-stat-num">Dedicated</span>
-            <small>container per client</small>
-          </div>
-          <div class="lb-stat">
-            <span class="lb-stat-num">15ms</span>
-            <small>BDIX response</small>
-          </div>
-        </div>
-        <div class="lb-trust">
-          <span class="lb-trust-item">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 7L5 10L11 3" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            SSL Secured
-          </span>
-          <span class="lb-trust-item">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 7L5 10L11 3" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            BDIX Hosted
-          </span>
-          <span class="lb-trust-item">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 7L5 10L11 3" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            99.9% Uptime
-          </span>
-        </div>
-        <p class="lb-footer">© 2025 Tagioo · Made in Bangladesh 🇧🇩</p>
-      </aside>
-
       <!-- ── Form panel ── -->
-      <main class="login-form-panel">
+      <main class="login-form-panel" id="main">
         <div class="login-form-wrap">
 
           <!-- Sign in view -->
           <div id="loginView">
             <div class="lf-header">
               <h1>Welcome back</h1>
-              <p class="lf-subtitle">Sign in to view your tracking dashboard.</p>
+              <p class="lf-subtitle">New to Tagioo? <a href="/signup">Create an account</a></p>
             </div>
             ${resetDone ? `<div class="lf-success">Password updated. Sign in with your new password.</div>` : ""}
             ${shopifyShop ? `<div class="lf-success">Signing in from Shopify for <strong>${escapeHtml(shopifyShop)}</strong>. This workspace's plan will be chosen and billed in your Shopify admin.</div>` : ""}
-            ${error ? `<div class="lf-error">${error}</div>` : ""}
+            ${error ? `<div class="lf-error" role="alert">${error}</div>` : ""}
             <form method="post" action="/login" class="lf-form">
               <div class="lf-field">
-                <label for="username">Username</label>
-                <input id="username" name="username" type="text" autocomplete="username" placeholder="your-username" required />
+                <label for="username">Email or username</label>
+                <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@yourstore.com" required />
               </div>
               <div class="lf-field">
                 <div class="lf-label-row">
@@ -3728,16 +3690,16 @@ function loginPage(error = "", opts = {}) {
                   <button type="button" id="forgotBtn" class="lf-forgot-link">Forgot password?</button>
                 </div>
                 <div class="lf-pw-wrap">
-                  <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+                  <input id="password" name="password" type="password" autocomplete="current-password" required />
                   <button type="button" class="lf-pw-toggle" id="pwToggle" aria-label="Show password">
                     <svg id="eyeShow" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M1 9C1 9 4 3 9 3C14 3 17 9 17 9C17 9 14 15 9 15C4 15 1 9 1 9Z" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
                     <svg id="eyeHide" width="18" height="18" viewBox="0 0 18 18" fill="none" style="display:none"><path d="M1 1L17 17M7.5 4.2C8 4.07 8.5 4 9 4C14 4 17 9 17 9C16.4 10.1 15.5 11.3 14.4 12.3M10.6 13.8C10.1 13.93 9.6 14 9 14C4 14 1 9 1 9C1.6 7.9 2.5 6.7 3.6 5.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
                   </button>
                 </div>
               </div>
-              <button type="submit" class="lf-btn-primary">Sign in →</button>
+              <button type="submit" class="lf-btn-primary">Sign in</button>
             </form>
-            <p class="lf-signup-prompt">New customer? <a href="/signup">Create an account</a></p>
+            <p class="lf-signup-prompt">Trouble signing in? Email <a href="mailto:hello@tagioo.com">hello@tagioo.com</a></p>
           </div>
 
           <!-- Forgot password view -->
@@ -3747,31 +3709,33 @@ function loginPage(error = "", opts = {}) {
               Back to sign in
             </button>
             ${resetSent ? `
-            <div class="lf-header" style="margin-top:8px">
+            <div class="lf-header">
               <h1>Check your inbox</h1>
               <p class="lf-subtitle">If that email is registered, you'll receive a reset link shortly. Check your spam folder too.</p>
             </div>
             <div class="lf-reset-sent-icon">
-              <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="23" stroke="#5B21B6" stroke-width="2" stroke-opacity="0.15"/><path d="M8 18L24 28L40 18" stroke="#5B21B6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><rect x="8" y="14" width="32" height="22" rx="4" stroke="#5B21B6" stroke-width="2"/><path d="M17 32L21 28M31 32L27 28" stroke="#5B21B6" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.35"/></svg>
+              <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="2" stroke-opacity="0.15"/><path d="M8 18L24 28L40 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><rect x="8" y="14" width="32" height="22" rx="4" stroke="currentColor" stroke-width="2"/><path d="M17 32L21 28M31 32L27 28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.35"/></svg>
             </div>
             ` : `
-            <div class="lf-header" style="margin-top:8px">
+            <div class="lf-header">
               <h1>Forgot password?</h1>
               <p class="lf-subtitle">Enter your account email and we'll send you a reset link.</p>
             </div>
             <form method="post" action="/forgot-password" class="lf-form">
               <div class="lf-field">
                 <label for="resetEmail">Email address</label>
-                <input id="resetEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+                <input id="resetEmail" name="email" type="email" autocomplete="email" placeholder="you@yourstore.com" required />
               </div>
-              <button type="submit" class="lf-btn-primary">Send reset link →</button>
+              <button type="submit" class="lf-btn-primary">Send reset link</button>
             </form>
             `}
           </div>
 
         </div>
       </main>
+      ${authPreview()}
     </div>
+    <!-- site-footer -->
 
     <script>
       // Toggle password visibility
@@ -3793,6 +3757,7 @@ function loginPage(error = "", opts = {}) {
       document.getElementById("forgotBtn").addEventListener("click", () => {
         loginView.hidden = true;
         forgotView.hidden = false;
+        document.getElementById("resetEmail")?.focus();
       });
       document.getElementById("backBtn").addEventListener("click", () => {
         forgotView.hidden = true;
@@ -3801,6 +3766,58 @@ function loginPage(error = "", opts = {}) {
     </script>
   </body>
 </html>`;
+}
+
+// The picture on the sign-in, sign-up, verify and reset pages: today's numbers from
+// the dashboard's Home page, drawn in HTML so it stays sharp and whole at any width.
+// Same demo store as panel-dashboard.webp. The line is events per hour, 00:00 to 21:00:
+// 7 7 9 6 9 1 9 9 5 14 36 21 33 22 49 40 33 27 35 25 33 70 (500 in total).
+const AUTH_CHART_LINE = "M0 91.3C3.3 91.3 6.7 91.3 10 91.3C13.3 91.3 16.7 88.8 20 88.8C23.3 88.8 26.7 92.5 30 92.5C33.3 92.5 36.7 88.8 40 88.8C43.3 88.8 46.7 98.8 50 98.8C53.3 98.8 56.7 88.8 60 88.8C63.3 88.8 66.7 88.8 70 88.8C73.3 88.8 76.7 93.8 80 93.8C83.3 93.8 86.7 87.8 90 82.5C93.3 77.2 96.7 55 100 55C103.3 55 106.7 73.8 110 73.8C113.3 73.8 116.7 58.8 120 58.8C123.3 58.8 126.7 72.5 130 72.5C133.3 72.5 136.7 38.8 140 38.8C143.3 38.8 146.7 46.7 150 50C153.3 53.3 156.7 56.1 160 58.8C163.3 61.4 166.7 66.3 170 66.3C173.3 66.3 176.7 56.3 180 56.3C183.3 56.3 186.7 68.8 190 68.8C193.3 68.8 196.7 64.2 200 58.8C203.3 53.3 206.7 12.5 210 12.5";
+function authShot({ chart = false } = {}) {
+  const tile = (name, value, note, tone = "") => `<div class="pv-tile"><span>${name}</span><b${tone && ` class="${tone}"`}>${value}</b><small>${note}</small></div>`;
+  return `<figure class="lb-shot">
+          <div class="pv" role="img" aria-label="Tagioo dashboard for a demo store today: 500 events, 56 purchases, 2,564 USD in revenue and an 11.2% conversion rate">
+            <div class="pv-head"><b>Home</b><span>Today</span></div>
+            <div class="pv-tiles">${tile("Events", "500", "Requests")}${tile("Purchases", "56", "Orders")}${tile("Revenue", "2,564 USD", "Tracked value", "up")}${tile("Conversion", "11.2%", "56 of 500")}</div>
+            ${chart ? `<div class="pv-chart"><b>Event activity</b><small>Incoming events over time</small>
+              <div class="pv-plot"><i style="top:0">80</i><i style="top:50%">40</i><i style="top:100%">0</i>
+                <div class="pv-line"><svg viewBox="0 0 230 100" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="${AUTH_CHART_LINE}V100H0Z"/><path class="line" d="${AUTH_CHART_LINE}"/></svg><span class="pv-now"></span></div>
+              </div>
+              <div class="pv-hours"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div></div>` : ""}
+          </div>
+          <figcaption>Dashboard with demo store data</figcaption>
+        </figure>`;
+}
+
+// Side card on the sign-in and reset pages.
+function authPreview() {
+  return `<aside class="login-brand">
+        <div class="lb-head"><h2>Today's events and purchases in one place</h2><p>See what your store sent, and check that every order arrived.</p></div>
+        ${authShot({ chart: true })}
+      </aside>`;
+}
+
+// Side card on the sign-up and verify pages. The last step has to match where
+// POST /verify sends this visitor: checkout for a paid plan, the dashboard otherwise.
+function signupStepsAside({ plan = "", storePlatform = "" } = {}, current = 1) {
+  const price = Object.hasOwn(paddleUsdMonthly, plan) ? paddleUsdMonthly[plan] : 0;
+  const last = storePlatform === "shopify"
+    ? ["Connect your Shopify store", "With the Tagioo app, in about 10 minutes."]
+    : price
+      ? [`Pay $${foundingBarEnabled() ? FOUNDING_FIRST_MONTH_USD : price} for your first month`, `Then $${price} a month. Cancel anytime.`]
+      : ["Connect your store", "Free for 15,000 events every 30 days."];
+  const steps = [["Create your account", "Your name, email and a password."], ["Confirm your email", "We send you a 6-digit code."], last];
+  return `<aside class="login-brand">
+        <h2>What happens next</h2>
+        <ol class="su-steps">${steps.map(([title, note], index) => {
+          const step = index + 1;
+          const state = step < current ? " su-step--done" : step === current ? " su-step--active" : "";
+          return `<li class="su-step${state}"${step === current ? ' aria-current="step"' : ""}><span class="su-step-num">${step}</span><span><b>${title}</b><small>${note}</small></span></li>`;
+        }).join("")}</ol>
+        <div class="lb-note"><b>Free setup call with any paid plan</b><p>We set up tracking with you in 30 minutes and check it with a test order.</p></div>
+        <p class="lb-listed">Listed on the Shopify App Store and WordPress.org</p>
+        ${authShot()}
+      </aside>`;
 }
 
 function resetPasswordPage(token = "", error = "") {
@@ -3812,35 +3829,20 @@ function resetPasswordPage(token = "", error = "") {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Reset password — Tagioo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />
   </head>
   <body class="login-body">
+    <!-- site-header:account -->
     <div class="login-layout">
-      <aside class="login-brand">
-        <a class="lb-logo" href="/">
-          <img src="/assets/tagioo-logo.svg" alt="Tagioo" width="142" height="42" style="display:block;width:142px;height:42px;object-fit:contain;background:#fff;border-radius:6px;padding:4px;box-sizing:border-box">
-        </a>
-        <div class="lb-hero">
-          <h2>Track every purchase.<br>Boost every campaign.</h2>
-          <p>Server-side GTM built for Bangladesh ecommerce. Recover lost conversions and feed Meta &amp; Google clean data.</p>
-        </div>
-        <div class="lb-stats">
-          <div class="lb-stat"><span class="lb-stat-num">15,000</span><small>free events / month</small></div>
-          <div class="lb-stat"><span class="lb-stat-num">Dedicated</span><small>container per client</small></div>
-          <div class="lb-stat"><span class="lb-stat-num">15ms</span><small>BDIX response</small></div>
-        </div>
-        <p class="lb-footer">© 2025 Tagioo · Made in Bangladesh 🇧🇩</p>
-      </aside>
-      <main class="login-form-panel">
+      <main class="login-form-panel" id="main">
         <div class="login-form-wrap">
           <div class="lf-header">
             <h1>${token ? "Set new password" : "Link expired"}</h1>
             <p class="lf-subtitle">${token ? "Choose a strong password for your Tagioo account." : "This reset link has expired or already been used."}</p>
           </div>
-          ${error ? `<div class="lf-error">${error}</div>` : ""}
+          ${error ? `<div class="lf-error" role="alert">${error}</div>` : ""}
           ${token ? `
           <form method="post" action="/reset-password" class="lf-form">
             <input type="hidden" name="token" value="${token}" />
@@ -3858,7 +3860,7 @@ function resetPasswordPage(token = "", error = "") {
               <label for="confirm">Confirm new password</label>
               <input id="confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repeat password" required minlength="8" />
             </div>
-            <button type="submit" class="lf-btn-primary">Update password →</button>
+            <button type="submit" class="lf-btn-primary">Update password</button>
           </form>
           <script>
             const pwInput = document.getElementById("password");
@@ -3873,11 +3875,13 @@ function resetPasswordPage(token = "", error = "") {
             });
           </script>
           ` : `
-          <a href="/login" class="lf-btn-primary" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Request a new link →</a>
+          <a href="/login" class="lf-btn-primary">Request a new link</a>
           `}
         </div>
       </main>
+      ${authPreview()}
     </div>
+    <!-- site-footer -->
   </body>
 </html>`;
 }
@@ -3940,6 +3944,7 @@ function signupCompletePage(eventId, landing) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>Registration complete — Tagioo</title>
+<link rel="stylesheet" href="/assets/home.css">
 <link rel="stylesheet" href="/login.css">
 <script>
 window.dataLayer=window.dataLayer||[];
@@ -3956,7 +3961,7 @@ window.dataLayer=window.dataLayer||[];
 })();
 </script>
 ${gtmHead()}
-</head><body class="login-body"><main style="margin:auto;padding:32px">
+</head><body class="login-body"><main class="login-form-panel login-solo">
 <h1>Registration complete</h1><p>Your account is ready. Continuing…</p>
 <a href=${JSON.stringify(landing)}>Continue to your account</a>
 <noscript><meta http-equiv="refresh" content="0;url=${landing}"></noscript>
@@ -3968,12 +3973,13 @@ function shopifyNoticePage(message) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2">
 <meta name="robots" content="noindex, nofollow"><title>Tagioo for Shopify</title>
+<link rel="stylesheet" href="/assets/home.css">
 <link rel="stylesheet" href="/login.css">
-</head><body class="login-body"><main class="login-form-panel" style="margin:auto"><div class="login-form-wrap">
+</head><body class="login-body"><!-- site-header:step --><main class="login-form-panel login-solo" id="main"><div class="login-form-wrap">
 <div class="lf-header"><h1>Tagioo for Shopify</h1></div>
 <div class="lf-error">${escapeHtml(message)}</div>
 <p class="lf-signup-prompt"><a href="/login">Sign in with a password</a></p>
-</div></main></body></html>`;
+</div></main><!-- site-footer --></body></html>`;
 }
 
 // Shown to a signed-in customer who followed the "Sign in" link in the Tagioo
@@ -3983,77 +3989,65 @@ function shopifyHandoffPage({ shop = "", workspace = "", error = "" } = {}) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2">
 <meta name="robots" content="noindex, nofollow"><title>Connect your Shopify store — Tagioo</title>
+<link rel="stylesheet" href="/assets/home.css">
 <link rel="stylesheet" href="/login.css">
-</head><body class="login-body"><main class="login-form-panel" style="margin:auto"><div class="login-form-wrap">
+</head><body class="login-body"><!-- site-header:step --><main class="login-form-panel login-solo" id="main"><div class="login-form-wrap">
 <div class="lf-header"><h1>Connect your Shopify store</h1>
 <p class="lf-subtitle">You're signed in to the Tagioo workspace <strong>${escapeHtml(workspace)}</strong>.</p></div>
 ${error ? `<div class="lf-error">${escapeHtml(error)}</div>` : `<p>Use this workspace with <strong>${escapeHtml(shop)}</strong>? Its plan is then chosen and billed in your Shopify admin. Tagioo won't charge you anywhere else.</p>
-<form method="post" action="/shopify/start" class="lf-form"><button type="submit" class="lf-btn-primary">Use this workspace →</button></form>`}
+<form method="post" action="/shopify/start" class="lf-form"><button type="submit" class="lf-btn-primary">Use this workspace</button></form>`}
 <p class="lf-signup-prompt"><a href="/logout">Use a different Tagioo account</a> · <a href="/">Go to dashboard</a></p>
-</div></main></body></html>`;
+</div></main><!-- site-footer --></body></html>`;
 }
 
-function verifyPage({ email = "", error = "", info = "", leadEventId = "" } = {}) {
+function verifyPage({ email = "", error = "", info = "", leadEventId = "", signup = {} } = {}) {
+  const changeEmailUrl = Object.hasOwn(paddleUsdMonthly, signup.plan || "") ? `/signup?plan=${signup.plan}&amp;cycle=${encodeURIComponent(signup.billingCycle || "monthly")}${signup.storePlatform === "woocommerce" ? "&amp;platform=woocommerce" : ""}` : "/signup";
   const masked = email.replace(/^(.)(.*)(.@.*)$/, (_, a, b, c) => a + "*".repeat(Math.max(b.length, 1)) + c);
   return `<!doctype html>
-<html lang="en">
+<html lang="en"${signup.storePlatform === "woocommerce" ? ' data-mode="woocommerce"' : ""}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Verify your email — Tagioo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />
     ${gtmHead(leadEventId ? `{event:'generate_lead',event_id:${JSON.stringify(leadEventId)}${tagiooCapiDirect() ? ",tagioo_capi_direct:'1'" : ""}},{event_id:undefined,tagioo_capi_direct:undefined}` : "")}
   </head>
   <body class="login-body">
     ${gtmNoscript()}
+    <!-- site-header:step -->
     <div class="login-layout">
-      <aside class="login-brand">
-        <a class="lb-logo" href="/">
-          <img src="/assets/tagioo-logo.svg" alt="Tagioo" width="142" height="42" style="display:block;width:142px;height:42px;object-fit:contain;background:#fff;border-radius:6px;padding:4px;box-sizing:border-box">
-        </a>
-        <div class="lb-hero">
-          <h2>Check your inbox.<br>Confirm it's you.</h2>
-          <p>We sent a 6-digit code to your email. Enter it to activate your account and go live.</p>
-        </div>
-        <div class="su-steps">
-          <div class="su-step su-step--done"><span class="su-step-num">1</span>Create your account</div>
-          <div class="su-step su-step--active"><span class="su-step-num">2</span>Verify your email</div>
-          <div class="su-step"><span class="su-step-num">3</span>Go live &amp; track</div>
-        </div>
-        <p class="lb-footer">© 2025 Tagioo · Made in Bangladesh 🇧🇩</p>
-      </aside>
-
-      <main class="login-form-panel su-form-panel">
+      <main class="login-form-panel su-form-panel" id="main">
         <div class="login-form-wrap su-form-wrap">
-          <div class="lf-header su-anim" style="--d:0ms">
-            <h1>Verify your email</h1>
+          <div class="lf-header">
+            <h1>Confirm your email</h1>
             <p class="lf-subtitle">Enter the 6-digit code we sent to <strong>${escapeHtml(masked)}</strong>.</p>
           </div>
-          ${error ? `<div class="lf-error su-anim" style="--d:40ms">${escapeHtml(error)}</div>` : ""}
-          ${info ? `<div class="lf-plan-note su-anim" style="--d:40ms;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#166534;font-size:14px">${escapeHtml(info)}</div>` : ""}
-          <div class="su-anim" role="note" style="--d:60ms;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#92400E;font-size:14px;line-height:1.5">
-            <strong>Can't find the email?</strong> Check your Spam or Junk folder. If it's there, open it and choose <strong>Report not spam</strong> or <strong>Not junk</strong>. This helps future Tagioo emails reach your inbox.
-          </div>
+          ${error ? `<div class="lf-error" role="alert">${escapeHtml(error)}</div>` : ""}
+          ${info ? `<div class="lf-success" role="status">${escapeHtml(info)}</div>` : ""}
 
           <form method="post" action="/verify" class="lf-form" id="verifyForm">
-            <div class="lf-field su-anim" style="--d:80ms">
+            <div class="lf-field">
               <label for="vCode">Verification code</label>
-              <input id="vCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" style="letter-spacing:8px;font-size:20px;text-align:center" required autofocus />
+              <input id="vCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" class="lf-code" required autofocus />
             </div>
-            <button type="submit" class="button button-primary full-width su-anim" style="--d:130ms">Verify &amp; continue</button>
+            <button type="submit" class="lf-btn-primary">Confirm and continue</button>
           </form>
 
-          <form method="post" action="/verify/resend" class="su-anim" style="--d:180ms;margin-top:14px;text-align:center">
-            <p class="lf-subtitle" style="margin:0">Didn't get it? <button type="submit" class="lf-forgot-link" style="background:none;border:none;padding:0;cursor:pointer;color:inherit;text-decoration:underline">Resend code</button> · <a href="/signup" class="su-signin-link">Change email</a></p>
+          <form method="post" action="/verify/resend" class="lf-after">
+            <p class="lf-subtitle">Didn't get it? <button type="submit" class="lf-forgot-link">Resend code</button> · <a href="${changeEmailUrl}" class="su-signin-link">Change email</a></p>
           </form>
+          <div class="lf-note" role="note">
+            <strong>Can't find the email?</strong> Check your Spam or Junk folder. If it's there, open it and choose <strong>Report not spam</strong> or <strong>Not junk</strong>. This helps future Tagioo emails reach your inbox.
+          </div>
         </div>
       </main>
+      ${signupStepsAside(signup, 2)}
     </div>
+    <!-- site-footer -->
   </body>
 </html>`;
 }
@@ -4084,68 +4078,24 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Complete payment — Tagioo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />
-    <style>
-      .co-summary{background:#F5F3FF;border:1px solid #DDD6FE;border-radius:12px;padding:16px 18px;margin-bottom:18px}
-      .co-summary .co-plan{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-      .co-summary .co-plan strong{font-size:22px;color:#3B0764}
-      .co-summary .co-amount{font-size:22px;font-weight:800;color:#0F0A1E;white-space:nowrap}
-      .co-summary .co-amount small{font-size:12px;font-weight:500;color:#7C6BA8;margin-left:4px}
-      .co-summary .co-invoice{margin:6px 0 0;font-size:13px;color:#7C6BA8}
-      .co-numbers{margin:0 0 18px}
-      .co-number{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;padding:12px 14px;margin-bottom:8px}
-      .co-number-info span{display:block;font-size:12px;color:#5B6B8A}
-      .co-number-info strong{font-size:16px;letter-spacing:.5px}
-      .co-copy{background:#0F0A1E;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
-      .co-steps{margin:0 0 18px;padding-left:18px;color:#5B6B8A;font-size:14px;line-height:1.7}
-      .co-methods{display:flex;gap:10px;margin-bottom:14px}
-      .co-methods label{flex:1;border:1.5px solid #E5E7EB;border-radius:10px;padding:11px;text-align:center;cursor:pointer;font-weight:600;font-size:14px}
-      .co-methods input{position:absolute;opacity:0}
-      .co-methods input:checked + span{color:#3B0764}
-      .co-methods label:has(input:checked){border-color:#7C3AED;background:#F5F3FF}
-      .co-skip{margin:14px 0 0;text-align:center}
-      .co-skip button{background:none;border:none;padding:0;color:#7C6BA8;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
-      .co-skip button:hover{color:#3B0764}
-      .co-skip small{display:block;margin-top:4px;font-size:12px;color:#8B93A7}
-      .co-divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:#8B93A7;font-size:12px;font-weight:600;text-transform:uppercase}
-      .co-divider::before,.co-divider::after{content:"";flex:1;height:1px;background:#E5E7EB}
-      .co-card-btn{width:100%;background:#0F0A1E;color:#fff;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:700;cursor:pointer}
-      .co-card-btn:hover{background:#221845}
-      .co-card-note{margin:8px 0 0;text-align:center;font-size:12px;color:#8B93A7}
-    </style>
     ${gtmHead()}
   </head>
   <body class="login-body">
     ${gtmNoscript()}
+    <!-- site-header:step -->
     <div class="login-layout">
-      <aside class="login-brand">
-        <a class="lb-logo" href="/">
-          <img src="/assets/tagioo-logo.svg" alt="Tagioo" width="142" height="42" style="display:block;width:142px;height:42px;object-fit:contain;background:#fff;border-radius:6px;padding:4px;box-sizing:border-box">
-        </a>
-        <div class="lb-hero">
-          <h2>One last step.<br>Activate your plan.</h2>
-          <p>${paddle.trialDays ? `Start your 3-day free trial with a payment method. After 3 days your subscription starts at ${afterTrial}, unless you cancel.` : founding ? `Founding offer: pay $${founding} for your first month, then $${paddle.usdAmount}/month. Cancel anytime.` : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
-        </div>
-        <div class="su-steps">
-          <div class="su-step su-step--done"><span class="su-step-num">1</span>Create your account</div>
-          <div class="su-step su-step--done"><span class="su-step-num">2</span>Verify your email</div>
-          <div class="su-step su-step--active"><span class="su-step-num">3</span>Complete payment</div>
-        </div>
-        <p class="lb-footer">© 2025 Tagioo · Made in Bangladesh 🇧🇩</p>
-      </aside>
-
-      <main class="login-form-panel su-form-panel">
+      <main class="login-form-panel su-form-panel" id="main">
         <div class="login-form-wrap su-form-wrap">
-          <div class="lf-header su-anim" style="--d:0ms">
+          <div class="lf-header">
             <h1>${paddle.trialDays ? "Start your free trial" : "Complete your payment"}</h1>
             <p class="lf-subtitle">${paddle.trialDays ? "Try" : "Pay to activate your"} <strong>${escapeHtml(instructions.plan)}</strong> ${paddle.trialDays ? (founding ? `free for 3 days, then $${founding} for your first month.` : "free for 3 days.") : "plan."}</p>
           </div>
-          ${error ? `<div class="lf-error su-anim" style="--d:40ms">${escapeHtml(error)}</div>` : ""}
+          ${error ? `<div class="lf-error" role="alert">${escapeHtml(error)}</div>` : ""}
 
-          <div class="co-summary su-anim" style="--d:60ms">
+          <div class="co-summary">
             <div class="co-plan">
               <strong>${escapeHtml(instructions.plan)}</strong>
               <span class="co-amount">${founding ? `$${founding}` : paddle.enabled ? `$${paddle.usdAmount}` : money(instructions.amount)}<small>${founding ? `first month, then $${paddle.usdAmount}/mo` : paddle.enabled ? "per month" : cycleLabel}</small></span>
@@ -4156,37 +4106,37 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
 
           ${paddle.enabled ? `
           ${paddle.env === "sandbox" ? `<p class="lf-notice" role="status">Paddle sandbox test mode. No real payment will be collected. Use test card details only.</p>` : ""}
-          <button type="button" id="coPayCard" class="co-card-btn su-anim" style="--d:70ms">${paddle.trialDays ? "Start 3-day free trial" : founding ? `Pay $${founding} for your first month` : `Pay with card — $${paddle.usdAmount}/mo`}</button>
+          <button type="button" id="coPayCard" class="co-card-btn">${paddle.trialDays ? "Start 3-day free trial" : founding ? `Pay $${founding} for your first month` : `Pay with card — $${paddle.usdAmount}/mo`}</button>
           <p id="coActivationStatus" role="status" aria-live="polite" hidden></p>
-          <p class="co-card-note su-anim" style="--d:75ms">${paddle.trialDays ? `Nothing charged today. After 3 days: ${afterTrial} plus applicable taxes, charged automatically. Cancel before the trial ends through Manage subscription in Billing to avoid charges.` : founding ? `Charged today: $${founding} plus applicable taxes. From next month: $${paddle.usdAmount}/month, renewing automatically until you cancel in Billing. Billed in USD via Paddle.` : "Visa, Mastercard, and more — billed in USD via Paddle. Applicable taxes are added at checkout."}</p>
+          <p class="co-card-note">${paddle.trialDays ? `Nothing charged today. After 3 days: ${afterTrial} plus applicable taxes, charged automatically. Cancel before the trial ends through Manage subscription in Billing to avoid charges.` : founding ? `Charged today: $${founding} plus applicable taxes. From next month: $${paddle.usdAmount}/month, renewing automatically until you cancel in Billing. Billed in USD via Paddle.` : "Visa, Mastercard, and more — billed in USD via Paddle. Applicable taxes are added at checkout."}</p>
           ` : ""}
           ${!paddle.enabled || paddle.localPaymentEnabled ? `
           ${paddle.enabled ? `<details id="coLocalPayment"${error ? " open" : ""}><summary>Or pay with bKash / Nagad — ${money(instructions.amount)} ${cycleLabel} (BDT)</summary><p class="co-card-note">Local payment requires owner confirmation. Choose one payment method only.</p>` : ""}
 
-          ${numbers ? `<div class="co-numbers su-anim" style="--d:80ms">${numbers}</div>` : ""}
+          ${numbers ? `<div class="co-numbers">${numbers}</div>` : ""}
 
-          <ol class="co-steps su-anim" style="--d:100ms">
+          <ol class="co-steps">
             <li>Open bKash or Nagad and choose <strong>Send Money</strong>.</li>
             <li>Send <strong>${money(instructions.amount)}</strong> to the number above.</li>
             <li>Enter the <strong>Transaction ID</strong> and your sending number below.</li>
           </ol>
 
           <form method="post" action="/checkout" class="lf-form" id="checkoutForm">
-            <div class="co-methods su-anim" style="--d:120ms">
+            <div class="co-methods">
               <label><input type="radio" name="method" value="bkash"${methodChecked("bkash") || (!values.method ? " checked" : "")} /><span>bKash</span></label>
               <label><input type="radio" name="method" value="nagad"${methodChecked("nagad")} /><span>Nagad</span></label>
             </div>
-            <div class="lf-field su-anim" style="--d:140ms">
+            <div class="lf-field">
               <label for="coTxn">Transaction ID</label>
               <input id="coTxn" name="txnId" type="text" placeholder="e.g. 9GH4K2LM7" value="${escapeHtml(values.txnId || "")}" required${paddle.enabled ? "" : " autofocus"} />
             </div>
-            <div class="lf-field su-anim" style="--d:160ms">
+            <div class="lf-field">
               <label for="coSender">Your bKash / Nagad number</label>
               <input id="coSender" name="senderNumber" type="text" inputmode="numeric" placeholder="01XXXXXXXXX" value="${escapeHtml(values.senderNumber || "")}" required />
             </div>
-            <button type="submit" class="button button-primary full-width su-anim" style="--d:190ms">Submit payment &amp; continue</button>
+            <button type="submit" class="lf-btn-primary">Submit payment &amp; continue</button>
           </form>
-          <p class="lf-subtitle su-anim" style="--d:220ms;margin-top:14px;text-align:center">${instructions.ownerWhatsApp ? `Trouble paying? <a class="su-signin-link" href="https://wa.me/${escapeHtml(instructions.ownerWhatsApp.replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">Message us on WhatsApp →</a>` : ""}</p>
+          <p class="lf-subtitle lf-after">${instructions.ownerWhatsApp ? `Trouble paying? <a class="su-signin-link" href="https://wa.me/${escapeHtml(instructions.ownerWhatsApp.replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">Message us on WhatsApp →</a>` : ""}</p>
           ${paddle.enabled ? "</details>" : ""}
           ` : ""}
           <form method="post" action="/checkout/skip" class="co-skip" id="coSkipCheckout">
@@ -4195,7 +4145,18 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
           </form>
         </div>
       </main>
+      <aside class="login-brand co-side">
+        <h2>One last step</h2>
+        <p>${paddle.trialDays ? `Start your 3-day free trial with a payment method. After 3 days your subscription starts at ${afterTrial}, unless you cancel.` : founding ? `Founding offer: pay $${founding} for your first month, then $${paddle.usdAmount}/month. Cancel anytime.` : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
+        <ol class="su-steps">
+          <li class="su-step su-step--done"><span class="su-step-num">1</span><b>Create your account</b></li>
+          <li class="su-step su-step--done"><span class="su-step-num">2</span><b>Confirm your email</b></li>
+          <li class="su-step su-step--active" aria-current="step"><span class="su-step-num">3</span><b>Complete payment</b></li>
+        </ol>
+        <div class="lb-note"><b>Free setup call with any paid plan</b><p>We set up tracking with you in 30 minutes and check it with a test order.</p></div>
+      </aside>
     </div>
+    <!-- site-footer -->
     <script>
       document.querySelectorAll("[data-copy]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -4310,120 +4271,60 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
 </html>`;
 }
 
-function signupPage(error = "", values = {}) {
-  const selectedCountry = values.country || "BD";
-  const countryOptions = [
-    ["BD", "Bangladesh (+880)"],
-    ["IN", "India (+91)"],
-    ["PK", "Pakistan (+92)"],
-    ["SG", "Singapore (+65)"],
-    ["US", "United States (+1)"],
-    ["GB", "United Kingdom (+44)"],
-    ["OTHER", "Other"]
-  ].map(([value, label]) => `<option value="${value}"${selectedCountry === value ? " selected" : ""}>${label}</option>`)
-    .join("");
+function signupPage(error = "", values = {}, region = "intl") {
   const storePlatform = values.shopifyShop ? "shopify" : String(values.storePlatform || "");
-  const platformOptions = [
-    ["", "Select your store platform"],
-    ["shopify", "Shopify"],
-    ["woocommerce", "WooCommerce / WordPress"],
-    ["custom", "Custom-built website"],
-    ["other", "Other"]
-  ].map(([value, label]) => `<option value="${value}"${storePlatform === value ? " selected" : ""}>${label}</option>`)
-    .join("");
-  const referralOptions = ["", "Google Search", "Facebook", "YouTube", "Friend or colleague", "Agency", "Other"]
-    .map((item) => `<option value="${escapeHtml(item)}"${values.referral === item ? " selected" : ""}>${item || "Select an option (optional)"}</option>`)
-    .join("");
+  const price = Object.hasOwn(paddleUsdMonthly, values.plan || "") && storePlatform !== "shopify" ? paddleUsdMonthly[values.plan] : 0;
+  const founding = foundingBarEnabled();
   const eyeSvg = (id) => `
     <svg id="${id}Show" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M1 9C1 9 4 3 9 3C14 3 17 9 17 9C17 9 14 15 9 15C4 15 1 9 1 9Z" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
     <svg id="${id}Hide" width="18" height="18" viewBox="0 0 18 18" fill="none" style="display:none"><path d="M1 1L17 17M7.5 4.2C8 4.07 8.5 4 9 4C14 4 17 9 17 9C16.4 10.1 15.5 11.3 14.4 12.3M10.6 13.8C10.1 13.93 9.6 14 9 14C4 14 1 9 1 9C1.6 7.9 2.5 6.7 3.6 5.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
   return `<!doctype html>
-<html lang="en">
+<html lang="en"${storePlatform === "woocommerce" ? ' data-mode="woocommerce"' : ""}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Create account — Tagioo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />
     ${gtmHead()}
   </head>
   <body class="login-body">
     ${gtmNoscript()}
+    <!-- site-header:${price || storePlatform ? "signup-chosen" : "signup"} -->
     <div class="login-layout">
 
-      <!-- ── Brand panel ── -->
-      <aside class="login-brand">
-        <a class="lb-logo" href="/">
-          <img src="/assets/tagioo-logo.svg" alt="Tagioo" width="142" height="42" style="display:block;width:142px;height:42px;object-fit:contain;background:#fff;border-radius:6px;padding:4px;box-sizing:border-box">
-        </a>
-        <div class="lb-hero">
-          <h2>Start tracking smarter.<br>Launch in minutes.</h2>
-          <p>Server-side GTM built for Bangladesh ecommerce. Recover lost conversions and feed Meta &amp; Google clean, accurate data.</p>
-        </div>
-        <div class="su-steps">
-          <div class="su-step su-step--active">
-            <span class="su-step-num">1</span>
-            Create your account
-          </div>
-          <div class="su-step">
-            <span class="su-step-num">2</span>
-            Connect your domain
-          </div>
-          <div class="su-step">
-            <span class="su-step-num">3</span>
-            Go live &amp; track
-          </div>
-        </div>
-        <div class="lb-trust" style="margin-top:28px">
-          <span class="lb-trust-item">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 7L5 10L11 3" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            No credit card required
-          </span>
-          <span class="lb-trust-item">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 7L5 10L11 3" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Setup in under 10 minutes
-          </span>
-          <span class="lb-trust-item">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 7L5 10L11 3" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            BDIX Hosted · 99.9% Uptime
-          </span>
-        </div>
-        <p class="lb-footer">© 2025 Tagioo · Made in Bangladesh 🇧🇩</p>
-      </aside>
-
       <!-- ── Form panel ── -->
-      <main class="login-form-panel su-form-panel">
+      <main class="login-form-panel su-form-panel" id="main">
         <div class="login-form-wrap su-form-wrap">
 
-          <div class="lf-header su-anim" style="--d:0ms">
+          <div class="lf-header">
             <h1>Create your account</h1>
-            <p class="lf-subtitle">Already have one? <a href="/login" class="su-signin-link">Sign in →</a></p>
+            <p class="lf-subtitle">Already have one? <a href="/login">Sign in</a></p>
           </div>
 
-          ${error ? `<div class="lf-error su-anim" style="--d:40ms">${escapeHtml(error)}</div>` : ""}
+          ${error ? `<div class="lf-error" role="alert">${escapeHtml(error)}</div>` : ""}
 
           <form method="post" action="/signup" class="lf-form" id="signupForm">
             <input type="hidden" name="plan" value="${escapeHtml(values.plan || "")}" />
             <input type="hidden" name="billingCycle" value="${escapeHtml(values.billingCycle || "")}" />
-            ${values.shopifyShop ? `<input type="hidden" name="storePlatform" value="shopify" />` : ""}
-            <div class="su-shopify-note su-anim" style="--d:60ms;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#166534;font-size:14px"${storePlatform === "shopify" ? "" : " hidden"}>${values.shopifyShop ? `Creating a Tagioo account for <strong>${escapeHtml(values.shopifyShop)}</strong>. ` : ""}Shopify stores start on the Free plan. Paid plans are chosen and billed in your Shopify admin through the Tagioo app — no card is needed here.</div>
-            ${values.plan && values.plan !== "Free" && storePlatform !== "shopify" ? `<div class="lf-plan-note su-anim" style="--d:60ms;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#5B21B6;font-size:14px">You're signing up for the <strong>${escapeHtml(values.plan)}</strong> plan. After email verification, founding stores pay $3 by card for their first month (billed in USD via Paddle, applied automatically), then the normal monthly price; Bangladesh customers can also pay locally via bKash or Nagad.</div>` : ""}
+            ${values.shopifyShop || storePlatform === "woocommerce" ? `<input type="hidden" name="storePlatform" value="${storePlatform}" />` : ""}
+            ${storePlatform === "shopify" ? `<div class="lf-plan-note">${values.shopifyShop ? `<strong>${escapeHtml(values.shopifyShop)}</strong>` : "<strong>Shopify store</strong>"}<p>You start on the Free plan, so no card is needed here. You choose and pay for a plan in your Shopify admin${founding ? `, where the $${FOUNDING_FIRST_MONTH_USD} first month also applies` : ""}.</p></div>` : ""}
+            ${price ? `<div class="lf-plan-note"><strong>${escapeHtml(values.plan)} plan</strong><a href="/pricing">Change</a><p>${founding ? `$${FOUNDING_FIRST_MONTH_USD} for your first month, then $${price} a month` : `$${price} a month`}, plus any taxes. You pay by card after you confirm your email.</p>${region === "bd" ? "<p>You can also pay the monthly price in taka with bKash or Nagad.</p>" : ""}</div>` : ""}
 
-            <div class="lf-field su-anim" style="--d:80ms">
+            <div class="lf-field">
               <label for="suFullName">First name</label>
-              <input id="suFullName" name="fullName" type="text" autocomplete="given-name" placeholder="e.g. Rahim" value="${escapeHtml(values.fullName || "")}" required />
+              <input id="suFullName" name="fullName" type="text" autocomplete="given-name" value="${escapeHtml(values.fullName || "")}" required />
             </div>
 
-            <div class="lf-field su-anim" style="--d:130ms">
+            <div class="lf-field">
               <label for="suEmail">Email address</label>
-              <input id="suEmail" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="${escapeHtml(values.email || values.username || "")}" required />
+              <input id="suEmail" name="email" type="email" autocomplete="email" placeholder="you@yourstore.com" value="${escapeHtml(values.email || values.username || "")}" required />
             </div>
 
-            <div class="lf-field su-anim" style="--d:230ms">
+            <div class="lf-field">
               <label for="suPw">Password</label>
               <div class="lf-pw-wrap">
                 <input id="suPw" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8" />
@@ -4431,25 +4332,23 @@ function signupPage(error = "", values = {}) {
               </div>
             </div>
 
-            <div class="lf-field su-anim" style="--d:280ms">
+            <div class="lf-field">
               <label for="suPwConfirm">Confirm password</label>
               <div class="lf-pw-wrap">
-                <input id="suPwConfirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Repeat password" required minlength="8" />
+                <input id="suPwConfirm" name="confirmPassword" type="password" autocomplete="new-password" required minlength="8" />
                 <button type="button" class="lf-pw-toggle" id="pw2Toggle" aria-label="Show password">${eyeSvg("eye2")}</button>
               </div>
             </div>
 
-            <button type="submit" class="lf-btn-primary su-anim" style="--d:380ms" id="suSubmit">
-              Create account →
+            <button type="submit" class="lf-btn-primary" id="suSubmit">
+              Create account
             </button>
           </form>
-
-          <p class="su-back-row su-anim" style="--d:420ms">
-            <a href="/" class="su-back-link">← Back to homepage</a>
-          </p>
         </div>
       </main>
+      ${signupStepsAside({ plan: values.plan, storePlatform }, 1)}
     </div>
+    <!-- site-footer -->
 
     <script>
       function setupPwToggle(inputId, toggleId, showId, hideId) {
@@ -4466,14 +4365,6 @@ function signupPage(error = "", values = {}) {
       }
       setupPwToggle("suPw", "pw1Toggle", "eye1Show", "eye1Hide");
       setupPwToggle("suPwConfirm", "pw2Toggle", "eye2Show", "eye2Hide");
-
-      const platformSelect = document.getElementById("suPlatform");
-      platformSelect?.addEventListener("change", () => {
-        const shopify = platformSelect.value === "shopify";
-        document.querySelector(".su-shopify-note").hidden = !shopify;
-        const planNote = document.querySelector(".lf-plan-note");
-        if (planNote) planNote.hidden = shopify;
-      });
 
       document.getElementById("signupForm").addEventListener("submit", () => {
         const btn = document.getElementById("suSubmit");
@@ -7914,10 +7805,15 @@ async function tenantForSession(session) {
 
 // Handle an offline-conversion upload. validateOnly=true parses + reports without sending.
 async function handleOfflineConversionUpload(session, csvText, { validateOnly = false, containerId = "" } = {}) {
+  let tenant = await tenantForSession(session);
+  // Sold from Pro up (see /pricing). tenant.plan is the plan the customer holds:
+  // an expired plan is already back on Free and an unpaid upgrade sits in pendingPlan.
+  if (tenant && planRankFor(tenant.plan) < planRankOrder.Pro) {
+    return { ok: false, status: 403, errors: ["Offline conversion uploads are part of the Pro and Enterprise plans. Upgrade under Billing to use them."] };
+  }
   const { rows, errors } = parseOfflineCsv(csvText);
   if (errors.length) return { ok: false, status: 400, errors };
   if (!rows.length) return { ok: false, status: 400, errors: ["No data rows found in CSV."] };
-  let tenant = await tenantForSession(session);
   if (tenant && containerId) {
     const loaded = await readDatabaseCached();
     tenant = { ...tenant, tracking: trackingForContainer(tenant, loaded.available ? loaded.data.customerSetupRequests || [] : [], containerId) };
@@ -7927,7 +7823,7 @@ async function handleOfflineConversionUpload(session, csvText, { validateOnly = 
   if (!events.length) return { ok: false, status: 400, errors: rowErrors.length ? rowErrors : ["No valid rows to send."] };
   const meta = (tenant && tenant.tracking && tenant.tracking.meta) || {};
   if (!meta.pixelId || !meta.capiToken) {
-    return { ok: false, status: 409, errors: ["Connect your Meta pixel + CAPI token in the Setup Assistant before uploading offline conversions."] };
+    return { ok: false, status: 409, errors: ["Connect your Meta pixel + CAPI token in the Setup guide before uploading offline conversions."] };
   }
 
   if (validateOnly) {
@@ -7943,7 +7839,9 @@ async function handleOfflineConversionUpload(session, csvText, { validateOnly = 
     errors: [...rowErrors, ...(result.fbErrors || [])].slice(0, 10)
   };
   await recordOfflineUpload(session.tenantId, summary, containerId);
-  return { ok: result.ok, status: result.ok ? 200 : 502, ...summary };
+  invalidateCustomerDashboardCache(session.tenantId);
+  // summary.status is the log label ("sent"), so the HTTP status must come last.
+  return { ...summary, ok: result.ok, status: result.ok ? 200 : 502 };
 }
 
 function getOrderSummaryFromData(loadedDb) {
@@ -14870,7 +14768,7 @@ const server = createServer(async (req, res) => {
         setCookies.push(`tg_vid=${visitorId}; Path=/; Max-Age=7776000; SameSite=Lax`);
       }
       const headers = setCookies.length ? { "set-cookie": setCookies } : {};
-      htmlResponse(res, 200, signupPage("", { email: prefillEmail, plan: selectedPlan, billingCycle: selectedCycle, storePlatform, shopifyShop }), headers);
+      htmlResponse(res, 200, signupPage("", { email: prefillEmail, plan: selectedPlan, billingCycle: selectedCycle, storePlatform, shopifyShop }, marketingRegion(req)), headers);
       return;
     }
 
@@ -14905,7 +14803,7 @@ const server = createServer(async (req, res) => {
       // unverified email never becomes a usable login.
       const check = await validateSignupInput(values);
       if (!check.ok) {
-        htmlResponse(res, 400, signupPage((check.errors || ["Signup failed."]).join(" "), values));
+        htmlResponse(res, 400, signupPage((check.errors || ["Signup failed."]).join(" "), values, marketingRegion(req)));
         return;
       }
       pendingSignupStore.sweep();
@@ -14965,7 +14863,7 @@ const server = createServer(async (req, res) => {
         delete pending.values.__leadEventId;
         pendingSignupStore.put(token, pending);
       }
-      htmlResponse(res, 200, verifyPage({ email: pending.email, leadEventId }));
+      htmlResponse(res, 200, verifyPage({ signup: pending.values, email: pending.email, leadEventId }));
       return;
     }
 
@@ -14977,7 +14875,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       if (Date.now() < pending.resendAt) {
-        htmlResponse(res, 429, verifyPage({ email: pending.email, error: "Please wait a moment before requesting another code." }));
+        htmlResponse(res, 429, verifyPage({ signup: pending.values, email: pending.email, error: "Please wait a moment before requesting another code." }));
         return;
       }
       pending.code = makeVerificationCode();
@@ -14988,7 +14886,7 @@ const server = createServer(async (req, res) => {
       // take effect when written back.
       pendingSignupStore.put(token, pending);
       emailVerificationCode(pending.email, pending.values.fullName, pending.code).catch(() => {});
-      htmlResponse(res, 200, verifyPage({ email: pending.email, info: "A new code is on its way to your inbox." }));
+      htmlResponse(res, 200, verifyPage({ signup: pending.values, email: pending.email, info: "A new code is on its way to your inbox." }));
       return;
     }
 
@@ -15013,7 +14911,7 @@ const server = createServer(async (req, res) => {
       // survives a restart instead of silently resetting to zero.
       pendingSignupStore.put(token, pending);
       if (submitted !== pending.code) {
-        htmlResponse(res, 400, verifyPage({ email: pending.email, error: "Incorrect code. Check your email and try again." }));
+        htmlResponse(res, 400, verifyPage({ signup: pending.values, email: pending.email, error: "Incorrect code. Check your email and try again." }));
         return;
       }
 
@@ -15022,7 +14920,7 @@ const server = createServer(async (req, res) => {
       const signupVisitor = tagiooVisitorContext(req);
       const result = await addCustomerSignup(values, signupVisitor);
       if (!result.ok) {
-        htmlResponse(res, 400, signupPage((result.errors || ["Signup failed."]).join(" "), values));
+        htmlResponse(res, 400, signupPage((result.errors || ["Signup failed."]).join(" "), values, marketingRegion(req)));
         return;
       }
       pendingSignupStore.delete(token);

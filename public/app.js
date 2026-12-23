@@ -256,7 +256,7 @@ let currentViewName = "dashboard";
 // customer data from the customer hub on the dashboard view.
 const ownerOnlyViews = new Set(["analytics", "settings", "deployment", "provisioning", "admin", "errorLogs", "integrations", "docs"]);
 const customerOnlyViews = new Set(["customerContainers", "setupAssistant", "customerAccountSettings", "offlineConversions", "logs", "billing"]);
-const customerNavViews = new Set(["support", "notifications", "dashboard", "logs", "customerContainers", "powerUps", "setupAssistant", "customerAccountSettings", "billing"]);
+const customerNavViews = new Set(["support", "notifications", "dashboard", "logs", "customerContainers", "powerUps", "offlineConversions", "setupAssistant", "customerAccountSettings", "billing"]);
 const ownerNavViews = new Set(["dashboard", "admin", "provisioning", "support", "notifications", "errorLogs", "analytics", "deployment", "integrations", "settings", "docs"]);
 const ownerPageLabels = {
   dashboard: "Customers", admin: "Admin & payments", provisioning: "Provisioning", support: "Support tickets",
@@ -323,7 +323,7 @@ const subscriptionPlans = [
     receivers: 5,
     retention: "15 days log retention",
     popular: true,
-    features: ["Live Chat, Call & Google Meet", "Video & Files Provided", "Consent Mode V2 (GDPR)", "Custom Loader", "Traffic Filtering", "Click ID Restorer", "Server-side purchase recovery", "WordPress Plugin"]
+    features: ["Live Chat, Call & Google Meet", "Video & Files Provided", "Consent Mode V2 (GDPR)", "Custom Loader", "Traffic Filtering", "Click ID Restorer", "Server-side purchase recovery", "Offline conversion uploads", "WordPress Plugin"]
   },
   {
     name: "Enterprise",
@@ -334,7 +334,7 @@ const subscriptionPlans = [
     domains: 3,
     receivers: 5,
     retention: "30 days log retention",
-    features: ["Priority Migration", "Dedicated Support", "Multi-Domain Support", "Advanced Reports", "Traffic Filtering, IP, Country Block", "Bot Detection & Filtering", "Event Logs", "WordPress Plugin"]
+    features: ["Priority Migration", "Dedicated Support", "Multi-Domain Support", "Advanced Reports", "Traffic Filtering, IP, Country Block", "Bot Detection & Filtering", "Offline conversion uploads", "Event Logs", "WordPress Plugin"]
   }
 ];
 
@@ -6728,10 +6728,25 @@ function paintOfflineConversions() {
   const meta = tracking.meta || {};
   const cookie = tracking.cookieExtension || { enabled: false, days: 730 };
   const hasToken = Boolean(meta.hasToken);
+  // Background dashboard refreshes repaint this page: keep pasted rows and the last
+  // result, unless the customer switched to another container.
+  const sameContainer = mount.dataset.container === String(selectedCustomerContainerId || "");
+  const draft = sameContainer ? mount.querySelector("#offlineCsvInput")?.value || "" : "";
+  const lastResult = sameContainer ? mount.querySelector("#offlineResult")?.innerHTML || "" : "";
+  mount.dataset.container = String(selectedCustomerContainerId || "");
+  // The server enforces this too; while the plan is still loading, show the form.
+  const heldPlan = latestData?.usage?.plan;
+  const planLocked = Boolean(heldPlan) && Number(planRank[heldPlan] ?? 0) < planRank.Pro;
 
-  const uploadCard = hasToken
+  const uploadCard = planLocked
+    ? `<div class="empty-log offline-empty">
+        <strong>Offline uploads are part of Pro and Enterprise.</strong>
+        <p>Upgrade to send phone, in-store and cash on delivery orders to Meta. You are on the ${escapeHtml(heldPlan)} plan.</p>
+        <button class="button button-primary" type="button" id="offlineUpgradeBtn">See plans</button>
+      </div>`
+    : hasToken
     ? `<div class="offline-upload">
-        <p>Upload phone, COD, or in-store orders as CSV to push them to Meta as offline conversions. Customer match keys are hashed in your browser's request and sent server-side.</p>
+        <p>Upload phone, COD, or in-store orders as CSV to push them to Meta as offline conversions. Customer details are hashed on our server before they go to Meta.</p>
         <div class="offline-actions-row">
           <button class="button" type="button" id="offlineTemplateBtn">Download CSV template</button>
           <span class="muted-note">Columns: ${escapeHtml(OFFLINE_CSV_HEADER)}</span>
@@ -6747,8 +6762,8 @@ function paintOfflineConversions() {
       </div>`
     : `<div class="empty-log offline-empty">
         <strong>Connect Meta first.</strong>
-        <p>Add your Meta Pixel ID and Conversions API token in the Setup Assistant, then come back to upload offline conversions.</p>
-        <button class="button button-primary" type="button" id="offlineGoSetupBtn">Open Setup Assistant</button>
+        <p>Add your Meta Pixel ID and Conversions API token in the Setup guide, then come back to upload offline conversions.</p>
+        <button class="button button-primary" type="button" id="offlineGoSetupBtn">Open Setup guide</button>
       </div>`;
 
   mount.innerHTML = `
@@ -6774,10 +6789,12 @@ function paintOfflineConversions() {
           <button class="button button-primary" type="button" id="cookieExtSaveBtn">Save</button>
           <span id="cookieExtMsg" class="muted-note"></span>
         </div>
-        <p class="muted-note">After changing this, regenerate your Server GTM template in the Setup Assistant and re-import it to apply.</p>
+        <p class="muted-note">After changing this, generate your Server GTM template again in the Setup guide and import it.</p>
       </div>
     </section>`;
 
+  if (draft && mount.querySelector("#offlineCsvInput")) mount.querySelector("#offlineCsvInput").value = draft;
+  if (lastResult && mount.querySelector("#offlineResult")) mount.querySelector("#offlineResult").innerHTML = lastResult;
   wireOfflineConversions();
 }
 
@@ -6788,6 +6805,16 @@ function downloadOfflineTemplate() {
   a.href = url; a.download = "tagioo-offline-conversions-template.csv";
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
+}
+
+// Reload "Recent uploads" after a send without losing the result message.
+async function refreshOfflineHistory() {
+  const query = selectedCustomerContainerId ? `?container=${encodeURIComponent(selectedCustomerContainerId)}` : "";
+  const result = await fetch(`/api/customer/me${query}`).then((r) => r.json()).catch(() => ({}));
+  if (!result.tracking) return;
+  offlineTracking = result.tracking;
+  if (latestData) latestData.tracking = result.tracking;
+  paintOfflineConversions();
 }
 
 async function postOffline(path, csv) {
@@ -6806,6 +6833,9 @@ function wireOfflineConversions() {
   const goSetup = document.querySelector("#offlineGoSetupBtn");
   if (goSetup) goSetup.addEventListener("click", () => setView("setupAssistant"));
 
+  const upgradeBtn = document.querySelector("#offlineUpgradeBtn");
+  if (upgradeBtn) upgradeBtn.addEventListener("click", () => setView("billing"));
+
   const fileInput = document.querySelector("#offlineCsvFile");
   const textarea = document.querySelector("#offlineCsvInput");
   if (fileInput && textarea) {
@@ -6818,8 +6848,8 @@ function wireOfflineConversions() {
     });
   }
 
-  const resultEl = document.querySelector("#offlineResult");
   const showResult = (status, body, validateOnly) => {
+    const resultEl = document.querySelector("#offlineResult");
     if (!resultEl) return;
     if (status >= 200 && status < 300) {
       if (validateOnly) {
@@ -6827,8 +6857,9 @@ function wireOfflineConversions() {
         resultEl.innerHTML = `<div class="badge ok">Valid</div> ${body.willSend} of ${body.received} rows ready to send.${errs}`;
       } else {
         resultEl.innerHTML = `<div class="badge ok">Uploaded</div> ${body.sent || 0} of ${body.received || 0} events sent to Meta.`;
-        offlineTracking = null;
-        renderOfflineConversions();
+        const sentRows = document.querySelector("#offlineCsvInput");
+        if (sentRows) sentRows.value = "";
+        refreshOfflineHistory();
       }
     } else {
       const errs = (body.errors && body.errors.length) ? body.errors.join(" · ") : (body.error || "Upload failed.");

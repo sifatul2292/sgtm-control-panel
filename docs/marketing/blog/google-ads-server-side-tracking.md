@@ -3,6 +3,7 @@ title: Google Ads Server-Side Tracking: The Complete 2026 Setup Guide
 seoTitle: Google Ads Server-Side Tracking: Complete Setup Guide (2026)
 description: Set up Google Ads server-side tracking with server GTM: Conversion Linker, conversion tag, enhanced conversions, Consent Mode v2, dedup and testing.
 category: Google
+art: flow | Ad click = gclid | Conversion Linker = FPGCLAW cookie | Google Ads = conversion recorded
 keyword: server side tracking google ads
 published: 2026-10-21
 updated: 2026-10-21

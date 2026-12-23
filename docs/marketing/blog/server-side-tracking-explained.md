@@ -3,6 +3,7 @@ title: What Is Server-Side Tracking? How It Works, Benefits & Setup (2026)
 seoTitle: What Is Server-Side Tracking? How It Works & Benefits
 description: What is server-side tracking? Learn how it works, server-side vs client-side tracking, cookies, benefits, limits, consent, cost and how to start.
 category: Getting started
+art: flow | Your website = page_view, purchase | track.yourstore.com = server container | Ad platforms = Google, Meta, TikTok
 keyword: server side tracking
 published: 2026-10-20
 updated: 2026-10-20

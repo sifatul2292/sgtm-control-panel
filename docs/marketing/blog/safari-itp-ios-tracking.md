@@ -3,6 +3,7 @@ title: "Safari ITP and iOS Tracking: What Still Works for Conversion Tracking"
 seoTitle: "Safari ITP and iOS Tracking: What Still Works (2026)"
 description: Safari ITP explained: cookie caps, link decoration, CNAME and IP cloaking, ATT vs ITP, iOS 26 changes, and what still works for conversion tracking.
 category: Privacy
+art: big | 7 days = is the cap Safari puts on cookies set by JavaScript
 keyword: safari itp
 published: 2026-11-01
 updated: 2026-11-01

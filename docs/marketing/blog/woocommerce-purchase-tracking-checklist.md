@@ -3,6 +3,7 @@ title: "WooCommerce Orders Not Tracking? The 12-Point Purchase Tracking Checklis
 seoTitle: "WooCommerce Orders Not Tracking? 12-Point Checklist (2026)"
 description: "WooCommerce purchase tracking broken? Follow one order through 12 checks: thank-you page, gateways, caching, consent, transaction_id, GA4 and Meta."
 category: Ecommerce
+art: marks | + Order is paid | + Purchase event fired | - Reached your server
 keyword: woocommerce purchase tracking
 published: 2026-10-12
 updated: 2026-10-29

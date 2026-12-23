@@ -12,6 +12,7 @@ title: What Is Server-Side Tracking? A Plain-English Guide for 2026
 seoTitle: What Is Server-Side Tracking? Complete Guide (2026)   # optional, <= 60 chars, " | Tagioo" is NOT added automatically when seoTitle is set
 description: 140-160 char meta description containing the primary keyword.
 category: Getting started   # one of: Getting started, Ecommerce, Meta, Google, TikTok, Privacy, Comparisons, Troubleshooting, Lead generation
+art: flow | Your website = page_view | track.yourstore.com = server container | Google Ads = conversion   # optional, see below
 keyword: server side tracking
 published: 2026-10-20
 updated: 2026-10-20
@@ -27,6 +28,13 @@ Opening paragraph...
 Supported Markdown: `##` (becomes table of contents), `###`, paragraphs, `-` and `1.` lists,
 pipe tables with a header row, `> ` callouts, fenced code blocks, `**bold**`, `*italic*`,
 `` `code` ``, `[text](url)`. No raw HTML.
+
+`art:` is the small drawing on the guide's card, in the article header, on the homepage and in the
+share image. Kinds: `flow`, `pair`, `bars`, `marks`, `steps`, `big`; the syntax of each is at the top
+of `scripts/blog-art.mjs`. Use only names and numbers that appear in the post, and add
+`~ Example numbers` when the numbers are illustrative. Without it the category's default is used.
+After changing `art`, `title` or `category`, run `npm run build:covers` (share images) and then
+`npm run build:blog`.
 
 Media (each on its own line):
 
@@ -97,7 +105,8 @@ A final section titled exactly `## Frequently asked questions` with `### Questio
 - Meta CAPI: server events with hashed match keys, fbp/fbc, and event_id deduplication against
   the browser Pixel (purchase event_id = order ID). Full funnel (ViewContent, AddToCart,
   InitiateCheckout, Purchase) is sent server-side from the first-party endpoint.
-- Tagioo for WooCommerce plugin: injects GTM, pushes GA4 ecommerce dataLayer with user data,
+- Tagioo for WooCommerce plugin (free on WordPress.org: https://wordpress.org/plugins/tagioo-for-woocommerce/ ,
+  installed via Plugins → Add New Plugin; no zip download from the dashboard any more): injects GTM, pushes GA4 ecommerce dataLayer with user data,
   fires a server-side purchase hit to sGTM so purchases are recorded even if the thank-you
   page tag never fires; dedup on transaction_id. Optional Custom Loader serves gtm.js/gtag.js
   from your own domain so browsers/extensions that block googletagmanager.com (e.g. Brave)
@@ -112,8 +121,12 @@ A final section titled exactly `## Frequently asked questions` with `### Questio
 - Setup Assistant business types: Ecommerce, Lead generation (generate_lead / contact / schedule →
   GA4, Meta Lead/Contact/Schedule, TikTok SubmitForm/Contact, Google Ads lead conversion),
   SaaS / Subscription, General.
-- Shopify: guided setup using a Shopify Custom Pixel; purchases to Meta and GA4 from your own
-  tracking domain.
+- Shopify: the Tagioo Server-Side Tracking app on the Shopify App Store
+  (https://apps.shopify.com/tagioo-tracking). Creates or links the workspace in Shopify admin,
+  one-click Connect to a container, app pixel for the browser funnel plus Shopify's orders/paid
+  webhook for every paid order (order ID = transaction_id = event_id). Needs only the Server GTM
+  template. Plans billed through Shopify (no Paddle trial). Tagioo no longer offers a manual
+  Custom Pixel.
 - Dashboard: real-time event counts, Event Logs, Purchase Inspector, "Run tracking test"
   (checks the GA4 server container is published and Meta CAPI credentials work).
 - Offline conversion upload; optional first-party cookie lifetime extension.

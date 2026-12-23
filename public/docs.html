@@ -8,11 +8,10 @@
     <meta property="og:title" content="Server-Side GTM Setup &amp; Troubleshooting Docs | Tagioo" />
     <meta property="og:description" content="Find Tagioo guidance for tracking domains, Web and Server GTM templates, Shopify and WooCommerce setup, event verification and troubleshooting." />
     <title>Server-Side GTM Setup &amp; Troubleshooting Docs | Tagioo</title>
-<link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/site-base.css?v=1" />
-    <link rel="stylesheet" href="/landing.css?v=5" />
-    <link rel="stylesheet" href="/assets/legacy-pages.css?v=2" />
-    <link rel="stylesheet" href="/assets/landing-pages.css?v=1" />
+    <link rel="stylesheet" href="/assets/home.css?v=11" />
+    <link rel="stylesheet" href="/assets/docs.css?v=1" />
       <!-- Tagioo boot + Google Tag Manager -->
     <script>(function(w,d,L,i){var q=new URLSearchParams(L.search),dm=/(^|\.)tagioo\.com$/.test(L.hostname)?';domain=.tagioo.com':'',sc=L.protocol=='https:'?';Secure':'';
     function ck(n){var m=d.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?m[1]:'';}
@@ -31,412 +30,472 @@
     <meta property="og:url" content="https://tagioo.com/docs" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://tagioo.com/assets/og-tagioo.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:site_name" content="Tagioo" /><meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://tagioo.com/docs#webpage", "url": "https://tagioo.com/docs", "name": "Server-Side GTM Setup & Troubleshooting Docs | Tagioo", "description": "Find Tagioo guidance for tracking domains, Web and Server GTM templates, Shopify and WooCommerce setup, event verification and troubleshooting.", "inLanguage": "en-US", "isPartOf": {"@id": "https://tagioo.com/#website"}, "publisher": {"@id": "https://tagioo.com/#organization"}, "breadcrumb": {"@id": "https://tagioo.com/docs#breadcrumb"}}, {"@type": "BreadcrumbList", "@id": "https://tagioo.com/docs#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://tagioo.com/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://tagioo.com/docs"}]}]}</script>
   </head>
-  <body class="legacy-page">
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <body>
+<script>(function(d){try{if(localStorage.getItem("tg_theme")=="dark")d.dataset.theme="dark"}catch(e){}})(document.documentElement)</script>
+<a class="skip" href="#main-content">Skip to content</a>
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MCR3FD4W"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
 
-    <!-- ── HEADER ─────────────────────────────────────────────── -->
-    <header class="site-header" id="siteHeader">
-      <a class="brand" href="/" aria-label="Tagioo home">
-        <picture><source srcset="/assets/tagioo-logo-284.avif?v=1" type="image/avif"><source srcset="/assets/tagioo-logo-284.webp?v=1" type="image/webp"><img src="/assets/tagioo-logo-284.png?v=1" alt="Tagioo" width="142" height="42" style="display:block;width:142px;height:42px;object-fit:contain;box-sizing:border-box"></picture>
-      </a>
-      <nav aria-label="Primary navigation">
-        <a href="/features">Platform</a>
-        <a href="/how-it-works">How it works</a>
-        <a href="/pricing">Pricing</a>
-        <a href="/compare">Compare</a>
-        <a href="/website-tracking-checker">Tracking checker</a>
-        <a href="/docs">Docs</a>
-        <a href="/blog">Blog</a>
-        <a href="/login" class="nav-login">Sign in</a>
-        <a class="nav-cta" href="/signup">Get started free</a>
-      </nav>
-      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l1 12.5h-15z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 14H11l-1 7.5L19.5 10H13z"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol><symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.7 4 5.7 4 9s-1 6.3-4 9c-3-2.7-4-5.7-4-9s1-6.3 4-9z"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol><symbol id="i-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.5v-9h9l8 8-9 9z"/><circle cx="8" cy="8" r="1.2"/></symbol><symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5-1l-2.7 2.7 1 1.9 1.9 1L21 9.5a4 4 0 0 1-5.6 4.6L8.5 21 3 15.5l6.9-6.9a4 4 0 0 1 4.6-2.1z"/></symbol><symbol id="i-tube" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10.5 9.5 4 2.5-4 2.5z"/></symbol></svg>
+    <div class="shell">
+    <!-- ── TOP BAR ────────────────────────────────────────────── -->
+    <header class="bar">
+      <a class="logo" href="/" aria-label="Tagioo home"><span class="on-light"><picture><source srcset="/assets/tagioo-logo-284.avif?v=1" type="image/avif"><source srcset="/assets/tagioo-logo-284.webp?v=1" type="image/webp"><img src="/assets/tagioo-logo-284.png?v=1" alt="Tagioo" width="142" height="42"></picture></span><span class="on-dark"><picture><source srcset="/assets/tagioo-logo-light-284.avif?v=1" type="image/avif"><source srcset="/assets/tagioo-logo-light-284.webp?v=1" type="image/webp"><img src="/assets/tagioo-logo-light-284.png?v=1" alt="Tagioo" width="142" height="42" loading=lazy></picture></span></a>
+      <nav class="nav" aria-label="Primary navigation"><a href="/features">Platform</a><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/website-tracking-checker">Tracking checker</a><a href="/docs" aria-current="page">Docs</a><a href="/blog">Blog</a></nav>
+      <button class="tool" type="button" data-jump aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-find"/></svg></button>
+      <button class="tool" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg></button>
+      <a class="signin" href="/login">Sign in</a>
+      <a class="btn btn-fill" href="/signup?plan=Starter&amp;cycle=monthly">Get started for $3</a>
     </header>
 
-    <!-- ── MOBILE NAV ─────────────────────────────────────────── -->
-    <div class="mobile-nav" id="mobileNav" aria-hidden="true">
-      <nav>
-        <a href="/features" onclick="closeMobileNav()">Platform</a>
-        <a href="/how-it-works" onclick="closeMobileNav()">How it works</a>
-        <a href="/pricing" onclick="closeMobileNav()">Pricing</a>
-        <a href="/compare" onclick="closeMobileNav()">Compare</a>
-        <a href="/website-tracking-checker" onclick="closeMobileNav()">Tracking checker</a>
-        <a href="/docs" onclick="closeMobileNav()">Docs</a>
-        <a href="/blog" onclick="closeMobileNav()">Blog</a>
-        <a href="/login">Sign in</a>
-        <a class="mobile-cta" href="/signup">Get started free →</a>
-</nav>
+    <main id="main-content">
+    <!-- ── HERO ───────────────────────────────────────────────── -->
+    <div class="card dhero" id="top">
+      <div class="dhero-top">
+        <div>
+          <h1>Tagioo <span style="white-space:nowrap">server-side</span> GTM docs</h1>
+          <p>Connect your store, send events to GA4, Meta, Google Ads and TikTok, and check that every order arrives.</p>
+        </div>
+        <button class="ask" type="button" data-jump><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-find"/></svg><span>Search the docs</span><kbd>/</kbd></button>
+      </div>
+      <div class="pick">
+        <a href="#shopify"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg></span><span><strong>Shopify</strong><small>Install the app, no code</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <a href="#woocommerce"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span><strong>WooCommerce</strong><small>Install the WordPress plugin</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <a href="#custom-site"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-code"/></svg></span><span><strong>Custom site or Laravel</strong><small>Add a data layer to your pages</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a>
+      </div>
     </div>
 
-    <main id="main-content">
-      <div class="docs-shell">
-        <nav class="docs-sidebar" aria-label="Documentation sections">
-          <a href="#getting-started">Getting Started</a>
-          <a href="#woocommerce">WooCommerce Plugin</a>
-          <a href="#shopify">Shopify</a>
-          <a href="#laravel">Laravel Setup</a>
-          <a href="#setup-assistant">GTM Setup Assistant</a>
-          <a href="#domain-ssl">Domain &amp; SSL</a>
-          <a href="#offline-conversions">Offline Conversions</a>
-          <a href="#purchase-gap-alert">Purchase Gap Alert</a>
-          <a href="#troubleshooting">Troubleshooting</a>
-        </nav>
+    <div class="docs">
+    <!-- ── CONTENTS ───────────────────────────────────────────── -->
+    <nav class="toc" aria-label="Docs contents">
+      <strong>Start</strong>
+      <ul><li><a href="#getting-started">Getting started</a></li><li><a href="#domain-ssl">Tracking domain and SSL</a></li></ul>
+      <strong>Connect</strong>
+      <ul><li><a href="#shopify">Shopify</a></li><li><a href="#woocommerce">WooCommerce</a></li><li><a href="#setup-assistant">GTM templates</a></li><li><a href="#custom-site">Custom site</a></li><li><a href="#laravel">Laravel</a></li></ul>
+      <strong>Use</strong>
+      <ul><li><a href="#testing">Test your tracking</a></li><li><a href="#tracking-tools">Tracking tools</a></li><li><a href="#purchase-gap-alert">Purchase gap alert</a></li><li><a href="#offline-conversions">Offline conversions</a></li></ul>
+      <strong>Reference</strong>
+      <ul><li><a href="#plans">Plans and limits</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul>
+    </nav>
 
-        <div class="docs-main">
-          <p class="eyebrow">Documentation</p>
-          <h1 style="font-size:2.2rem;margin-bottom:8px;">Tagioo reference docs</h1>
-          <p style="color:var(--text-2);margin-bottom:40px;">Technical detail for every part of the platform. New here? Start with the <a href="/how-it-works" style="color:var(--accent);">full setup guide</a> instead — this page is for reference once you're up and running.</p>
+    <article class="doc">
+    <!-- ── GETTING STARTED ────────────────────────────────────── -->
+    <section id="getting-started" class="card">
+      <h2>Getting started</h2>
+      <p>Every setup has three parts: a GTM Server container that Tagioo runs for you, a tracking subdomain on your own website, and a connection from your store.</p>
 
-          <section id="getting-started" class="docs-section">
-            <h2>Getting Started</h2>
-            <p>Every Tagioo account starts on the Free plan (15,000 events/month, forever). Launch flow, top to bottom:</p>
-            <ul>
-              <li>Create your Tagioo account and a GTM Server container</li>
-              <li>Point a subdomain at Tagioo via one CNAME record</li>
-              <li>Create a container in your Tagioo dashboard</li>
-              <li>Generate and import Web + Server GTM templates via Setup Assistant</li>
-              <li>Connect your store (WooCommerce plugin, Shopify Custom Pixel, or the self-service Laravel Bridge)</li>
-              <li>Test in Meta Events Manager and confirm events in your dashboard</li>
-            </ul>
-            <p>See the <a href="/how-it-works">full step-by-step walkthrough</a> for screenshots and detail on each step.</p>
-          </section>
+      <h3 id="what-you-need">What you need</h3>
+      <ul class="dots">
+        <li>A <a href="https://tagmanager.google.com/" target="_blank" rel="noopener">Google Tag Manager</a> account</li>
+        <li>Access to your domain&rsquo;s DNS settings, for example in Cloudflare or at your domain registrar</li>
+        <li>Your GA4 Measurement ID, which starts with <code>G-</code></li>
+        <li>For Meta, a Pixel ID and a Conversions API access token</li>
+        <li>For Google Ads or TikTok, the IDs listed under <a href="#credentials">Where to find your IDs</a></li>
+      </ul>
 
-          <section id="woocommerce" class="docs-section">
-            <h2>WooCommerce Plugin</h2>
-            <p>Download the Tagioo plugin from your dashboard's Setup Assistant, upload it under <strong>Plugins → Add New → Upload Plugin</strong> in WordPress, activate, and paste your container's tracking ID when prompted. No GTM4WP or manual dataLayer coding needed.</p>
-            <p>Once active, it automatically pushes these events to the dataLayer on every relevant page:</p>
-            <ul>
-              <li><code>page_view</code> — every page load, with page_location and page_title set explicitly</li>
-              <li><code>view_item_list</code> — shop, category, tag and product search pages</li>
-              <li><code>search</code> — product searches, with the search term</li>
-              <li><code>view_item</code> — product page views</li>
-              <li><code>add_to_cart</code> / <code>remove_from_cart</code> — cart changes (cart page, mini cart and Cart Block), with product ID, price, quantity</li>
-              <li><code>view_cart</code> — cart page reached</li>
-              <li><code>begin_checkout</code> — checkout page reached (classic checkout and Checkout Block)</li>
-              <li><code>add_shipping_info</code> and <code>add_payment_info</code> — when the shopper clicks Place order, with the chosen shipping and payment method</li>
-              <li><code>purchase</code> — completed order, with transaction ID, value, and items</li>
-              <li>Hashed <code>user_data</code> (email, phone) on purchase for Meta CAPI match quality, where available</li>
-            </ul>
-          </section>
+      <h3 id="create-container">Create your container</h3>
+      <ol class="do">
+        <li>In Google Tag Manager, create a new container and choose <strong>Server</strong> as the target platform.</li>
+        <li>Click the container ID at the top right and select <strong>Manually provision tagging server</strong>. Copy the whole Container Config value, including any <code>=</code> at the end.</li>
+        <li>In Tagioo, open <strong>Containers</strong> and click <strong>New Container</strong>. Enter a name, your website domain, a tracking subdomain such as <code data-domain>track.example.com</code> and a server location, then paste the Container Config.</li>
+        <li>Click <strong>Create Container</strong> and add the <a href="#domain-ssl">DNS record</a>. Tagioo starts the container and sets up HTTPS for you.</li>
+        <li>Back in your GTM Server container, open <strong>Admin &rarr; Container Settings</strong> and set the server container URL to <code>https://<span data-domain>track.example.com</span></code>.</li>
+      </ol>
+      <figure class="fig"><img src="/assets/setup-guide/container-config.png" width="1634" height="932" loading="lazy" alt="Google Tag Manager dialog with Manually provision tagging server selected and the Container Config field below it"><figcaption>The Container Config value in Google Tag Manager. Treat it like a password.</figcaption></figure>
+      <div class="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg><p>On Shopify you can do all of this inside the Tagioo app, without opening the dashboard. Go straight to <a href="#shopify">Shopify</a>.</p></div>
+      <div class="links"><a class="btn" href="https://youtu.be/MiDSS1VDTlc" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tube"/></svg>Watch the container setup</a></div>
+    </section>
 
-          <section id="shopify" class="docs-section">
-            <h2>Shopify Setup</h2>
-            <p>Shopify stores connect through a <strong>Custom Pixel</strong> (Shopify Admin → Settings → Customer events). No theme edits and no App Store install are needed. The <strong>Tagioo Shopify app is coming soon</strong>; until then, this manual pixel is the supported path.</p>
+    <!-- ── DOMAIN ─────────────────────────────────────────────── -->
+    <section id="domain-ssl" class="card">
+      <h2>Tracking domain and SSL</h2>
+      <p>Your events go to a subdomain of your own website, so cookies are first-party. One DNS record sets it up.</p>
+      <div class="mine">
+        <label for="mySite">Your website</label>
+        <input id="mySite" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example.com">
+        <dl class="rec">
+          <div><dt>Type</dt><dd>CNAME</dd></div>
+          <div><dt>Name</dt><dd>track</dd><button class="copy" type="button" data-copy aria-label="Copy name"><svg class="i i-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-done" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></button></div>
+          <div><dt>Target</dt><dd>bd.tagioo.com</dd><button class="copy" type="button" data-copy aria-label="Copy target"><svg class="i i-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-done" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></button></div>
+          <div><dt>Proxy</dt><dd>DNS only</dd></div>
+          <div><dt>Tracking URL</dt><dd>https://<span data-domain>track.example.com</span></dd><button class="copy" type="button" data-copy aria-label="Copy tracking URL"><svg class="i i-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-done" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></button></div>
+        </dl>
+      </div>
+      <h3 id="add-dns">Add the record</h3>
+      <ol class="do">
+        <li>Open your DNS provider and add a CNAME record with the values above. Your container page in Tagioo shows the same record.</li>
+        <li>If you use Cloudflare, set the proxy status to <strong>DNS only</strong> (the grey cloud).</li>
+        <li>Remove any other record with the same name, then save.</li>
+      </ol>
+      <h3 id="ssl">SSL certificate</h3>
+      <p>Once the record works, Tagioo gets a Let&rsquo;s Encrypt certificate for your subdomain and renews it automatically. DNS changes usually take minutes, but some providers need a few hours.</p>
+    </section>
 
-            <!-- tagioo:video shopify title="Shopify setup with Tagioo" -->
+    <!-- ── SHOPIFY ────────────────────────────────────────────── -->
+    <section id="shopify" class="card">
+      <h2>Shopify</h2>
+      <p>The Tagioo app adds its pixel and order webhook to your store, so there is no code to paste.</p>
 
-            <h3>Before you start</h3>
-            <ul>
-              <li>A Tagioo account (the Free plan is enough to test).</li>
-              <li>A <strong>Web</strong> container and a <strong>Server</strong> container in Google Tag Manager.</li>
-              <li>Access to your domain's DNS (to add one CNAME record) and Shopify Admin.</li>
-            </ul>
+      <h3 id="shopify-connect">Connect your store</h3>
+      <ol class="do">
+        <li>Install <a href="https://apps.shopify.com/tagioo-tracking" target="_blank" rel="noopener">Tagioo Server-Side Tracking</a> from the Shopify App Store and open it from <strong>Apps</strong> in your Shopify admin.</li>
+        <li>Click <strong>Create my free Tagioo workspace</strong>. You don&rsquo;t need a card. If you already have a Tagioo account, choose <strong>Sign in to link that account</strong>.</li>
+        <li>Enter your tracking subdomain, your <a href="#create-container">Container Config</a> and your GA4 Measurement ID. You can add your Meta Pixel ID and access token here too.</li>
+        <li>Click <strong>Add container and connect</strong>. If your container already exists, click <strong>Connect</strong> next to it instead.</li>
+      </ol>
+      <p>Each store needs its own container.</p>
 
-            <h3>Step 1 — Create your Tagioo container</h3>
-            <p>In Google Tag Manager, open the Server container, click its container ID → <strong>Manually provision tagging server</strong> and copy the Container Config. In the Tagioo dashboard, create a container, paste the Container Config and choose a tracking subdomain such as <code>track.yourstore.com</code>.</p>
+      <h3 id="shopify-finish">Finish the setup</h3>
+      <ol class="do">
+        <li>In the app, open <strong>Setup</strong>. Add the CNAME record it shows, then click <strong>Check DNS</strong>.</li>
+        <li>Click <strong>Download server container template</strong>. In your GTM Server container, open <strong>Admin &rarr; Import Container</strong>, pick the file, choose <strong>Merge</strong> and publish.</li>
+        <li>Open <strong>Test &amp; debug</strong> and click <strong>Run tracking test</strong>. Then place a test order and look for it in <a href="#testing">Event logs</a>.</li>
+      </ol>
+      <div class="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg><p>For Google Ads or TikTok, build your server template in the <a href="#setup-assistant">Setup guide</a> in your Tagioo dashboard and import that one. Leave out <code>web.json</code> on Shopify, because the app already sends the browser events.</p></div>
 
-            <h3>Step 2 — Point your tracking subdomain at Tagioo</h3>
-            <p>Add the CNAME record shown in your dashboard at your DNS provider. Tagioo issues the SSL certificate automatically once DNS resolves.</p>
+      <h3 id="shopify-events">Events</h3>
+      <div class="chips"><code>page_view</code><code>view_item</code><code>add_to_cart</code><code>begin_checkout</code><code>add_shipping_info</code><code>add_payment_info</code><code>purchase</code></div>
+      <p>Paid orders are also sent by a Shopify webhook, so a purchase still arrives if the customer closes the tab. Both copies carry the Shopify order ID, which lets Meta count the order once. The pixel follows your store&rsquo;s customer privacy settings.</p>
 
-            <h3>Step 3 — Generate the GTM templates</h3>
-            <p>Open <strong>Setup Assistant</strong>, choose platform <strong>Shopify</strong>, enter your <strong>Web GTM Container ID</strong> (GTM-XXXXXXX) and pick your destinations (for example GA4 and Meta CAPI). Generate <code>web.json</code> and <code>server.json</code>, import each into the matching GTM container using <strong>Merge</strong>, preview, then publish both.</p>
+      <h3 id="shopify-one-pixel">Remove duplicate pixels</h3>
+      <p>Other pixels that report the same orders can count them twice. Check for the Facebook &amp; Instagram, Google &amp; YouTube and TikTok apps, and for older custom pixels under <strong>Settings &rarr; Customer events</strong>.</p>
 
-            <h3>Step 4 — Add the Custom Pixel in Shopify</h3>
-            <ol>
-              <li>In Setup Assistant, click <strong>Copy custom pixel code</strong>.</li>
-              <li>In Shopify Admin go to <strong>Settings → Customer events → Add custom pixel</strong>, name it "Tagioo" and paste the code.</li>
-              <li>Set the pixel permission to require <strong>Analytics</strong> and <strong>Marketing</strong> consent where applicable.</li>
-              <li>Click <strong>Save</strong>, then <strong>Connect</strong>.</li>
-            </ol>
-            <p>The pixel loads your Web GTM container inside Shopify's pixel sandbox and sends these events: <code>page_view</code>, <code>view_item</code>, <code>view_item_list</code>, <code>search</code>, <code>add_to_cart</code>, <code>remove_from_cart</code>, <code>view_cart</code>, <code>begin_checkout</code>, <code>add_shipping_info</code>, <code>add_payment_info</code> and <code>purchase</code>. The Shopify order ID is used as the purchase <code>transaction_id</code> and <code>event_id</code>, so Meta can deduplicate browser and server copies.</p>
+      <h3 id="shopify-browser">Optional browser tags</h3>
+      <p>Server-side tracking works without these. Both are in the app under <strong>Setup</strong>.</p>
+      <table class="tbl">
+        <thead><tr><th scope="col">Option</th><th scope="col">Use it to</th><th scope="col">How to turn it on</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Web GTM container</th><td>Run your own GTM tags on store pages</td><td>Import the web template from the app, save your container ID and turn on the app embed in your theme editor. In GA4, switch off &ldquo;Page changes based on browser history events&rdquo;.</td></tr>
+          <tr><th scope="row">Meta Pixel on checkout</th><td>Add the browser Pixel to checkout pages</td><td>Click <strong>Get checkout pixel code</strong> and paste it as a custom pixel in Shopify.</td></tr>
+        </tbody>
+      </table>
 
-            <h3>Step 5 — Test</h3>
-            <ul>
-              <li>Place a test order and check it in <strong>GTM Preview</strong> (Web and Server) and <strong>Meta Events Manager → Test events</strong>.</li>
-              <li>Confirm the events in your Tagioo dashboard's Event Logs and Purchase Inspector.</li>
-            </ul>
+      <h3 id="shopify-billing">Billing and disconnecting</h3>
+      <p>Shopify stores pay through Shopify, under <strong>Plan &amp; billing</strong> in the app. Tracking stops as soon as you cancel the plan. To unlink a store without cancelling, use <strong>Disconnect</strong> in the app&rsquo;s settings.</p>
+    </section>
 
-            <div class="docs-callout">
-              <p><strong>Good to know:</strong> don't run this Custom Pixel and another pixel that sends the same events to the same GTM container at the same time, or purchases will be counted twice. Shopify's checkout "Additional scripts" field is retired; use Customer events instead. The manual pixel covers browser and checkout events; backend order recovery (<code>orders/paid</code>) will come with the Tagioo Shopify app.</p>
-            </div>
-          </section>
+    <!-- ── WOOCOMMERCE ────────────────────────────────────────── -->
+    <section id="woocommerce" class="card">
+      <h2>WooCommerce</h2>
+      <p>The free Tagioo plugin adds GTM to your store, fills in the ecommerce data layer and sends paid orders from your server.</p>
 
-          <section id="laravel" class="docs-section">
-            <h2>Laravel Setup</h2>
-            <p>This is the complete self-service order for connecting a Laravel ecommerce store. The private cPanel Bridge is connected and mapped first; the GTM files are generated only after Tagioo understands the store's orders.</p>
+      <h3 id="woo-install">Install the plugin</h3>
+      <ol class="do">
+        <li>In WordPress, open <strong>Plugins &rarr; Add New Plugin</strong> and search for <a href="https://wordpress.org/plugins/tagioo-for-woocommerce/" target="_blank" rel="noopener">Tagioo Server-Side Tracking</a>.</li>
+        <li>Click <strong>Install Now</strong>, then <strong>Activate</strong>.</li>
+        <li>Open <strong>WooCommerce &rarr; Tagioo</strong>. Enter your web container ID, tracking domain, GA4 Measurement ID and GA4 API secret, then save.</li>
+        <li>Create your GTM files in the <a href="#setup-assistant">Setup guide</a>, import both and publish.</li>
+        <li>Place a test order and look for it in <a href="#testing">Event logs</a>.</li>
+      </ol>
+      <p>The plugin needs WordPress 6.0, WooCommerce 7.0 and PHP 8.0 or newer. You don&rsquo;t need GTM4WP or another data layer plugin, and running two will send events twice.</p>
+      <div class="links"><a class="btn" href="https://youtu.be/9PGfxptCQtk" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tube"/></svg>Watch the WooCommerce setup</a></div>
 
-            <div class="docs-flow" aria-label="Laravel setup sequence">
-              <span>Create containers</span><span>Create Bridge</span><span>Upload ZIP</span><span>Add Cron</span><span>Check connection</span><span>Map fields</span><span>Generate GTM files</span><span>Test</span>
-            </div>
+      <h3 id="woo-settings">Plugin settings</h3>
+      <table class="tbl">
+        <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">GTM Container ID</th><td>Your web container, which starts with <code>GTM-</code>.</td></tr>
+          <tr><th scope="row">Inject GTM snippet</th><td>Adds GTM to every page. Turn it off if your theme already loads the same container.</td></tr>
+          <tr><th scope="row">Custom Loader</th><td>Loads GTM from your tracking domain instead of Google&rsquo;s. Off by default.</td></tr>
+          <tr><th scope="row">Cookie consent</th><td>Off, the Tagioo banner, or your own banner plugin. Works with CookieYes, Complianz, Cookiebot, OneTrust and the WP Consent API.</td></tr>
+          <tr><th scope="row">Banner text</th><td>The message in the Tagioo banner.</td></tr>
+          <tr><th scope="row">GTM loading</th><td>Load GTM always, or only after the visitor accepts.</td></tr>
+          <tr><th scope="row">sGTM Domain</th><td>Your tracking URL, such as <code>https://<span data-domain>track.example.com</span></code>.</td></tr>
+          <tr><th scope="row">GA4 Measurement ID</th><td>Your GA4 web stream, which starts with <code>G-</code>.</td></tr>
+          <tr><th scope="row">GA4 API Secret</th><td>Needed for the server-side purchase.</td></tr>
+          <tr><th scope="row">Server-side purchase hit</th><td>Sends each order from your server once it is paid or processing. On by default.</td></tr>
+          <tr><th scope="row">DataLayer Events</th><td>Turn single events on or off.</td></tr>
+        </tbody>
+      </table>
 
-            <div class="docs-callout">
-              <p><strong>Before starting:</strong> create one Web container and one Server container in Google Tag Manager, create the Tagioo container and tracking domain, and make sure the customer can access cPanel File Manager and Cron Jobs. Add only the <strong>Web GTM ID</strong> to the Laravel website.</p>
-            </div>
+      <h3 id="woo-events">Events</h3>
+      <div class="chips"><code>page_view</code><code>view_item_list</code><code>search</code><code>view_item</code><code>add_to_cart</code><code>remove_from_cart</code><code>view_cart</code><code>begin_checkout</code><code>add_shipping_info</code><code>add_payment_info</code><code>purchase</code></div>
+      <p>Shipping and payment events are sent when the customer clicks <strong>Place order</strong>. Cash on delivery and bank transfer orders count once they reach <strong>Processing</strong>.</p>
 
-            <h3>Step 1 — Select Laravel and create the private Bridge package</h3>
-            <ol>
-              <li>Open <strong>Tagioo → Setup Assistant</strong>.</li>
-              <li>Select <strong>Ecommerce</strong> and <strong>Laravel / Custom Ecommerce</strong>.</li>
-              <li>Enter the store's public URL, including <code>https://</code>, and confirm its default currency.</li>
-              <li>Continue to the Laravel Bridge area and click <strong>Download private ZIP</strong>.</li>
-            </ol>
-            <p>The ZIP is unique to this store and tenant. Do not reuse it for another customer and do not share <code>config.php</code> or its private secret.</p>
+      <h3 id="woo-consent">Cookie consent</h3>
+      <p>When a visitor declines, nothing goes to Meta or TikTok. GA4 still records the event. If your local rules require more than that, set <strong>GTM loading</strong> to wait for consent and check the result with your legal adviser.</p>
 
-            <h3>Step 2 — Upload and extract the Bridge in the cPanel home directory</h3>
-            <ol>
-              <li>Open <strong>cPanel → File Manager</strong>.</li>
-              <li>Go to the account's home directory, which is one level above <code>public_html</code>.</li>
-              <li>Upload the private ZIP and click <strong>Extract</strong>.</li>
-              <li>Confirm that the result is <code>/home/CPANEL_USERNAME/tagioo-bridge/</code> and that it is outside <code>public_html</code>.</li>
-              <li>Open <code>tagioo-bridge/README.txt</code>. It contains the installation rules and the Cron command.</li>
-            </ol>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/package-readme.avif" type="image/avif"><source srcset="/images/docs/laravel/package-readme.webp" type="image/webp"><img src="/images/docs/laravel/package-readme.png" width="1188" height="1270" alt="Tagioo cPanel Bridge README showing the safe installation location and Cron command" loading="lazy" decoding="async" /></picture>
-              <figcaption>The downloaded README explains where the private folder belongs and provides the command format. Replace every placeholder with this customer's cPanel path.</figcaption>
-            </figure>
+      <h3 id="woo-old-plugin">Moving from the old zip plugin</h3>
+      <p>Deactivate and delete the version you uploaded by hand, then install the one from WordPress.org. Your settings are kept, and updates now arrive in WordPress like any other plugin.</p>
+    </section>
 
-            <h3>Step 3 — Add the once-per-minute Cron Job</h3>
-            <ol>
-              <li>Open <strong>cPanel → Cron Jobs</strong>.</li>
-              <li>Choose <strong>Once Per Minute</strong>. All five schedule fields should contain <code>*</code>.</li>
-              <li>Paste the complete command from <code>README.txt</code>.</li>
-              <li>Confirm the PHP executable, cPanel username, and Bridge path belong to this hosting account.</li>
-              <li>Click <strong>Add New Cron Job</strong>.</li>
-            </ol>
-            <div class="docs-code">/usr/local/bin/php /home/CPANEL_USERNAME/tagioo-bridge/bridge.php run &gt;&gt; /home/CPANEL_USERNAME/tagioo-bridge/cron.log 2&gt;&amp;1</div>
-            <p>Use the logging version during setup so any error is visible in <code>cron.log</code>. The log suffix does not make tracking work; it only records output. After the integration is Live, replace it with the production command below so the log does not grow forever.</p>
-            <div class="docs-code">/usr/local/bin/php /home/CPANEL_USERNAME/tagioo-bridge/bridge.php run &gt; /dev/null 2&gt;&amp;1</div>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/cron-job.avif" type="image/avif"><source srcset="/images/docs/laravel/cron-job.webp" type="image/webp"><img src="/images/docs/laravel/cron-job.png" width="1274" height="1048" alt="cPanel Cron Jobs form configured to run the Tagioo Bridge once per minute" loading="lazy" decoding="async" /></picture>
-              <figcaption>Example cPanel schedule. Each customer must use their own home path and the PHP 8.1+ CLI path supplied by their host.</figcaption>
-            </figure>
+    <!-- ── TEMPLATES ──────────────────────────────────────────── -->
+    <section id="setup-assistant" class="card">
+      <h2>GTM templates</h2>
+      <p>The Setup guide in your dashboard builds two GTM files with your IDs already in place. <code>web.json</code> is for your Web container and <code>server.json</code> is for your Server container.</p>
 
-            <h3>Step 4 — Return to Tagioo and check the connection</h3>
-            <ol>
-              <li>Wait one or two minutes for the first Cron run.</li>
-              <li>Return to the Laravel Bridge area in Setup Assistant.</li>
-              <li>Click <strong>Check connection</strong>.</li>
-              <li>If the status remains <strong>Not connected</strong>, wait for another run and open <code>tagioo-bridge/cron.log</code> in File Manager.</li>
-            </ol>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/waiting-for-connection.avif" type="image/avif"><source srcset="/images/docs/laravel/waiting-for-connection.webp" type="image/webp"><img src="/images/docs/laravel/waiting-for-connection.png" width="2066" height="920" alt="Tagioo Laravel setup waiting for the first Cron run" loading="lazy" decoding="async" /></picture>
-              <figcaption>“Not connected” immediately after installation normally means Tagioo is waiting for the first Cron run.</figcaption>
-            </figure>
-            <div class="docs-callout">
-              <p><strong>About <code>laravel_root</code>:</strong> leave it blank. Tagioo detects the Laravel application automatically when the hosting account contains one app. Set it manually only if <code>cron.log</code> says that more than one Laravel app was found or Laravel could not be found.</p>
-            </div>
+      <h3 id="generate-templates">Create the files</h3>
+      <ol class="do">
+        <li><strong>Choose type.</strong> Pick Ecommerce, Lead generation, SaaS or General, then your platform, currency, store country and tracking domain.</li>
+        <li><strong>Select destinations.</strong> GA4 and Meta are ticked for you. Add Google Ads or TikTok if you use them.</li>
+        <li><strong>Add details.</strong> Paste the IDs and tokens for each destination.</li>
+        <li><strong>Generate templates.</strong> Download <code>web.json</code> and <code>server.json</code>.</li>
+      </ol>
+      <figure class="fig"><img src="/assets/home-panel-setup.webp" width="1236" height="812" loading="lazy" alt="Setup guide in the Tagioo dashboard with the four setup steps"><figcaption>The Setup guide in the dashboard, shown with example data.</figcaption></figure>
 
-            <h3>Step 5 — Review Advanced mapping before activation</h3>
-            <p>When the Bridge connects, Tagioo detects safe schema metadata—table and column names, not the customer's database password or historical customer records. A <strong>Needs mapping</strong> status means the Bridge is working but one or more detected choices need confirmation.</p>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/needs-mapping.avif" type="image/avif"><source srcset="/images/docs/laravel/needs-mapping.webp" type="image/webp"><img src="/images/docs/laravel/needs-mapping.png" width="1512" height="1114" alt="Tagioo Laravel Bridge connected with Needs Mapping status and Advanced mapping available" loading="lazy" decoding="async" /></picture>
-              <figcaption>Open Advanced mapping whenever Tagioo shows “Needs mapping.” Do not activate tracking until the required fields are correct.</figcaption>
-            </figure>
-            <ol>
-              <li>Open <strong>Advanced mapping</strong>.</li>
-              <li>Confirm the orders table, order total, status, created time, updated time, items table, item reference, product ID/name, item price, and quantity.</li>
-              <li>For <strong>Order ID</strong>, choose the customer-facing invoice or order number—usually <code>invoice_id</code>, <code>invoice_number</code>, <code>invoice_no</code>, <code>order_number</code>, or <code>order_no</code>. Do not choose an internal <code>id</code> if the storefront displays a different invoice number.</li>
-              <li>For COD stores, add every database status that represents a valid placed order. This may include <code>pending</code> or a numeric value such as <code>1</code>.</li>
-              <li>Click <strong>Save mapping and detect again</strong>, wait for the next Cron run, and confirm Tagioo reports the mapping as ready.</li>
-            </ol>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/advanced-mapping.avif" type="image/avif"><source srcset="/images/docs/laravel/advanced-mapping.webp" type="image/webp"><img src="/images/docs/laravel/advanced-mapping.png" width="1484" height="788" alt="Laravel Advanced mapping with invoice_id selected as the public Order ID" loading="lazy" decoding="async" /></picture>
-              <figcaption>Example mapping: the public <code>invoice_id</code> is selected instead of the internal row ID, and the store's valid COD status values are included.</figcaption>
-            </figure>
-            <p>Click <strong>Activate tracking</strong> after the mapping is correct. Activation checkpoints existing orders, so only orders created afterward are treated as new purchases.</p>
+      <h3 id="credentials">Where to find your IDs</h3>
+      <table class="tbl">
+        <thead><tr><th scope="col">Destination</th><th scope="col">Required</th><th scope="col">Optional</th><th scope="col">Where to find it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">GA4</th><td data-l="Required">Measurement ID</td><td data-l="Optional">API secret</td><td data-l="Find it in">Admin &rarr; Data streams &rarr; your web stream</td></tr>
+          <tr><th scope="row">Meta</th><td data-l="Required">Pixel ID, access token</td><td data-l="Optional">Test event code</td><td data-l="Find it in">Events Manager &rarr; your dataset &rarr; Settings</td></tr>
+          <tr><th scope="row">Google Ads</th><td data-l="Required">Conversion ID, purchase label</td><td data-l="Optional">Add to cart and checkout labels</td><td data-l="Find it in">Your conversion action &rarr; Use Google Tag Manager</td></tr>
+          <tr><th scope="row">TikTok</th><td data-l="Required">Pixel ID, access token</td><td data-l="Optional">Test event code</td><td data-l="Find it in">TikTok Events Manager &rarr; your pixel &rarr; Settings</td></tr>
+        </tbody>
+      </table>
+      <p>Remove Meta and TikTok test event codes when you finish testing.</p>
 
-            <h3>Step 6 — Select destinations and generate the Web and Server GTM files</h3>
-            <ol>
-              <li>Continue through Setup Assistant to <strong>Select destinations</strong>.</li>
-              <li>Check only the platforms the customer uses. GA4 and Meta are the initial defaults; Google Ads and TikTok remain excluded unless selected.</li>
-              <li>Enter the credentials requested for those selected destinations.</li>
-              <li>Generate and download <code>tagioo-web-template.json</code> and <code>tagioo-server-template.json</code>.</li>
-              <li>Import the Web file into the Web GTM container and the Server file into the Server GTM container.</li>
-              <li>For a clean first import, choose <strong>Merge</strong>. For an updated Tagioo template, choose <strong>Merge → Overwrite conflicting tags, triggers, and variables</strong>.</li>
-              <li>Do not publish yet. Open Preview mode for both containers first.</li>
-            </ol>
+      <h3 id="import-templates">Import and publish</h3>
+      <ol class="do">
+        <li>In the matching GTM container, open <strong>Admin &rarr; Import Container</strong> and choose the file.</li>
+        <li>Choose <strong>Merge</strong> the first time. When you update an existing Tagioo setup, choose <strong>Merge</strong> and then <strong>Overwrite conflicting tags, triggers and variables</strong>.</li>
+        <li>Preview the changes, then publish both containers. Saving isn&rsquo;t enough.</li>
+      </ol>
+      <p>If you change an ID, token or destination later, generate the files again and import them again. The browser and server copies of each event share one <code>event_id</code>, so Meta and TikTok can count them once.</p>
+    </section>
 
-            <h3>Step 7 — Test the browser events in Web GTM Preview</h3>
-            <ol>
-              <li>Connect GTM Preview to the Laravel website.</li>
-              <li>Open one normal page, one product, add the product to the cart, continue to checkout, and complete one new order.</li>
-              <li>Confirm the corresponding Tagioo tags fire on the correct event. One action should not create several independent browser copies.</li>
-            </ol>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/gtm-preview.avif" type="image/avif"><source srcset="/images/docs/laravel/gtm-preview.webp" type="image/webp"><img src="/images/docs/laravel/gtm-preview.png" width="3528" height="1670" alt="Web GTM Preview showing Tagioo PageView, ViewContent, AddToCart, InitiateCheckout, and Purchase tags" loading="lazy" decoding="async" /></picture>
-              <figcaption>Use GTM Preview to confirm that the Tagioo tags fire on the expected storefront actions before publishing.</figcaption>
-            </figure>
+    <!-- ── CUSTOM SITE ────────────────────────────────────────── -->
+    <section id="custom-site" class="card">
+      <h2>Custom site</h2>
+      <p>On any site you control, add your Web GTM container to every page and push events to the data layer. The <code>web.json</code> template listens for them.</p>
 
-            <h3>Step 8 — Verify the backend Purchase in Tagioo</h3>
-            <ol>
-              <li>Create the test order only after Bridge activation.</li>
-              <li>Make sure the order reaches one of the valid mapped statuses.</li>
-              <li>Wait up to two minutes for the Cron Job.</li>
-              <li>Return to Tagioo and click <strong>Verify test order</strong>.</li>
-              <li>Confirm the public invoice/order number, value, currency, items, and selected destinations.</li>
-            </ol>
-
-            <h3>Step 9 — Verify Meta browser/server deduplication</h3>
-            <ol>
-              <li>Open <strong>Meta Events Manager → Test events</strong> and select <strong>Website</strong>.</li>
-              <li>Use the same test event code entered in Tagioo and clear earlier activity before the new test.</li>
-              <li>Browser and Server rows are expected. For one logical event, the event names and Event IDs must match exactly; Meta normally marks one row as <strong>Deduplicated</strong>.</li>
-              <li>For Purchase, compare the Event ID with the public invoice/order ID mapped in Tagioo.</li>
-            </ol>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/meta-test-events.avif" type="image/avif"><source srcset="/images/docs/laravel/meta-test-events.webp" type="image/webp"><img src="/images/docs/laravel/meta-test-events.png" width="1814" height="1010" alt="Meta Test Events displaying Browser and Server events with Event IDs" loading="lazy" decoding="async" /></picture>
-              <figcaption>Compare “Received From,” event name, and Event ID. Browser + Server is correct only when the matching pair represents one deduplicated event.</figcaption>
-            </figure>
-
-            <h3>Step 10 — Publish and switch the Cron Job to production output</h3>
-            <ol>
-              <li>Publish the Web and Server GTM containers after Tagioo, GTM Preview, and the selected destinations all pass.</li>
-              <li>Edit the Cron command and replace the temporary <code>cron.log</code> suffix with <code>&gt; /dev/null 2&gt;&amp;1</code>.</li>
-              <li>Leave the once-per-minute Cron Job enabled.</li>
-            </ol>
-
-            <h3>Duplicate events from existing website tracking</h3>
-            <p>Keep the Laravel site's standard ecommerce <code>dataLayer</code> pushes, but disable older GTM tags or hard-coded <code>fbq('track', ...)</code>, <code>fbq('trackCustom', ...)</code>, and <code>ttq.track(...)</code> calls that send the same events directly.</p>
-            <p>Tagioo funnel Event IDs normally begin with <code>tagioo-</code>. An ID such as <code>ob3_plugin-set_...</code> is created by another script on the Laravel website, not by Tagioo.</p>
-            <figure class="docs-figure">
-              <picture><source srcset="/images/docs/laravel/third-party-event-id.avif" type="image/avif"><source srcset="/images/docs/laravel/third-party-event-id.webp" type="image/webp"><img src="/images/docs/laravel/third-party-event-id.png" width="2198" height="1116" alt="Meta event details showing an ob3_plugin-set Event ID from another website script" loading="lazy" decoding="async" /></picture>
-              <figcaption>This <code>ob3_plugin-set_</code> Event ID identifies a separate website-side Meta sender. Disable that duplicate sender if Tagioo is responsible for the same event.</figcaption>
-            </figure>
-
-            <h3>Safety, pausing, and removal</h3>
-            <p>The Bridge uses read-only database <code>SELECT</code> queries, does not edit Laravel source files, and does not run migrations. Keep the ZIP, <code>config.php</code>, logs, and secret outside <code>public_html</code>. Use <strong>Pause tracking</strong> in Tagioo or disable the Cron Job for an immediate stop. Removing the Cron Job and <code>tagioo-bridge</code> folder removes the Bridge without changing the Laravel website.</p>
-          </section>
-
-          <section id="setup-assistant" class="docs-section">
-            <h2>GTM Setup Assistant</h2>
-            <p>Prefer to follow along? Watch the <a href="https://youtu.be/vSvpiK4vXdc" target="_blank" rel="noopener noreferrer">complete Tagioo server-side tracking setup video ↗</a>.</p>
-            <p>A 4-step wizard in your dashboard that generates two ready-to-import JSON files:</p>
-            <ul>
-              <li><strong>web.json</strong> — imports into your Web GTM container: dataLayer listeners, the Custom Loader tag, and Consent Mode v2 defaults</li>
-              <li><strong>server.json</strong> — imports into your Server GTM container with the server tags and credentials required by the destinations selected in the assistant</li>
-            </ul>
-            <p>For a first import, use <strong>Import Container → Merge</strong>. When updating an existing Tagioo setup, use <strong>Merge → Overwrite conflicting tags, triggers, and variables</strong>. Review in Preview mode, then Publish both containers.</p>
-          </section>
-
-          <section id="domain-ssl" class="docs-section">
-            <h2>First-party Domain &amp; SSL</h2>
-            <p>Point a subdomain you own at Tagioo with a single CNAME record:</p>
-            <div class="docs-code">track.yoursite.com  CNAME  bd.tagioo.com</div>
-            <p>Once DNS propagates (usually minutes, sometimes up to a few hours), Tagioo automatically provisions an SSL certificate via Let's Encrypt and renews it silently — no action needed from you. This is also the domain the Custom Loader uses to serve <code>gtm.js</code>/<code>gtag.js</code> first-party, which is what lets tracking survive Brave and most ad-blockers.</p>
-          </section>
-
-          <section id="offline-conversions" class="docs-section">
-            <h2>Offline Conversions</h2>
-            <p>Available on Pro and Enterprise. Upload a CSV of phone, COD, or in-store orders from your dashboard's Offline Conversions view. Expected columns:</p>
-            <div class="docs-code">order_id, value, currency, email, phone, event_time</div>
-            <p>Email and phone are hashed client-side before upload. You'll see a validation preview before confirming, and every upload is logged with a per-batch history so you can see exactly what was sent to Meta CAPI and when.</p>
-          </section>
-
-          <section id="purchase-gap-alert" class="docs-section">
-            <h2>Purchase Gap Alert</h2>
-            <p>Tagioo compares today's purchase count against your trailing 7-day average, scaled for time of day so it doesn't false-positive at 9am. If today's count runs more than 50% below that baseline, a red banner appears in your dashboard the same day — instead of you noticing days later via a bad ROAS number.</p>
-            <p>On the Free plan, usage against your 15,000 events/month cycle is tracked the same way: you're notified by email<span data-bd-only> and WhatsApp</span> as you approach the limit (at rising thresholds from 10K events), and your container pauses if you reach 15,000 until the 30-day cycle resets or you upgrade.</p>
-          </section>
-
-          <section id="troubleshooting" class="docs-section">
-            <h2>Troubleshooting</h2>
-            <p><strong>Events not showing up in Meta Test Events?</strong> Confirm your Server GTM container is published (not just saved), check the container status in your Tagioo dashboard is "Running," and verify your domain's SSL certificate is issued (a padlock on <code>https://track.yoursite.com</code>).</p>
-            <p><strong>Purchases missing after a WooCommerce order?</strong> Check the WordPress plugin is active and its container tracking ID matches your dashboard. Use the Purchase Inspector in your dashboard to search by order ID and see exactly which destinations (Meta, GA4) received it.</p>
-            <p><strong>ROAS suddenly dropped?</strong> Check the dashboard's Purchase Gap Alert first — it's built for exactly this. If it's not flagging anything, check your 30-day table for a spike in errors on the affected day.</p>
-            <p>Still stuck? <a href="mailto:hello@tagioo.com" data-intl-only>Email hello@tagioo.com</a><a href="https://wa.me/+8801990208987" target="_blank" rel="noopener" data-bd-only>Message us on WhatsApp</a> — free setup help.</p>
-          </section>
+      <h3 id="data-layer">Data layer examples</h3>
+      <div class="code">
+        <div class="code-h">
+          <div class="code-tabs" role="tablist" aria-label="Event"><button type="button" role="tab" id="tab-purchase" aria-controls="code-purchase">purchase</button><button type="button" role="tab" id="tab-cart" aria-controls="code-cart">add_to_cart</button><button type="button" role="tab" id="tab-lead" aria-controls="code-lead">generate_lead</button></div>
+          <button class="copy" type="button" data-copy aria-label="Copy code"><svg class="i i-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-done" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></button>
         </div>
+<pre id="code-purchase" role="tabpanel" aria-labelledby="tab-purchase" tabindex="0"><code><i>// Once, on the order confirmation page</i>
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({ ecommerce: null });
+window.dataLayer.push({
+  event: "purchase",
+  event_id: "ORDER-1001",
+  user_data: {
+    email_address: "customer@example.com",
+    phone_number: "+14155550123",
+    first_name: "Jane",
+    last_name: "Doe",
+    external_id: "customer_123"
+  },
+  ecommerce: {
+    transaction_id: "ORDER-1001",
+    value: 49,
+    currency: "USD",
+    items: [
+      { item_id: "SKU-123", item_name: "Canvas tote", price: 49, quantity: 1 }
+    ]
+  }
+});</code></pre>
+<pre id="code-cart" role="tabpanel" aria-labelledby="tab-cart" tabindex="0"><code><i>// When a product goes into the cart</i>
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({ ecommerce: null });
+window.dataLayer.push({
+  event: "add_to_cart",
+  event_id: crypto.randomUUID(),
+  user_data: {
+    external_id: "customer_123"
+  },
+  ecommerce: {
+    value: 98,
+    currency: "USD",
+    items: [
+      { item_id: "SKU-123", item_name: "Canvas tote", price: 49, quantity: 2 }
+    ]
+  }
+});</code></pre>
+<pre id="code-lead" role="tabpanel" aria-labelledby="tab-lead" tabindex="0"><code><i>// After a form is sent successfully</i>
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({
+  event: "generate_lead",
+  event_id: crypto.randomUUID(),
+  user_data: {
+    email_address: "customer@example.com",
+    phone_number: "+14155550123",
+    first_name: "Jane",
+    last_name: "Doe"
+  }
+});</code></pre>
       </div>
-    </main>
+      <h3 id="data-layer-rules">Rules that prevent bad data</h3>
+      <ul class="dots">
+        <li>Use the order number as both <code>event_id</code> and <code>transaction_id</code> on a purchase, so a page refresh doesn&rsquo;t count twice.</li>
+        <li>Give every other event its own <code>event_id</code>.</li>
+        <li>Push <code>{ ecommerce: null }</code> before each ecommerce event to clear the previous one.</li>
+        <li>Send customer details as plain text, with the phone number in international format. They are hashed on your server container before they go to the ad platforms.</li>
+        <li>Leave out any customer field you don&rsquo;t have. Never send a placeholder.</li>
+      </ul>
 
-    <!-- ── FOOTER ─────────────────────────────────────────────── -->
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <div class="footer-brand">
-          <a class="brand brand-light" href="/">
-            <picture><source srcset="/assets/tagioo-logo-light-284.avif?v=1" type="image/avif"><source srcset="/assets/tagioo-logo-light-284.webp?v=1" type="image/webp"><img src="/assets/tagioo-logo-light-284.png?v=1" alt="Tagioo" width="142" height="42" style="display:block;width:142px;height:42px;object-fit:contain;box-sizing:border-box" loading="lazy" decoding="async"></picture>
-          </a>
-          <p>Managed server-side tracking for ecommerce teams, marketers and agencies.</p>
-          <div class="footer-payments">
-            <span class="trust-badge sm footer-tb">Card checkout</span>
-            <span class="trust-badge sm footer-tb">USD monthly plans</span>
-            <span class="trust-badge sm footer-tb">Visa / MC</span>
-          </div>
-        </div>
-        <div class="footer-links">
-          <div class="footer-col">
-            <strong>Product</strong>
-            <a href="/features">Platform</a>
-            <a href="/how-it-works">How it works</a>
-            <a href="/pricing">Pricing</a>
-            <a href="/compare">Compare</a>
-            <a href="/signup">Sign up</a>
-          </div>
-          <div class="footer-col">
-            <strong>Support</strong>
-            <a href="/docs">Docs</a>
-        <a href="/blog">Blog</a>
-            <a href="https://wa.me/+8801990208987" target="_blank" rel="noopener" data-bd-only>WhatsApp</a>
-            <a href="mailto:hello@tagioo.com">hello@tagioo.com</a>
-            <a href="/#faq">FAQ</a>
-          </div>
-          <div class="footer-col">
-            <strong>Legal</strong>
-            <a href="/terms">Terms of Service</a>
-            <a href="/privacy">Privacy Policy</a> <a href="/refunds">Refund Policy</a>
-          </div>
-        </div>
+      <h3 id="event-names">Event names</h3>
+      <table class="tbl">
+        <thead><tr><th scope="col">Business type</th><th scope="col">Events</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Ecommerce</th><td><code>page_view</code> <code>view_item</code> <code>add_to_cart</code> <code>begin_checkout</code> <code>purchase</code></td></tr>
+          <tr><th scope="row">Lead generation</th><td><code>generate_lead</code> <code>contact</code> <code>schedule</code></td></tr>
+          <tr><th scope="row">SaaS</th><td><code>generate_lead</code> <code>sign_up</code> <code>start_trial</code> <code>begin_checkout</code> <code>add_payment_info</code> <code>subscribe</code> <code>purchase</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ── LARAVEL ────────────────────────────────────────────── -->
+    <section id="laravel" class="card">
+      <h2>Laravel</h2>
+      <p>Laravel stores use the same data layer as any custom site.</p>
+      <ol class="do">
+        <li>In the <a href="#setup-assistant">Setup guide</a>, choose <strong>Ecommerce</strong> and then <strong>Laravel / Custom Ecommerce</strong>. Import and publish both files.</li>
+        <li>Add your Web GTM container to your main Blade layout, so it loads on every page.</li>
+        <li>Push the <a href="#data-layer">data layer events</a> from your product, cart, checkout and order confirmation views.</li>
+        <li>Place a test order and check it in <a href="#testing">Event logs</a>.</li>
+      </ol>
+      <div class="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-server"/></svg><p>Sending orders straight from a Laravel database on cPanel hosting is a limited pilot that we switch on per account. Email <a href="mailto:hello@tagioo.com">hello@tagioo.com</a> if you want to join.</p></div>
+    </section>
+
+    <!-- ── TESTING ────────────────────────────────────────────── -->
+    <section id="testing" class="card">
+      <h2>Test your tracking</h2>
+      <p>Run these checks in order after every setup or template change.</p>
+
+      <h3 id="tracking-test">1. Run the tracking test</h3>
+      <p>Click <strong>Run tracking test</strong> in the Setup guide, or under <strong>Test &amp; debug</strong> in the Shopify app. It checks that your Server container is published and that your GA4 and Meta details are accepted. The Meta test event shows up under <strong>Test events</strong> in Events Manager, not in your reports.</p>
+
+      <h3 id="event-logs">2. Place a test order and open Event logs</h3>
+      <p>Go through your store like a customer and buy something. Requests appear live in <strong>Event logs</strong>, where you can filter by event, status, client or URL. The same page has daily totals for the last 30 days.</p>
+      <figure class="fig"><img src="/assets/home-panel-event-logs.webp" width="1236" height="812" loading="lazy" alt="Event logs page in Tagioo with incoming requests and daily totals"><figcaption>Event logs, shown with example data.</figcaption></figure>
+
+      <h3 id="conversion-inspector">3. Look up the order in Conversion Inspector</h3>
+      <p>Conversion Inspector is on the Event logs page. Search for an order or event ID to see whether the purchase arrived and what it carried.</p>
+      <figure class="fig"><img src="/assets/home-panel-inspector.webp" width="1236" height="812" loading="lazy" alt="Conversion Inspector in Tagioo showing details of recent purchases"><figcaption>Conversion Inspector, shown with example data.</figcaption></figure>
+
+      <h3 id="server-preview">4. Debug with Server GTM Preview</h3>
+      <ol class="do">
+        <li>In Tagioo, open <strong>Containers</strong>, choose your container and click <strong>Start Server Preview</strong>. In the Shopify app it is <strong>Start GTM Preview</strong>, under <strong>Test &amp; debug</strong>.</li>
+        <li>In your GTM Server container, click <strong>Preview</strong>, then use your store in another tab.</li>
+        <li>Preview stops by itself after 60 minutes. You can extend it or stop it sooner.</li>
+      </ol>
+      <p>If your container has no preview button, it was created before this feature. Open a support ticket and we will turn it on.</p>
+    </section>
+
+    <!-- ── TOOLS ──────────────────────────────────────────────── -->
+    <section id="tracking-tools" class="card">
+      <h2>Tracking tools</h2>
+      <p>Turn these on per container under <strong>Tracking tools</strong> in your dashboard.</p>
+      <table class="tbl">
+        <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">Plan</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Custom Loader</th><td>Loads GTM from your tracking domain, which helps in browsers such as Brave that block Google&rsquo;s. Copy the snippet from the tool.</td><td data-l="Plan">All plans</td></tr>
+          <tr><th scope="row">Cookie Keeper</th><td>Renews first-party cookies such as <code>_ga</code>, <code>_fbp</code> and <code>_gcl_aw</code> from your server, for up to 400 days.</td><td data-l="Plan">Paid plans</td></tr>
+          <tr><th scope="row">Click ID Restorer</th><td>Keeps <code>fbclid</code>, <code>gclid</code>, <code>ttclid</code> and <code>msclkid</code> for 90 days, so a later order can be matched to the ad click.</td><td data-l="Plan">Paid plans</td></tr>
+          <tr><th scope="row">Bot Detection</th><td>Marks likely bots in the <code>X-Tagioo-Bot</code> header.</td><td data-l="Plan">Paid plans</td></tr>
+          <tr><th scope="row">GEO Headers</th><td>Adds the visitor&rsquo;s country and IP address as <code>X-Tagioo-Country</code> and <code>X-Tagioo-Client-IP</code>.</td><td data-l="Plan">Paid plans</td></tr>
+          <tr><th scope="row">User Agent Info</th><td>Adds the device type and browser as <code>X-Tagioo-Device</code> and <code>X-Tagioo-UA</code>.</td><td data-l="Plan">Paid plans</td></tr>
+        </tbody>
+      </table>
+      <p>To use a header in GTM, create a <strong>Request Header</strong> variable in your Server container and enter the header&rsquo;s name.</p>
+    </section>
+
+    <!-- ── GAP ALERT ──────────────────────────────────────────── -->
+    <section id="purchase-gap-alert" class="card">
+      <h2>Purchase gap alert</h2>
+      <p>Tagioo compares today&rsquo;s purchases with your average over the previous seven days, adjusted for the time of day. If today is heading for less than half of that average, a warning appears on the Event logs page.</p>
+      <ul class="dots">
+        <li>The alert shows in the dashboard only. It isn&rsquo;t emailed.</li>
+        <li>It stays quiet early in the day, and for stores that average less than one purchase a day.</li>
+        <li>Days follow Dhaka time (UTC+6).</li>
+      </ul>
+      <p>If you see it, start with <a href="#fix-drop">Purchases dropped suddenly</a>.</p>
+    </section>
+
+    <!-- ── OFFLINE ────────────────────────────────────────────── -->
+    <section id="offline-conversions" class="card">
+      <h2>Offline conversions</h2>
+      <p>Send phone, in-store or cash on delivery orders to Meta from a CSV file. Included with Pro and Enterprise.</p>
+      <h3 id="offline-upload">Upload a file</h3>
+      <ol class="do">
+        <li>Save your Meta Pixel ID and access token in the <a href="#setup-assistant">Setup guide</a>.</li>
+        <li>In your dashboard menu, open <a href="https://app.tagioo.com/#offlineConversions" target="_blank" rel="noopener">Offline conversions</a>.</li>
+        <li>Click <strong>Download CSV template</strong> and fill in one row per order.</li>
+        <li>Click <strong>Validate</strong> to find problems first, then <strong>Upload to Meta</strong>. Finished files are listed under <strong>Recent uploads</strong>.</li>
+      </ol>
+      <h3 id="offline-columns">CSV columns</h3>
+      <div class="code"><div class="code-h"><span>First row of the file</span><button class="copy" type="button" data-copy aria-label="Copy column names"><svg class="i i-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-done" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></button></div><pre tabindex="0"><code>event_name,event_time,value,currency,order_id,email,phone,first_name,last_name,city,state,zip,country</code></pre></div>
+      <p>Each row needs an <code>event_name</code>, such as <code>Purchase</code>, and at least one customer detail, such as an email or phone number. Customer details are hashed on Tagioo&rsquo;s server before they go to Meta.</p>
+      <h3 id="cookie-life">Cookie life extension</h3>
+      <p>This part of the page works on every plan. It can extend GA4&rsquo;s server-set visitor cookie to as long as 730 days. After you change it, generate <code>server.json</code> again and import it. Browser limits and consent choices still apply.</p>
+    </section>
+
+    <!-- ── PLANS ──────────────────────────────────────────────── -->
+    <section id="plans" class="card">
+      <h2>Plans and limits</h2>
+      <p>The first month of any paid plan is $3. You can compare what each one includes on the <a href="/pricing">pricing page</a>.</p>
+      <table class="tbl">
+        <thead><tr><th scope="col">Plan</th><th scope="col">Events per month</th><th scope="col">Containers</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Free</th><td data-l="Events per month">15,000</td><td data-l="Containers">1</td></tr>
+          <tr><th scope="row">Starter</th><td data-l="Events per month">500,000</td><td data-l="Containers">1</td></tr>
+          <tr><th scope="row">Pro</th><td data-l="Events per month">2 million</td><td data-l="Containers">3</td></tr>
+          <tr><th scope="row">Enterprise</th><td data-l="Events per month">5 million</td><td data-l="Containers">5</td></tr>
+        </tbody>
+      </table>
+      <h3 id="free-limit">When a Free workspace reaches its limit</h3>
+      <p>We email you once, at 12,000 events. At 15,000 the container pauses until your 30-day cycle restarts or you upgrade. Shopify stores get 48 extra hours per cycle first, up to 30,000 events.</p>
+      <h3 id="paying">Paying for a plan</h3>
+      <p>Pay by card under <strong>Billing</strong> in your dashboard. The plan renews every month.<span data-bd-only> In Bangladesh you can also pay with bKash or Nagad.</span> Stores connected through the Shopify app are billed by Shopify.</p>
+    </section>
+
+    <!-- ── TROUBLESHOOTING ────────────────────────────────────── -->
+    <section id="troubleshooting" class="card">
+      <h2>Troubleshooting</h2>
+      <p>Start with the problem you can see.</p>
+      <div class="fixes">
+        <details class="faq-item" id="fix-dns"><summary>My container stays on &ldquo;Waiting for DNS&rdquo;</summary><div><ul class="dots"><li>The record must be a CNAME that points to <code>bd.tagioo.com</code>.</li><li>In Cloudflare, the proxy must be set to <strong>DNS only</strong>.</li><li>No other record may use the same name.</li><li>Some providers want only <code>track</code> as the name. Others want the full <code data-domain>track.example.com</code>.</li></ul></div></details>
+        <details class="faq-item" id="fix-no-events"><summary>No events appear in Event logs</summary><div><ul class="dots"><li>Check under <strong>Containers</strong> that your container is live and not paused at its plan limit.</li><li>Publish both GTM containers. A saved draft doesn&rsquo;t run.</li><li>Check that your store sends to <code>https://<span data-domain>track.example.com</span></code>. In WooCommerce it is the <strong>sGTM Domain</strong> setting.</li><li>Clear your store&rsquo;s page cache, then try a private window with your ad blocker off.</li></ul></div></details>
+        <details class="faq-item" id="fix-meta"><summary>Tagioo shows the event, but Meta doesn&rsquo;t</summary><div><ul class="dots"><li>Run the <a href="#tracking-test">tracking test</a>. It tells you if Meta rejects the Pixel ID or token.</li><li>The token must come from the same dataset as the Pixel ID.</li><li>Events sent with a test event code appear only under <strong>Test events</strong>. Remove the code, generate the files again and publish.</li><li>If you made a new token, import and publish <code>server.json</code> again.</li></ul></div></details>
+        <details class="faq-item" id="fix-double"><summary>Purchases are counted twice</summary><div><ul class="dots"><li>Look for a second pixel in your theme, another plugin or a Shopify sales channel app, and remove it.</li><li>In WooCommerce, make sure GTM loads only once. Turn off <strong>Inject GTM snippet</strong> if your theme already adds it.</li><li>On a custom site, the browser and server events must use the same <code>event_id</code>.</li></ul></div></details>
+        <details class="faq-item" id="fix-woo"><summary>A WooCommerce order is missing</summary><div><ul class="dots"><li>Search for the order number in <a href="#conversion-inspector">Conversion Inspector</a>.</li><li>Check the order status. The server-side purchase waits for <strong>Processing</strong> or a completed payment.</li><li>Under <strong>WooCommerce &rarr; Tagioo</strong>, the domain, Measurement ID and API secret must all be filled in.</li><li>Open <strong>WooCommerce &rarr; Status &rarr; Logs</strong> and choose the <code>tagioo</code> source to see failed attempts.</li></ul></div></details>
+        <details class="faq-item" id="fix-shopify"><summary>A Shopify order is missing</summary><div><ul class="dots"><li>Open the Tagioo app and check that the store is connected and your plan is active.</li><li>The webhook covers paid orders. An order that is still unpaid hasn&rsquo;t been sent by it yet.</li><li>Check that the server template from the app is published in your GTM Server container.</li></ul></div></details>
+        <details class="faq-item" id="fix-preview"><summary>GTM Preview doesn&rsquo;t open or shows error 502</summary><div><ul class="dots"><li>Start the preview in Tagioo first. It stops after 60 minutes.</li><li>In your GTM Server container, open <strong>Admin &rarr; Container Settings</strong> and check that the server container URL is <code>https://<span data-domain>track.example.com</span></code>.</li><li>If there is no preview button in Tagioo, open a support ticket.</li></ul></div></details>
+        <details class="faq-item" id="fix-drop"><summary>Purchases dropped suddenly</summary><div><ul class="dots"><li>Compare with the orders in your store. If both fell, tracking is fine and sales are down.</li><li>Look for a jump in errors on that day in the Event logs table.</li><li>Think about what changed: a theme, plugin, checkout or GTM version. GTM can restore an earlier version under <strong>Versions</strong>.</li></ul></div></details>
+        <details class="faq-item" id="fix-paused"><summary>My container is paused</summary><div><p>A Free workspace pauses at 15,000 events. It starts again when your 30-day cycle restarts, or when you upgrade under <strong>Billing</strong>. See <a href="#free-limit">the Free limit</a>.</p></div></details>
       </div>
-      <div class="footer-wordmark-wrap" aria-hidden="true">
-        <span class="footer-wordmark">Tagioo</span>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2026 Tagioo. All rights reserved.</span>
-        <p class="footer-disclaimer">Dashboard previews use example data. Tracking results depend on your implementation, traffic, consent settings and destination configuration.</p>
-      </div>
+    </section>
+    </article>
+    </div>
+
+    <!-- ── HELP + FOOTER ──────────────────────────────────────── -->
+    <section class="talk">
+      <h2>Still stuck? We&rsquo;ll help you set it up</h2>
+      <p>Setup help is free. Tell us your store&rsquo;s address and what you see.</p>
+      <div class="row"><a class="btn btn-white" href="https://wa.me/+8801990208987" target="_blank" rel="noopener" data-bd-only>Chat on WhatsApp</a><a class="btn btn-white" href="mailto:hello@tagioo.com" data-intl-only><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg>hello@tagioo.com</a><a class="btn btn-dim" href="/website-tracking-checker">Scan my store for free</a></div>
+    </section>
+    <footer class="foot">
+      <nav aria-label="Footer">
+        <div><strong>Product</strong><a href="/features">Platform</a><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/compare">Compare</a><a href="/website-tracking-checker">Tracking checker</a></div>
+        <div><strong>Integrations</strong><a href="/shopify">Shopify</a><a href="/woocommerce">WooCommerce</a><a href="/founding">Founding offer</a><a href="/signup">Sign up</a></div>
+        <div><strong>Support</strong><a href="/docs">Docs</a><a href="/blog">Blog</a><a href="https://wa.me/+8801990208987" target="_blank" rel="noopener" data-bd-only>WhatsApp</a><a href="mailto:hello@tagioo.com">hello@tagioo.com</a></div>
+        <div><strong>Legal</strong><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a><a href="/refunds">Refund Policy</a></div>
+      </nav>
+      <p>Dashboard pictures use example data. Tracking results depend on your implementation, traffic, consent settings and destination configuration.</p>
+      <p>© 2026 Tagioo. All rights reserved.</p>
     </footer>
+    </main>
+    </div>
 
-    <!-- ── WHATSAPP FLOAT ──────────────────────────────────────── -->
-    <a class="whatsapp-float" href="https://wa.me/+8801990208987" target="_blank" rel="noopener" data-bd-only aria-label="Chat on WhatsApp">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-      </svg>
-    </a>
-    <a class="support-float" href="mailto:hello@tagioo.com" data-intl-only aria-label="Email Tagioo support">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-      <span>hello@tagioo.com</span>
-    </a>
+    <nav class="tabs" aria-label="Docs sections">
+      <button type="button" data-jump><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg>Contents</button><a href="#getting-started"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"/></svg>Start</a><a href="#shopify"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg>Shopify</a><a href="#woocommerce"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg>Woo</a><a href="#troubleshooting"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tool"/></svg>Fixes</a>
+    </nav>
 
-    <script>
-      const menuBtn = document.getElementById("menuBtn");
-      const mobileNav = document.getElementById("mobileNav");
+    <dialog class="jump" id="jump" aria-label="Search the docs">
+      <input id="jumpInput" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off">
+      <ul id="jumpList"></ul>
+      <p id="jumpNone" hidden>Nothing matches. Try one word, such as &ldquo;pixel&rdquo; or &ldquo;DNS&rdquo;.</p>
+    </dialog>
+    <div class="sr" id="copied" role="status" aria-live="polite"></div>
 
-      menuBtn.addEventListener("click", () => {
-        const open = mobileNav.classList.toggle("open");
-        menuBtn.setAttribute("aria-expanded", String(open));
-        mobileNav.setAttribute("aria-hidden", String(!open));
-      });
-
-      function closeMobileNav() {
-        mobileNav.classList.remove("open");
-        menuBtn.setAttribute("aria-expanded", "false");
-        mobileNav.setAttribute("aria-hidden", "true");
-      }
-
-      const header = document.getElementById("siteHeader");
-      window.addEventListener("scroll", () => {
-        header.classList.toggle("scrolled", window.scrollY > 40);
-      }, { passive: true });
-    </script>
-    <script src="/assets/marketing.js?v=1" defer></script>
+    <script src="/assets/docs.js?v=1" defer></script>
     <script src="/assets/geo.js?v=1" defer></script>
-  <script src="/assets/video.js?v=1" defer></script>
-</body>
+  </body>
 </html>

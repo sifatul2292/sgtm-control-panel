@@ -3,6 +3,7 @@ title: "Conversion Tracking Discrepancies: Why GA4, Google Ads, Meta and Your St
 seoTitle: "Conversion Tracking Discrepancies: GA4 vs Ads vs Store"
 description: "Conversion tracking discrepancies explained: why GA4 and Google Ads conversions differ, why Shopify orders don't match Facebook purchases, and how to fix it."
 category: Troubleshooting
+art: bars | Your store = 100 | GA4 = 93 | Ad platform = 64 | ~ Example numbers
 keyword: conversion tracking discrepancies
 published: 2026-10-12
 updated: 2026-10-20

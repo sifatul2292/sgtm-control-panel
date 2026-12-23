@@ -6,12 +6,13 @@
 import { readFile, writeFile, readdir, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
+import { guideArt, COVER_VERSION } from "./blog-art.mjs";
 
 const root = new URL("../", import.meta.url);
 const srcDir = new URL("docs/marketing/blog/", root);
 const outDir = new URL("public/blog/", root);
 const SITE = "https://tagioo.com";
-const CSS_VERSION = 6;
+const CSS_VERSION = 7;
 const CATEGORY_ORDER = ["Getting started", "Ecommerce", "Meta", "Google", "TikTok", "Privacy", "Comparisons", "Troubleshooting", "Lead generation"];
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -68,6 +69,8 @@ function markdown(md) {
     return id;
   };
   const pushFaqText = (html) => { if (faqCurrent) faqCurrent.a.push(html); };
+  // Each FAQ question is a <details>; it closes at the next question, the next H2 or the end.
+  const closeFaq = () => { if (faqCurrent) out.push("</div></details>"); faqCurrent = null; };
 
   for (let i = 0; i < lines.length; ) {
     const line = lines[i];
@@ -77,7 +80,7 @@ function markdown(md) {
       const code = [];
       for (i++; i < lines.length && !lines[i].startsWith("```"); i++) code.push(lines[i]);
       i++;
-      out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+      out.push(`<div class="code"><div class="code-h"><span>Example</span><button class="copy" type="button" data-copy aria-label="Copy the code">${icon("copy", "i-copy")}${icon("ok", "i-done")}</button></div><pre><code>${esc(code.join("\n"))}</code></pre></div>`);
       continue;
     }
     let m;
@@ -92,7 +95,7 @@ function markdown(md) {
     if ((m = line.match(/^@\[youtube\]\(([\w-]{11})\s+"([^"]+)"(?:\s+(\d{4}-\d{2}-\d{2}))?\)\s*$/))) {
       const [, id, title, date] = m;
       videos.push({ id, title, date });
-      out.push(`<figure class="video"><a class="video-facade" href="https://www.youtube.com/watch?v=${id}" data-yt="${id}" aria-label="Play video: ${esc(title)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async"><span class="video-play" aria-hidden="true"></span></a><figcaption>Video: ${esc(title)}</figcaption></figure>`);
+      out.push(`<figure class="video"><a class="video-facade" href="https://www.youtube.com/watch?v=${id}" data-yt="${id}" aria-label="Play video: ${esc(title)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async"><span class="video-play" aria-hidden="true"></span></a><figcaption>${esc(title)}</figcaption></figure>`);
       i++;
       continue;
     }
@@ -100,8 +103,8 @@ function markdown(md) {
     if ((m = line.match(/^## (.+)/))) {
       const text = m[1].trim();
       const id = uniqueId(text);
+      closeFaq();
       inFaq = /^(frequently asked questions|faqs?|related questions)$/i.test(text);
-      faqCurrent = null;
       toc.push({ id, text });
       out.push(`<h2 id="${id}">${inline(text)}</h2>`);
       words += text.split(/\s+/).length;
@@ -110,8 +113,11 @@ function markdown(md) {
     }
     if ((m = line.match(/^### (.+)/))) {
       const text = m[1].trim();
-      out.push(`<h3 id="${uniqueId(text)}">${inline(text)}</h3>`);
-      if (inFaq) faq.push(faqCurrent = { q: text, a: [] });
+      closeFaq();
+      if (inFaq) {
+        out.push(`<details class="faq-item" id="${uniqueId(text)}"><summary><h3>${inline(text)}</h3></summary><div>`);
+        faq.push(faqCurrent = { q: text, a: [] });
+      } else out.push(`<h3 id="${uniqueId(text)}">${inline(text)}</h3>`);
       words += text.split(/\s+/).length;
       i++;
       continue;
@@ -123,7 +129,7 @@ function markdown(md) {
       const head = cells(rows[0]);
       const body = rows.slice(/^\|[\s:|-]+\|$/.test(rows[1] || "") ? 2 : 1).map(cells);
       words += rows.join(" ").split(/\s+/).length;
-      out.push(`<div class="table-wrap"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      out.push(`<div class="table-wrap"><table${head.length > 4 ? ' class="many"' : head.length === 4 ? ' class="four"' : ""}><thead><tr>${head.map((c) => `<th scope="col">${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c, n) => `<td${n && head[n] ? ` data-l="${esc(stripTags(inline(head[n])))}"` : ""}>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }
     if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
@@ -168,6 +174,7 @@ function markdown(md) {
     out.push(html);
     pushFaqText(html);
   }
+  closeFaq();
   return { html: out.join("\n"), h1, toc, faq, words, images, videos };
 }
 
@@ -190,32 +197,35 @@ function imageSize(src) {
 
 const stripTags = (html) => html.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
-// ── Site chrome: the blog reuses the marketing site's own header, mobile menu, footer, CSS and scripts,
-// extracted from public/features.html at build time so the two never drift apart.
-function siteChrome(features) {
+// ── Site chrome: the blog reuses the top bar, icons, footer, CSS and GTM snippet of public/docs.html,
+// extracted at build time so the two never drift apart.
+const icon = (name, cls = "") => `<svg class="i${cls ? ` ${cls}` : ""}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const BLOG_ICONS = '<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 4.8 7.2 4.2 3.5 4.5v14c3.7-.3 6.5.3 8.5 2 2-1.7 4.8-2.3 8.5-2v-14c-3.7-.3-6.5.3-8.5 2zM12 6.5v14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>';
+function siteChrome(docs) {
   const pick = (re, what) => {
-    const m = features.match(re);
-    if (!m) throw new Error(`Could not find the site ${what} in public/features.html`);
+    const m = docs.match(re);
+    if (!m) throw new Error(`Could not find the site ${what} in public/docs.html`);
     return m[0];
   };
-  const markBlog = (html) => html.replace(/<a href="\/blog"([^>]*)>Blog<\/a>/g, '<a href="/blog"$1 aria-current="page">Blog</a>');
-  const header = markBlog(pick(/<header class="site-header"[\s\S]*?<\/header>/, "header"));
-  const mobileNav = markBlog(pick(/<div class="mobile-nav" id="mobileNav"[\s\S]*?<\/nav>\s*<\/div>/, "mobile menu"));
-  const footer = pick(/<footer class="site-footer">[\s\S]*?<\/footer>/, "footer");
-  const floats = (features.match(/<a class="whatsapp-float"[\s\S]*?<\/a>\s*<a class="support-float"[\s\S]*?<\/a>/) || [""])[0];
-  const headEnd = features.indexOf("</head>");
-  const styles = [...features.slice(0, headEnd).matchAll(/<link rel="(?:stylesheet|preload)"[^>]*>/g)].map((m) => m[0]).join("");
-  const scripts = [...features.matchAll(/<script src="\/assets\/(?:marketing|geo)\.js[^"]*"[^>]*><\/script>/g)].map((m) => m[0]).join("");
+  const header = pick(/<header class="bar">[\s\S]*?<\/header>/, "top bar")
+    .replace('<a href="/docs" aria-current="page">', '<a href="/docs">')
+    .replace('<a href="/blog">', '<a href="/blog" aria-current="page">')
+    .replace('aria-label="Search the docs"', 'aria-label="Search the guides"');
+  const footer = pick(/<footer class="foot">[\s\S]*?<\/footer>/, "footer");
+  const sprite = pick(/<svg width="0" height="0"[\s\S]*?<\/svg>/, "icons").replace("</svg>", `${BLOG_ICONS}</svg>`);
+  const theme = pick(/<script>\(function\(d\)\{try\{if\(localStorage\.getItem\("tg_theme"\)[\s\S]*?<\/script>/, "theme script");
+  const noscript = pick(/<noscript><iframe src="https:\/\/www\.googletagmanager[\s\S]*?<\/noscript>/, "GTM noscript");
+  const styles = [...docs.slice(0, docs.indexOf("</head>")).matchAll(/<link rel="(?:stylesheet|preload)"[^>]*>/g)].map((m) => m[0]).join("");
+  const geo = pick(/<script src="\/assets\/geo\.js[^"]*"[^>]*><\/script>/, "region script");
   const gtm = pick(/<!-- Tagioo boot \+ Google Tag Manager -->[\s\S]*?<!-- End Google Tag Manager -->/, "GTM snippet").replace(/\n\s*/g, "\n");
-  return { header: header + mobileNav, footer: footer + floats, styles, scripts, gtm };
+  return { header, footer, sprite, theme, noscript, styles, geo, gtm };
 }
 
+// Share image (og:image). The pages themselves show the drawing from blog-art.mjs instead.
 const coverPath = (slug) => `/assets/blog/covers/${slug}.jpg`;
-const coverOf = (post) => post.meta.image || (existsSync(new URL(`public${coverPath(post.slug)}`, root)) ? coverPath(post.slug) : null);
+const coverOf = (post) => post.meta.image || (existsSync(new URL(`public${coverPath(post.slug)}`, root)) ? `${coverPath(post.slug)}?v=${COVER_VERSION}` : null);
 const readMinutes = (post) => Math.max(1, Math.round(post.md.words / 230));
 const shortDate = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const SEARCH_ICON = `<svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-
 function pageHead({ title, description, url, type, image, extra = "" }, chrome) {
   const img = SITE + (image || "/assets/og-tagioo.png");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
@@ -223,21 +233,23 @@ function pageHead({ title, description, url, type, image, extra = "" }, chrome) 
     `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">` +
     `<meta property="og:site_name" content="Tagioo"><meta property="og:title" content="${esc(title.replace(/ \| Tagioo$/, ""))}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}"><meta property="og:type" content="${type}"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` +
     `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${img}">${extra}` +
-    `<link rel="icon" type="image/png" sizes="64x64" href="/assets/tagioo-icon-64.png?v=1" />${chrome.styles}<link rel="stylesheet" href="/assets/blog.css?v=${CSS_VERSION}">${chrome.gtm}</head>`;
+    `<link rel="icon" type="image/png" sizes="64x64" href="/assets/tagioo-icon-64.png?v=1" />${chrome.styles}<link rel="stylesheet" href="/assets/guide-art.css?v=1"><link rel="stylesheet" href="/assets/blog.css?v=${CSS_VERSION}">${chrome.gtm}</head>`;
 }
 
-function pageBody(main, chrome) {
-  return `<body class="legacy-page blog-page"><a class="skip-link" href="#main-content">Skip to content</a>${chrome.header}${main}${chrome.footer}` +
-    `${chrome.scripts}<script src="/assets/blog.js?v=${CSS_VERSION}" defer></script></body></html>\n`;
+// tabs: the bar at the bottom on phones and tablets, where the top bar has no links.
+function pageBody({ main, tabs, dialogs = "" }, chrome) {
+  return `<body>${chrome.theme}<a class="skip" href="#main-content">Skip to content</a>${chrome.noscript}${chrome.sprite}` +
+    `<div class="shell">${chrome.header}${main}${chrome.footer}</div>` +
+    `<nav class="tabs" aria-label="Site">${tabs}<a href="/docs">${icon("code")}Docs</a><a href="/pricing">${icon("tag")}Pricing</a></nav>` +
+    `${dialogs}<div class="sr" id="said" role="status" aria-live="polite"></div>` +
+    `<script src="/assets/blog.js?v=${CSS_VERSION}" defer></script>${chrome.geo}</body></html>\n`;
 }
 
-function postCard(post, { eager = false } = {}) {
+function guideCard(post, { heading = "h3", hidden = false } = {}) {
   const { meta, slug } = post;
-  const cover = coverOf(post);
-  return `<article class="post-card" data-category="${esc(meta.category)}"><a class="card-link" href="/blog/${slug}">` +
-    (cover ? `<div class="card-cover"><img src="${cover}" alt="" width="1200" height="630"${eager ? "" : ' loading="lazy"'} decoding="async"></div>` : "") +
-    `<div class="card-body"><span class="card-cat">${esc(meta.category)}</span><h3>${esc(meta.title)}</h3><p>${esc(meta.summary)}</p>` +
-    `<span class="card-meta">${readMinutes(post)} min read · ${shortDate(meta.updated)}</span></div></a></article>`;
+  return `<article class="guide" data-topic-of="${esc(meta.category)}"${hidden ? " data-lead hidden" : ""}><a class="card" href="/blog/${slug}">${guideArt(meta, slug)}` +
+    `<span class="g-text"><small>${esc(meta.category)}</small><${heading}>${esc(meta.title)}</${heading}><span class="g-sum-text">${esc(meta.summary)}</span>` +
+    `<small>${readMinutes(post)} min read, updated ${shortDate(meta.updated)}</small></span></a></article>`;
 }
 
 const SHARE_ICONS = {
@@ -331,29 +343,31 @@ function articlePage(post, all, chrome) {
     image: cover,
     extra: `<meta property="article:published_time" content="${meta.published}"><meta property="article:modified_time" content="${meta.updated}"><meta property="article:section" content="${esc(meta.category)}">${jsonLd({ "@context": "https://schema.org", "@graph": graph })}`,
   }, chrome);
-  const main = `<div class="read-progress" aria-hidden="true"><span></span></div><main id="main-content" class="post">` +
-    `<header class="post-hero"><div class="post-hero-inner">` +
-    `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/blog">Blog</a><span aria-hidden="true">/</span><a href="/blog?topic=${encodeURIComponent(meta.category)}">${esc(meta.category)}</a></nav>` +
-    `<h1>${inline(md.h1 || meta.title)}</h1><p class="post-dek">${esc(meta.description)}</p>` +
-    `<div class="post-meta"><span class="post-author"><img src="/assets/tagioo-icon-64.png?v=1" alt="" width="28" height="28">Tagioo team</span>` +
-    `<span>Updated <time datetime="${meta.updated}">${longDate(meta.updated)}</time></span><span>${minutes} min read</span></div>${shareBar(post, true)}</div>` +
-    (cover ? `<figure class="post-cover"><img src="${cover}" alt="" width="1200" height="630" fetchpriority="high" decoding="async"></figure>` : "") +
-    `</header><div class="post-layout">` +
-    `<aside class="post-toc"><nav aria-label="On this page"><p>On this page</p><ol>${tocItems}</ol></nav></aside>` +
-    `<article class="post-body"><details class="toc-mobile"><summary>On this page</summary><ol>${tocItems}</ol></details>\n${md.html}` +
-    `<aside class="post-share" aria-label="Share this article"><p class="post-share-title">Found this useful? Share it with your team.</p>${shareBar(post, false)}</aside>` +
-    `<section class="post-cta"><h2>See your own events, server-side.</h2><p>Tagioo hosts your server-side GTM container on your own domain and generates the GA4, Google Ads, Meta and TikTok setup for you. Free for 15,000 events a month, no card needed.</p><div class="post-cta-actions"><a class="btn-primary" href="/signup">Start free →</a><a class="btn-ghost" href="/pricing">See pricing</a></div><p class="post-cta-offer">Want us to set it up for you? The first 25 stores get free setup and their first month for $3. <a href="/founding">See the founding offer</a></p></section>` +
-    `</article></div>` +
-    (related.length ? `<section class="post-related"><div class="wrap"><h2>Keep reading</h2><div class="card-grid">${related.map((p) => postCard(p)).join("")}</div></div></section>` : "") +
+  const main = `<main id="main-content">` +
+    `<header class="card phero"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><a href="/blog">Blog</a><a href="/blog?topic=${encodeURIComponent(meta.category)}">${esc(meta.category)}</a></nav>` +
+    `<h1>${inline(md.h1 || meta.title)}</h1><p class="dek">${esc(meta.description)}</p>` +
+    `<div class="by"><p><img src="/assets/tagioo-icon-64.png?v=1" alt="" width="36" height="36"><span><strong>Tagioo team</strong>Updated <time datetime="${meta.updated}">${longDate(meta.updated)}</time>, ${minutes} min read</span></p>${shareBar(post, true)}</div></div>` +
+    `${guideArt(meta, slug)}</header>` +
+    `<div class="docs"><nav class="toc" aria-label="On this page"><strong>On this page <span data-left></span></strong><ul>${tocItems}</ul></nav>` +
+    `<article class="card prose">\n${md.html}\n` +
+    `<aside class="pass" aria-label="Share this article"><h2>Found this useful? Share it with your team.</h2>${shareBar(post, false)}</aside></article></div>` +
+    `<section class="talk"><h2>See your own events, server-side</h2><p>Tagioo hosts your server-side GTM container on your own domain and generates the GA4, Google Ads, Meta and TikTok setup for you.</p>` +
+    `<div class="row"><a class="btn btn-fill" href="/signup?plan=Starter&amp;cycle=monthly">Get started for $3</a><a class="btn btn-dim" href="/website-tracking-checker">Scan my store for free</a></div>` +
+    `<p class="terms">The first 25 stores pay $3 for their first month, and every paid plan includes a free setup call. <a href="/founding">See the founding offer</a></p></section>` +
+    (related.length ? `<section class="block"><h2>Keep reading</h2><div class="guides">${related.map((p) => guideCard(p)).join("")}</div></section>` : "") +
     `</main>`;
-  return head + pageBody(main, chrome);
+  const guideLinks = all.filter((p) => p.slug !== slug).map((p) => `<li data-guide><a href="/blog/${p.slug}">${esc(p.meta.title)}<small>${esc(p.meta.category)}</small></a></li>`).join("");
+  const dialogs = `<dialog class="jump" id="jump" aria-label="Contents and guides"><input id="jumpInput" type="search" placeholder="Search this page and all guides" aria-label="Search this page and all guides" autocomplete="off">` +
+    `<ul id="jumpList"><li class="jump-h">On this page</li>${tocItems}<li class="jump-h">All guides</li>${guideLinks}</ul><p id="jumpNone" hidden>Nothing matches. Try one word, such as &ldquo;pixel&rdquo;.</p></dialog>` +
+    `<dialog class="shot" id="shot" aria-label="Larger image"><img id="shotImg" alt=""><button type="button" id="shotClose" aria-label="Close">${icon("x")}</button></dialog>`;
+  const tabs = `<button type="button" data-jump>${icon("list")}Contents</button><a href="/blog">${icon("book")}Guides</a>`;
+  return head + pageBody({ main, tabs, dialogs }, chrome);
 }
 
 function indexPage(posts, chrome) {
   const featured = posts.find((p) => p.meta.featured) || posts[0];
   const rest = posts.filter((p) => p !== featured);
   const categories = CATEGORY_ORDER.filter((c) => posts.some((p) => p.meta.category === c));
-  const fCover = coverOf(featured);
   const schema = jsonLd({
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -366,31 +380,32 @@ function indexPage(posts, chrome) {
   });
   const head = pageHead({
     title: "Server-Side Tracking Guides & Tutorials | Tagioo Blog",
-    description: "Server-side tracking guides: server-side GTM setup, Google Ads, Meta Conversions API, GA4, WooCommerce and Shopify tracking, ad blockers, costs and Stape alternatives.",
+    description: "Server-side tracking guides: server-side GTM setup, Google Ads, Meta Conversions API, GA4, Shopify, WooCommerce, ad blockers and hosting costs.",
     url: `${SITE}/blog`,
     type: "website",
     extra: schema,
   }, chrome);
-  const main = `<main id="main-content" class="blog-home">` +
-    `<section class="blog-hero"><div class="blog-hero-inner"><p class="blog-eyebrow">Tagioo blog</p>` +
-    `<h1>Server-side tracking guides</h1><p class="blog-hero-sub">Practical, step-by-step guides to server-side GTM, Google Ads, Meta Conversions API, GA4 and ecommerce tracking. Find the missing purchases, fix duplicate events and learn what actually reaches your ad platforms.</p>` +
-    `<label class="blog-search">${SEARCH_ICON}<span class="sr-only">Search guides</span><input type="search" id="guideSearch" placeholder="Search guides: Meta CAPI, GA4, Shopify…" autocomplete="off"></label></div></section>` +
-    `<section class="blog-featured wrap" aria-label="Featured guide"><a class="featured-card" href="/blog/${featured.slug}">` +
-    (fCover ? `<div class="featured-cover"><img src="${fCover}" alt="" width="1200" height="630" fetchpriority="high" decoding="async"></div>` : "") +
-    `<div class="featured-body"><span class="card-cat">Start here · ${esc(featured.meta.category)}</span><h2>${esc(featured.meta.title)}</h2><p>${esc(featured.meta.summary)}</p>` +
-    `<span class="card-meta">${readMinutes(featured)} min read · Updated ${shortDate(featured.meta.updated)}</span><span class="featured-cta">Read the guide →</span></div></a></section>` +
-    `<section class="blog-library wrap" aria-labelledby="libraryTitle"><div class="library-head"><h2 id="libraryTitle">All guides</h2><p id="guideCount" aria-live="polite">${posts.length} guides</p></div>` +
-    `<div class="topic-chips" role="group" aria-label="Filter guides by topic"><button type="button" data-topic="All guides" aria-pressed="true">All</button>${categories.map((c) => `<button type="button" data-topic="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join("")}</div>` +
-    `<div class="card-grid" id="guideGrid">${[featured, ...rest].map((p, i) => postCard(p, { eager: i < 3 })).join("")}</div>` +
-    `<p class="empty-guides" hidden>No guides match that search yet. Try another word, or <a href="mailto:hello@tagioo.com">tell us what to write next</a>.</p></section>` +
-    `<section class="blog-cta-band"><div class="wrap"><div><p class="blog-eyebrow">Get something working</p><h2>Reading helps. Testing one event helps more.</h2><p>Start free with 15,000 events a month. Connect your tracking and see exactly what reaches your server.</p></div>` +
-    `<div class="post-cta-actions"><a class="btn-primary" href="/signup">Start free →</a><a class="btn-ghost" href="/how-it-works">How it works</a></div></div></section></main>`;
-  return head + pageBody(main, chrome);
+  const count = (c) => posts.filter((p) => p.meta.category === c).length;
+  const chip = (value, label, n, on) => `<button type="button" data-topic="${esc(value)}" aria-pressed="${on}">${esc(label)}<small>${n}</small></button>`;
+  const main = `<main id="main-content">` +
+    `<div class="card bhero"><div><h1>Server-side tracking guides</h1>` +
+    `<p>Step-by-step guides to server-side GTM, Google Ads, Meta Conversions API, GA4, Shopify and WooCommerce. Find missing purchases, fix duplicate events and see what reaches your ad platforms.</p>` +
+    `<label class="find">${icon("find")}<span class="sr">Search the guides</span><input type="search" id="guideSearch" placeholder="Search the guides" autocomplete="off" enterkeyhint="search"><kbd>/</kbd></label></div>` +
+    `<a class="lead" href="/blog/${featured.slug}">${guideArt(featured.meta, featured.slug)}<span class="g-text"><small>New to this? Start here</small><h2>${esc(featured.meta.title)}</h2><small>${readMinutes(featured)} min read, updated ${shortDate(featured.meta.updated)}</small></span></a></div>` +
+    `<section class="block" id="guides" aria-labelledby="libraryTitle"><div class="lib-h"><h2 id="libraryTitle">All guides</h2><p id="guideCount" role="status">${posts.length} guides</p></div>` +
+    `<div class="topics" role="group" aria-label="Filter guides by topic">${chip("All guides", "All", posts.length, true)}${categories.map((c) => chip(c, c, count(c), false)).join("")}</div>` +
+    `<div class="guides" id="guideGrid">${[featured, ...rest].map((p) => guideCard(p, { hidden: p === featured })).join("")}</div>` +
+    `<button class="btn guides-more" id="guidesMore" type="button" hidden>Show all ${posts.length} guides</button>` +
+    `<p class="card none" id="guideNone" hidden>No guide matches that. Try one word, such as &ldquo;pixel&rdquo;, or <a href="mailto:hello@tagioo.com">tell us what to write next</a>.</p></section>` +
+    `<section class="talk"><h2>Not sure what your store is missing?</h2><p>Scan your site for free. The checker looks for your tags, their IDs and whether they run on your own domain.</p>` +
+    `<div class="row"><a class="btn btn-fill" href="/website-tracking-checker">Scan my store for free</a><a class="btn btn-dim" href="/how-it-works">How Tagioo works</a></div></section></main>`;
+  const tabs = `<button type="button" data-jump>${icon("find")}Search</button><a href="/blog" aria-current="page">${icon("book")}Guides</a>`;
+  return head + pageBody({ main, tabs }, chrome);
 }
 
 
 // Homepage "Tagioo Journal" slider in public/landing.html: kept in sync with the blog
-// (current titles, cover images, guide count) on every build.
+// (current titles, drawings, guide count) on every build.
 const HOME_GUIDE_COUNT = 8;
 const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 function homeGuidesSection(posts) {
@@ -398,13 +413,12 @@ function homeGuidesSection(posts) {
   const picks = [featured, ...posts.filter((p) => p !== featured)].slice(0, HOME_GUIDE_COUNT);
   const count = NUMBER_WORDS[picks.length] || String(picks.length);
   const cards = picks.map((p) => {
-    const cover = coverOf(p);
     return `<article class="home-guide">` +
-      (cover ? `<a class="guide-cover" href="/blog/${p.slug}" tabindex="-1" aria-hidden="true"><img src="${cover}" alt="" width="1200" height="630" loading="lazy" decoding="async"></a>` : "") +
+      `<a class="guide-cover" href="/blog/${p.slug}" tabindex="-1" aria-hidden="true">${guideArt(p.meta, p.slug)}</a>` +
       `<div class="guide-copy"><span class="home-guide-topic">${esc(p.meta.category)}</span><h3><a href="/blog/${p.slug}">${esc(p.meta.title)}</a></h3><p>${esc(p.meta.summary)}</p>` +
       `<span class="home-guide-meta">${readMinutes(p)} min read</span><a class="home-guide-link" href="/blog/${p.slug}" aria-label="Read ${esc(p.meta.title)}">Read guide →</a></div></article>`;
   }).join("");
-  return `<section id="guides" class="section homepage-guides"><div class="section-heading centered"><div class="eyebrow">THE TAGIOO JOURNAL</div><h2>Server-side tracking guides.</h2>` +
+  return `<section id="guides" class="section homepage-guides"><div class="section-heading centered"><div class="eyebrow">THE TAGIOO JOURNAL</div><h2>Server-side tracking guides</h2>` +
     `<p class="section-sub">Step-by-step guides to server-side GTM, Google Ads, Meta Conversions API, GA4, WooCommerce and Shopify tracking.</p></div>` +
     `<div class="guide-toolbar"><span>${count} popular guides. Pick your next step.</span><div class="guide-controls"><button type="button" class="guide-prev" aria-label="Previous guides" aria-controls="guide-track">←</button><button type="button" class="guide-next" aria-label="Next guides" aria-controls="guide-track">→</button></div></div>` +
     `<div class="home-guide-grid" id="guide-track" tabindex="0" aria-label="Tracking guides slider">${cards}</div>` +
@@ -461,7 +475,7 @@ function buildLlms(posts) {
   return `# Tagioo\n\n> Tagioo is managed server-side Google Tag Manager (sGTM) hosting. Each customer gets a dedicated sGTM container on their own tracking subdomain, plus generated GTM setups for Meta Conversions API, GA4, TikTok Events API and Google Ads, with plugins for WooCommerce and a Custom Pixel flow for Shopify.\n\n## Product\n\n${pages.map(([n, path, d]) => `- [${n}](${SITE}${path}): ${d}`).join("\n")}\n\n## Guides\n\n${posts.map((p) => `- [${p.meta.title}](${SITE}/blog/${p.slug}): ${p.meta.description}`).join("\n")}\n`;
 }
 
-const chrome = siteChrome(await readFile(new URL("public/features.html", root), "utf8"));
+const chrome = siteChrome(await readFile(new URL("public/docs.html", root), "utf8"));
 
 // Posts with a future `published` date are held back (drip publishing). BUILD_DATE=YYYY-MM-DD overrides "today".
 const TODAY = process.env.BUILD_DATE || new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
@@ -482,6 +496,9 @@ for (const post of posts) {
   post.md.html = post.md.html.replace(/<a href="\/blog\/([a-z0-9-]+)(?:#[^"]*)?">([\s\S]*?)<\/a>/g, (m, target, label) => (scheduledSlugs.has(target) ? label : m));
   // A "Recommended article" box whose only link was removed has nothing to recommend yet.
   post.md.html = post.md.html.replace(/<aside class="callout"><p><strong>Recommended article:<\/strong>(?:(?!<a |<\/aside>)[\s\S])*<\/aside>\n?/g, "");
+  post.md.html = post.md.html
+    .replace(/<aside class="callout">(?=<p><strong>Recommended article:)/g, '<aside class="reco">')
+    .replace(/<aside class="callout">(?=<p><strong>Key takeaways)/g, '<aside class="take">');
   post.meta.related = post.meta.related.filter((r) => !scheduledSlugs.has(r));
 }
 // Featured first, then newest, then by category order.

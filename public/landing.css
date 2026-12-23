@@ -1106,6 +1106,7 @@ h1 {
   display: grid;
   gap: 14px;
   transition: border-color 200ms, transform 200ms, box-shadow 200ms;
+  align-content: start;
 }
 .feature-card:hover { border-color: var(--border-2); transform: translateY(-4px); box-shadow: var(--shadow); }
 .feature-card-highlight { position: relative; border-color: rgba(79,70,229,0.32); box-shadow: 0 12px 32px -16px rgba(79,70,229,0.45); }

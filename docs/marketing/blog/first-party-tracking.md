@@ -3,6 +3,7 @@ title: What Is First-Party Tracking? Custom Domains and Server-Set Cookies Expla
 seoTitle: What Is First-Party Tracking? Domains & Cookies (2026)
 description: First-party tracking explained: first- vs third-party cookies, custom tracking subdomains, server-set cookies, Safari ITP caps, consent, and a setup checklist.
 category: Privacy
+art: marks | - google-analytics.com = the vendor's domain | + track.yourstore.com = your own domain
 keyword: first party tracking
 published: 2026-10-30
 updated: 2026-10-30

@@ -1,194 +1,229 @@
-// /founding: live before/after tracking flow.
-// Event chips leave the store and travel to Meta, GA4, Google Ads and TikTok.
-// Before: some hit the "ad blockers · Safari · closed tabs" wall and drop.
-// After: every chip passes the Tagioo server, gets a check mark and lands.
-// Toggle buttons switch modes; until clicked, it flips by itself while on screen.
+// /founding: before/after diagram.
+// Five sample orders leave the store, reach the middle box and split to four ad platforms.
+// Before: the box is the buyer's browser and some pixels are blocked on the way out.
+// After: the box is the Tagioo server and the same five orders all arrive.
+// Everything on screen is worked out from one clock (render(t)), so pause, resize and
+// switching views never leave anything half-finished. Plays Before, then After, and stays there.
 (function () {
   var ba = document.getElementById("beforeAfter");
-  if (!ba) return;
+  var flow = ba && ba.querySelector(".ba-flow");
+  if (!flow) return;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var numbers = { before: { meta: 94, gap: "-22%" }, after: { meta: 118, gap: "-2%" } };
+
+  // lost: platforms that miss the order when browser pixels send it (0 Meta, 1 Google, 2 TikTok, 3 GA4).
+  // Each platform misses one of five, close to the 22% shown under the diagram.
+  var ORDERS = [
+    { value: "$49" },
+    { value: "$120", note: "Ad blocker on", lost: [0, 2] },
+    { value: "$32" },
+    { value: "$85", note: "Tab closed", lost: [1, 3] },
+    { value: "$64" }
+  ];
+  var NUMBERS = { before: { meta: 94, gap: "22%" }, after: { meta: 118, gap: "2%" } };
+  var LABELS = {
+    before: "Example with browser pixels: five orders leave your store. Ad blockers and closed tabs stop some, so Meta Ads, Google Ads, TikTok Ads and GA4 each receive four of five.",
+    after: "Example with Tagioo: the same five orders go through your Tagioo server. Meta Ads, Google Ads, TikTok Ads and GA4 each receive all five."
+  };
+
+  // Milliseconds. STEP is long enough for one order to land or drop before the next one
+  // starts, so the "Ad blocker on" label is still there when its pixels are blocked.
+  var STEP = 1650, TRUNK = 520, HOLD = 100, STAGGER = 80, FAN = 680, FALL = 520, FLASH = 280, REST = 1400;
+  var STOP_AT = 0.52; // how far along its wire a blocked pixel gets
+  var TRAIL = 44;     // px
+  var FAN_AT = TRUNK + HOLD;
+  var DONE = (ORDERS.length - 1) * STEP + FAN_AT + 3 * STAGGER + FAN + FLASH;
+  var CYCLE = DONE + REST;
+
+  var store = flow.querySelector(".ba-store");
+  var storeIco = flow.querySelector(".ba-store-ico");
+  var orderValue = flow.querySelector(".ba-order b");
+  var orderNote = flow.querySelector(".ba-order em");
+  var hub = flow.querySelector(".ba-hub");
+  var dests = [].slice.call(flow.querySelectorAll(".ba-dest"));
+  var svg = flow.querySelector(".ba-wires");
+  var pauseBtn = ba.querySelector(".ba-pause");
   var metaEl = ba.querySelector("[data-stat='meta']");
   var gapEl = ba.querySelector("[data-stat='gap']");
-  var shown = numbers.before.meta;
-  var auto = true;
-  var flipTimer = 0;
-  var visible = false;
+  var buttons = [].slice.call(ba.querySelectorAll(".ba-toggle button"));
 
-  function count(to) {
-    if (!metaEl) return;
-    if (reduce) { metaEl.textContent = to; shown = to; return; }
-    var from = shown, start = 0;
-    function frame(t) {
-      if (!start) start = t;
-      var p = Math.min((t - start) / 700, 1);
-      metaEl.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) requestAnimationFrame(frame); else shown = to;
-    }
-    requestAnimationFrame(frame);
+  // ── Build ─────────────────────────────────────────────
+  function path(cls) {
+    var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("class", cls);
+    svg.appendChild(p);
+    return p;
   }
-
-  // ── Live flow ─────────────────────────────────────────
-  var lanes = [].slice.call(ba.querySelectorAll(".lane"));
-  var dests = [].slice.call(ba.querySelectorAll(".dest"));
-  var store = ba.querySelector(".node-ico");
-  var wall = ba.querySelector(".wall");
-  var server = ba.querySelector(".server");
-  var lanesBox = ba.querySelector(".lanes");
-  var canAnimate = !reduce && lanes.length && typeof Element.prototype.animate === "function";
-  var EVENTS = [
-    { c: "#0866ff", names: ["Purchase $49", "AddToCart", "ViewContent", "InitiateCheckout"], block: 0.4 },
-    { c: "#34a853", names: ["Conversion $49", "Purchase", "add_to_cart"], block: 0.3 },
-    { c: "#ff0050", names: ["CompletePayment", "AddToCart", "ViewContent"], block: 0.4 },
-    { c: "#f9ab00", names: ["purchase", "add_to_cart", "view_item"], block: 0.35 }
-  ];
-  var counts = [0, 0, 0, 0];
-  var lost = 0;
-  var spawnTimer = 0;
-  var lastSpawn = [];
-  var wallCount = null;
-
-  function mode() { return ba.getAttribute("data-mode"); }
-  function pulse(el, cls) {
-    if (!el) return;
-    el.classList.remove(cls);
-    void el.offsetWidth;
-    el.classList.add(cls);
+  function route(color) {
+    var r = { wire: path("wire"), trail: path("trail"), pill: document.createElement("span"), len: 0 };
+    r.trail.style.setProperty("--c", color);
+    r.pill.className = "ba-pill";
+    r.pill.style.setProperty("--c", color);
+    flow.appendChild(r.pill);
+    return r;
   }
-
-  function resetCounts() {
-    counts = [0, 0, 0, 0];
-    lost = 0;
-    dests.forEach(function (d) { var c = d.querySelector(".cnt"); if (c) c.textContent = "0"; });
-    if (wallCount) wallCount.textContent = "0 lost";
-  }
-
-  function land(i) {
-    var d = dests[i];
-    if (!d) return;
-    counts[i] += 1;
-    var c = d.querySelector(".cnt");
-    if (c) c.textContent = counts[i];
-    pulse(d, "hit");
-    var plus = document.createElement("span");
-    plus.className = "plus";
-    plus.textContent = "+1";
-    d.appendChild(plus);
-    setTimeout(function () { plus.remove(); }, 900);
-  }
-
-  function spawn() {
-    if (!visible || document.hidden) return;
-    // Pick a lane whose last chip has had time to move clear of the start.
-    var now = Date.now(), free = [];
-    for (var k = 0; k < lanes.length; k++) if (now - (lastSpawn[k] || 0) > 1100) free.push(k);
-    if (!free.length) return;
-    var i = free[Math.floor(Math.random() * free.length)];
-    lastSpawn[i] = now;
-    var ev = EVENTS[i] || EVENTS[0];
-    var lane = lanes[i];
-    var chip = document.createElement("span");
-    chip.className = "chip-evt";
-    chip.style.setProperty("--c", ev.c);
-    chip.innerHTML = "<i></i><b></b>";
-    chip.querySelector("b").textContent = ev.names[Math.floor(Math.random() * ev.names.length)];
-    lane.appendChild(chip);
-    pulse(store, "emit");
-
-    var laneW = lane.clientWidth;
-    var w = chip.offsetWidth;
-    var mid = laneW / 2 - w / 2;
-    var end = laneW - w;
-    var speed = laneW / 2000; // px per ms
-    var blocked = mode() === "before" && Math.random() < ev.block;
-
-    if (blocked) {
-      var stop = laneW / 2 - w - 4;
-      var a = chip.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + stop + "px)" }], { duration: Math.max(stop, 1) / speed, easing: "linear", fill: "forwards" });
-      a.onfinish = function () {
-        chip.classList.add("dead");
-        pulse(wall, "hit");
-        lost += 1;
-        if (wallCount) { wallCount.textContent = lost + " lost"; pulse(wallCount, "bump"); }
-        var drop = chip.animate([
-          { transform: "translateX(" + stop + "px)", opacity: 1 },
-          { transform: "translateX(" + (stop - 8) + "px) rotate(-6deg)", opacity: 1, offset: 0.25 },
-          { transform: "translateX(" + (stop - 14) + "px) translateY(26px) rotate(-18deg)", opacity: 0 }
-        ], { duration: 650, easing: "ease-in", fill: "forwards" });
-        drop.onfinish = function () { chip.remove(); };
-      };
-      return;
-    }
-
-    var first = chip.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + mid + "px)" }], { duration: Math.max(mid, 1) / speed, easing: "linear", fill: "forwards" });
-    first.onfinish = function () {
-      if (mode() === "after") { chip.classList.add("ok"); pulse(server, "pass"); }
-      var second = chip.animate([{ transform: "translateX(" + mid + "px)" }, { transform: "translateX(" + end + "px)", opacity: 1, offset: 0.9 }, { transform: "translateX(" + end + "px) scale(.6)", opacity: 0 }], { duration: Math.max(end - mid, 1) / speed, easing: "linear", fill: "forwards" });
-      second.onfinish = function () { chip.remove(); land(i); };
-    };
-  }
-
-  if (canAnimate) {
-    ba.classList.add("live");
-    dests.forEach(function (d) {
-      var dot = d.querySelector("i");
-      if (dot) d.style.setProperty("--c", dot.style.getPropertyValue("--c"));
-      var c = document.createElement("em");
-      c.className = "cnt";
-      c.textContent = "0";
-      d.appendChild(c);
-    });
-    if (lanesBox) {
-      wallCount = document.createElement("span");
-      wallCount.className = "wall-count";
-      wallCount.setAttribute("data-show", "before");
-      wallCount.textContent = "0 lost";
-      lanesBox.appendChild(wallCount);
-    }
-  }
-
-  function startSpawning() {
-    if (!canAnimate || spawnTimer) return;
-    spawn();
-    spawnTimer = setInterval(spawn, 420);
-  }
-  function stopSpawning() { clearInterval(spawnTimer); spawnTimer = 0; }
-
-  // ── Modes ─────────────────────────────────────────────
-  function set(next) {
-    if (mode() === next) return;
-    ba.setAttribute("data-mode", next);
-    ba.querySelectorAll(".ba-toggle button").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.getAttribute("data-set") === next));
-    });
-    count(numbers[next].meta);
-    if (gapEl) gapEl.textContent = numbers[next].gap;
-    resetCounts();
-  }
-
-  ba.querySelectorAll(".ba-toggle button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      auto = false;
-      clearInterval(flipTimer);
-      set(b.getAttribute("data-set"));
-    });
+  var trunk = route("#fff");
+  var fans = dests.map(function (d) { return route(d.style.getPropertyValue("--c")); });
+  var pips = dests.map(function (d) {
+    var box = d.querySelector(".ba-pips");
+    return ORDERS.map(function () { return box.appendChild(document.createElement("i")); });
   });
 
-  if (reduce || !("IntersectionObserver" in window)) return;
-  new IntersectionObserver(function (entries) {
-    visible = entries[0].isIntersecting;
-    clearInterval(flipTimer);
-    if (visible) {
-      startSpawning();
-      if (auto) {
-        flipTimer = setInterval(function () {
-          set(mode() === "before" ? "after" : "before");
-        }, 7000);
-      }
-    } else {
-      stopSpawning();
+  // ── Wires: drawn from where the boxes really are ──────
+  function measure() {
+    var f = flow.getBoundingClientRect();
+    if (!f.width) return;
+    function box(el) {
+      var x = 0, y = 0, n = el;
+      while (n && n !== flow) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 };
     }
-  }, { threshold: 0.3 }).observe(ba);
+    var s = box(storeIco), h = box(hub), ds = dests.map(box);
+    var down = ds[0].t >= h.b;
+    function draw(r, x1, y1, x2, y2) {
+      var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      var d = down
+        ? "M" + x1 + " " + y1 + "C" + x1 + " " + my + " " + x2 + " " + my + " " + x2 + " " + y2
+        : "M" + x1 + " " + y1 + "C" + mx + " " + y1 + " " + mx + " " + y2 + " " + x2 + " " + y2;
+      r.wire.setAttribute("d", d);
+      r.trail.setAttribute("d", d);
+      r.len = r.wire.getTotalLength();
+    }
+    // Wires start and end under the boxes, so pills slide out of one and into the next.
+    if (down) draw(trunk, s.cx, s.b - 14, h.cx, h.t + 14);
+    else draw(trunk, s.r - 22, s.cy, h.l + 22, h.cy);
+    ds.forEach(function (d, i) {
+      var off = (i - 1.5) * (down ? 26 : 16);
+      if (down) draw(fans[i], h.cx + off, h.b - 14, d.cx, d.t + 14);
+      else draw(fans[i], h.r - 24, h.cy + off, d.l + 24, d.cy);
+    });
+  }
+
+  // ── Drawing ───────────────────────────────────────────
+  function mode() { return ba.getAttribute("data-mode"); }
+  function setClass(el, name, on) { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); }
+  function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function ease(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+  function hide(r) {
+    r.pill.style.opacity = 0;
+    r.trail.style.opacity = 0;
+  }
+  function place(r, p, opacity, drop) {
+    var at = r.len * p, pt = r.wire.getPointAtLength(at);
+    r.pill.style.transform = "translate(" + pt.x.toFixed(1) + "px," + (pt.y + (drop || 0) * 26).toFixed(1) + "px) translate(-50%,-50%) rotate(" + ((drop || 0) * -14).toFixed(1) + "deg)";
+    r.pill.style.opacity = opacity;
+    r.trail.style.strokeDasharray = TRAIL + " " + (r.len + TRAIL);
+    r.trail.style.strokeDashoffset = (TRAIL - at).toFixed(1);
+    r.trail.style.opacity = drop === undefined ? 0.55 : 0;
+  }
+  function isLost(k, i) { return mode() === "before" && (ORDERS[k].lost || []).indexOf(i) > -1; }
+
+  function render(t) {
+    var last = ORDERS.length - 1;
+    var k = Math.min(Math.floor(t / STEP), last), u = t - k * STEP;
+    setText(orderValue, "Order " + ORDERS[k].value);
+    setText(orderNote, ORDERS[k].note || "");
+    setClass(store, "is-hit", u < FLASH);
+    setClass(hub, "is-hit", u >= TRUNK && u < TRUNK + FLASH);
+    if (u < TRUNK) { setText(trunk.pill, ORDERS[k].value); place(trunk, ease(u / TRUNK), 1); } else hide(trunk);
+
+    dests.forEach(function (d, i) {
+      var r = fans[i], from = FAN_AT + i * STAGGER, active = false, hit = false;
+      ORDERS.forEach(function (o, n) {
+        var v = t - n * STEP - from, lost = isLost(n, i);
+        var endsAt = lost ? FAN * STOP_AT : FAN;
+        var pip = pips[i][n], done = v >= endsAt;
+        setClass(pip, "ok", done && !lost);
+        setClass(pip, "no", done && lost);
+        setClass(pip, "now", done && v < endsAt + FLASH);
+        if (done && !lost && v < endsAt + FLASH) hit = true;
+        if (v < 0 || v >= endsAt + (lost ? FALL : 0)) return;
+        active = true;
+        setText(r.pill, o.value);
+        setClass(r.pill, "is-lost", lost && done);
+        if (!done) place(r, lost ? v / FAN : ease(v / FAN), 1);
+        else {
+          var q = (v - endsAt) / FALL, fall = Math.max(0, (q - 0.45) / 0.55); // hold, then drop
+          place(r, STOP_AT, 1 - fall, fall * fall);
+        }
+      });
+      if (!active) hide(r);
+      setClass(d, "is-hit", hit);
+    });
+  }
+
+  // ── Clock ─────────────────────────────────────────────
+  var t = 0, prev = 0, raf = 0, auto = true, visible = false, paused = false;
+  function frame(now) {
+    raf = 0;
+    if (!visible || paused || document.hidden) { prev = 0; return; }
+    t += prev ? Math.min(now - prev, 60) : 0;
+    prev = now;
+    if (t >= CYCLE) {
+      t = 0;
+      if (auto && mode() === "before") { auto = false; setMode("after"); }
+    }
+    render(t);
+    raf = requestAnimationFrame(frame);
+  }
+  function wake() { if (!reduce && !raf) { prev = 0; raf = requestAnimationFrame(frame); } }
+
+  // ── Modes ─────────────────────────────────────────────
+  var shown = NUMBERS.before.meta, countRaf = 0;
+  function count(to) {
+    cancelAnimationFrame(countRaf);
+    if (!metaEl) return;
+    if (reduce) { shown = to; metaEl.textContent = to; return; }
+    var from = shown, start = 0;
+    (function tick(now) {
+      if (now && !start) start = now;
+      var p = start ? Math.min((now - start) / 700, 1) : 0;
+      shown = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      metaEl.textContent = shown;
+      if (p < 1) countRaf = requestAnimationFrame(tick);
+    })();
+  }
+  function setMode(next) {
+    ba.setAttribute("data-mode", next);
+    flow.setAttribute("aria-label", LABELS[next]);
+    buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set") === next)); });
+    count(NUMBERS[next].meta);
+    if (gapEl) gapEl.textContent = NUMBERS[next].gap;
+  }
+  function setPaused(on) {
+    paused = on;
+    if (!pauseBtn) return;
+    setClass(pauseBtn, "is-paused", on);
+    pauseBtn.setAttribute("aria-label", on ? "Play animation" : "Pause animation");
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      auto = false;
+      setMode(b.getAttribute("data-set"));
+      t = reduce ? DONE : 0;
+      setPaused(false);
+      render(t);
+      wake();
+    });
+  });
+  if (pauseBtn && !reduce) {
+    pauseBtn.hidden = false;
+    pauseBtn.addEventListener("click", function () { setPaused(!paused); wake(); });
+  }
+
+  // ── Start ─────────────────────────────────────────────
+  flow.setAttribute("aria-label", LABELS[mode()]);
+  measure();
+  function redraw() { measure(); render(t); }
+  if ("ResizeObserver" in window) new ResizeObserver(redraw).observe(flow);
+  else window.addEventListener("resize", redraw);
+  if (reduce) { ba.classList.add("is-still"); t = DONE; render(t); return; }
+  render(0);
+  document.addEventListener("visibilitychange", wake);
+  if (!("IntersectionObserver" in window)) { visible = true; wake(); return; }
+  new IntersectionObserver(function (entries) {
+    visible = entries[entries.length - 1].isIntersecting;
+    if (visible) wake();
+  }, { threshold: 0.4 }).observe(flow);
 })();
 
 // /founding: panel screenshot tabs. Rotates every 5 s while on screen until the visitor picks one.
@@ -196,7 +231,7 @@
   var box = document.querySelector(".shots");
   if (!box) return;
   var tabs = [].slice.call(box.querySelectorAll("[data-shot]"));
-  var imgs = [].slice.call(box.querySelectorAll(".browser-view img"));
+  var imgs = [].slice.call(box.querySelectorAll(".shot-view img"));
   var current = 0, timer = 0, auto = true;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function show(i, focus) {
@@ -209,7 +244,7 @@
     });
     if (focus) tabs[current].focus();
   }
-  function stop() { auto = false; clearInterval(timer); timer = 0; }
+  function stop() { auto = false; clearInterval(timer); timer = 0; box.classList.remove("is-auto"); }
   tabs.forEach(function (t, k) {
     t.addEventListener("click", function () { stop(); show(k); });
     t.addEventListener("keydown", function (e) {
@@ -220,42 +255,13 @@
   if (reduce || !("IntersectionObserver" in window)) return;
   new IntersectionObserver(function (entries) {
     clearInterval(timer); timer = 0;
-    if (entries[0].isIntersecting && auto) timer = setInterval(function () { show(current + 1); }, 5000);
+    var run = entries[entries.length - 1].isIntersecting && auto;
+    box.classList.toggle("is-auto", run); // the line under the open tab counts down the 5 s
+    if (run) timer = setInterval(function () { show(current + 1); }, 5000);
   }, { threshold: 0.4 }).observe(box);
 })();
 
-// /founding: evergreen countdown. Each visitor gets a 72-hour window from their
-// first visit (stored in localStorage); when it runs out a fresh window starts.
-// Display only: the server does not enforce this deadline.
-(function () {
-  var els = [].slice.call(document.querySelectorAll("[data-countdown]"));
-  if (!els.length) return;
-  var KEY = "tg_fo_deadline", WINDOW = 72 * 3600 * 1000;
-  function deadline() {
-    var now = Date.now(), d = 0;
-    try { d = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
-    if (!d || d <= now || d - now > WINDOW) {
-      d = now + WINDOW;
-      try { localStorage.setItem(KEY, String(d)); } catch (e) {}
-    }
-    return d;
-  }
-  var end = deadline();
-  function pad(n) { return n < 10 ? "0" + n : String(n); }
-  function tick() {
-    var left = end - Date.now();
-    if (left <= 0) { end = deadline(); left = end - Date.now(); }
-    var s = Math.floor(left / 1000);
-    var v = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
-    els.forEach(function (el) {
-      for (var k in v) { var b = el.querySelector("[data-cd='" + k + "']"); if (b) b.textContent = pad(v[k]); }
-    });
-  }
-  tick();
-  setInterval(tick, 1000);
-})();
-
-// /founding: dots + swipe hint for card rows marked .swipe (phones only; CSS does the snapping).
+// /founding: dots under card rows marked .swipe (phones only; CSS does the snapping).
 (function () {
   [].slice.call(document.querySelectorAll(".swipe")).forEach(function (grid) {
     var cards = [].slice.call(grid.children);
@@ -263,26 +269,43 @@
     var label = grid.getAttribute("data-swipe-label") || "card";
     var dots = document.createElement("div");
     dots.className = "swipe-dots";
+    function at(i) { return cards[i].offsetLeft - cards[0].offsetLeft; }
     cards.forEach(function (card, i) {
       var b = document.createElement("button");
       b.type = "button";
       b.setAttribute("aria-label", "Show " + label + " " + (i + 1) + " of " + cards.length);
-      b.addEventListener("click", function () { grid.scrollTo({ left: card.offsetLeft - grid.offsetLeft - 20, behavior: "smooth" }); });
+      b.addEventListener("click", function () { grid.scrollTo({ left: at(i), behavior: "smooth" }); });
       dots.appendChild(b);
     });
-    var hint = document.createElement("span");
-    hint.className = "swipe-hint";
-    hint.textContent = "Swipe to see more →";
     grid.insertAdjacentElement("afterend", dots);
-    dots.insertAdjacentElement("afterend", hint);
     var btns = [].slice.call(dots.children);
     function update() {
-      var w = cards[0].offsetWidth + 12;
-      var i = Math.min(cards.length - 1, Math.max(0, Math.round(grid.scrollLeft / w)));
+      var end = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4 && grid.scrollLeft > 0;
+      var i = end ? cards.length - 1 : Math.min(cards.length - 1, Math.max(0, Math.round(grid.scrollLeft / (at(1) || 1))));
       btns.forEach(function (b, k) { b.setAttribute("aria-current", String(k === i)); });
-      if (grid.scrollLeft > 10) hint.style.visibility = "hidden";
     }
     grid.addEventListener("scroll", function () { requestAnimationFrame(update); }, { passive: true });
     update();
   });
+})();
+
+// /founding: one orange button at a time (the bar's button is quiet while the hero shows),
+// and the phone tab bar marks the section in view.
+(function () {
+  if (!("IntersectionObserver" in window)) return;
+  var root = document.documentElement;
+  var hero = document.getElementById("top");
+  if (hero) new IntersectionObserver(function (entries) {
+    if (entries[entries.length - 1].isIntersecting) root.setAttribute("data-at", "top"); else root.removeAttribute("data-at");
+  }, { rootMargin: "-30% 0px 0px" }).observe(hero);
+  var tabs = [].slice.call(document.querySelectorAll("[data-spy]"));
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      tabs.forEach(function (a) {
+        if (a.getAttribute("data-spy") !== e.target.id) return;
+        if (e.isIntersecting) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+      });
+    });
+  }, { rootMargin: "-45% 0px -54% 0px" });
+  tabs.forEach(function (a) { var s = document.getElementById(a.getAttribute("data-spy")); if (s) spy.observe(s); });
 })();

@@ -40,7 +40,7 @@ npm run check            # = node --check server.js  (syntax check only — the 
 ## Important files / dirs
 - `server.js` (~9.9k lines) — **entire backend**: routing, auth, dashboard build, provisioning, billing/payments, email, tracking aggregation, static serving. Monolith by design.
 - `db.js` — SQLite event store (schema + queries). Raw log lines, ingest cursors, batch dedup, daily summaries, error logs.
-- `public/` — static site: app dashboard (`index.html`/`app.js`), landing + marketing pages (`landing.html`, `features.html`, `pricing.html`, `compare.html`, `how-it-works.html`, `docs.html`, `terms.html`, `privacy.html`), `login.css`.
+- `public/` — static site: app dashboard (`index.html`/`app.js`), landing + marketing pages (`landing.html`, `features.html`, `pricing.html`, `compare.html`, `how-it-works.html`, `docs.html`, `terms.html`, `privacy.html`), `login.css`. Account pages (login, signup, verify, reset, checkout) are templates in `server.js`; `auth-chrome.js` adds the site header and footer to them from `docs.html` and `landing.html`.
 - `data/` — runtime state (gitignored data): `history.json` (main JSON DB), `events.db*` (SQLite), `history.json` backups, `provisioning/`.
 - `docs/` — `saas-plan.md`, `event-store.md`, `nginx-sgtm-log.md`, `tagioo-vps-setup.md`, `shobaz-server-side-purchase.md`.
 - `tagioo-woocommerce.php` — companion WordPress/WooCommerce plugin (server-side purchase hits).

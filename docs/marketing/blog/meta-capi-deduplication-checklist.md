@@ -3,6 +3,7 @@ title: "Meta CAPI Deduplication: How to Fix Duplicate Pixel and Conversions API 
 seoTitle: "Meta CAPI Double Counting Purchases? 7-Step Dedup Checklist"
 description: "Purchases counted twice in Events Manager? See why the Pixel and Conversions API duplicate events, how event_id dedup works, and run 7 checks to fix it."
 category: Meta
+art: pair | Meta Pixel = 4821 | Conversions API = 4821 | Counted once
 keyword: meta capi deduplication
 published: 2026-10-12
 updated: 2026-11-26

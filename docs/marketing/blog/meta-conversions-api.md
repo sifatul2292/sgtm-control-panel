@@ -3,6 +3,7 @@ title: "Meta Conversions API: Setup, Deduplication and Match Quality Guide (2026
 seoTitle: "Meta Conversions API: Setup, Dedup & Match Quality (2026)"
 description: "A practical Meta Conversions API guide: Facebook CAPI vs Pixel, the five setup methods, required parameters, deduplication, Event Match Quality and testing."
 category: Meta
+art: marks | + event_id = same as the Pixel | + em, ph = hashed email and phone | + fbp, fbc = never hashed
 keyword: meta conversions api
 published: 2026-10-24
 updated: 2026-10-24

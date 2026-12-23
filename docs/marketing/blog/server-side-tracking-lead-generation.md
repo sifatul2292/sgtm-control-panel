@@ -3,6 +3,7 @@ title: Server-Side Tracking for Lead Generation: Track the Leads That Actually C
 seoTitle: Server-Side Tracking for Lead Generation (2026 Guide)
 description: Server-side tracking for lead generation: track form submissions in Google Ads and Meta, stop duplicate leads, and send CRM stages back as offline conversions.
 category: Lead generation
+art: bars | Form button clicks = 100 | Qualified leads = 28 | New customers = 7 | ~ Example numbers
 keyword: server side tracking lead generation
 published: 2026-10-12
 updated: 2026-10-20

@@ -3,6 +3,7 @@ title: "TikTok Events API: The Complete Server-Side Setup Guide (2026)"
 seoTitle: "TikTok Events API: Server-Side Setup Guide (2026)"
 description: "TikTok Events API setup guide: Pixel vs Events API, partner, Gateway, server GTM and direct options, event mapping, event_id dedup, match keys and testing."
 category: TikTok
+art: pair | TikTok Pixel = ORDER-1042 | Events API = ORDER-1042 | Counted once
 keyword: tiktok events api
 published: 2026-10-31
 updated: 2026-10-31

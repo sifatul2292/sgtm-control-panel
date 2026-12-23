@@ -3,6 +3,7 @@ title: "Ad Blocker Tracking Loss: How Much Data You Lose and How to Measure It"
 seoTitle: "Ad Blocker Tracking Loss: How to Measure Your Gap"
 description: Ad blocker tracking loss explained: what blockers stop in GA4 and Meta, why published numbers vary, and a 1-hour method to measure your own tracking gap.
 category: Privacy
+art: bars | Website orders = 100 | GA4 purchases = 82 | Lost to blockers = 4 | ~ Example numbers
 keyword: ad blocker tracking loss
 published: 2026-10-29
 updated: 2026-10-29
