@@ -331,6 +331,18 @@ export function parseShopifyPixels(html) {
   return [];
 }
 
+// Tagioo's Shopify app sends every event, server-side purchases included, to the store's own
+// server container. Shopify publishes that app pixel's settings in the page, so the container
+// can be health-checked like any other endpoint even though the pixel runs in a sandbox.
+export function shopifyServerUrls(pixels) {
+  return pixels.flatMap((pixel) => {
+    try {
+      const { trackingDomain, measurementId } = JSON.parse(pixel.configuration);
+      return /^https:\/\//i.test(trackingDomain) && /^G-[A-Z0-9]+$/i.test(measurementId) ? [new URL(trackingDomain).origin] : [];
+    } catch { return []; }
+  });
+}
+
 // ── Meta pixel configuration (public: connect.facebook.net/signals/config/<pixel id>) ──
 
 // Reveals Automatic Advanced Matching keys and a Conversions API Gateway ("openbridge")
@@ -383,7 +395,7 @@ const AREAS = [
   { key: "privacy", label: "Consent & cookies" }
 ];
 export function issueArea(id) {
-  if (/^(?:browser-only-|unconfirmed-server-|sgtm-|third-party-loader)/.test(id)) return "server";
+  if (/^(?:browser-only-|unverified-server-|unconfirmed-server-|sgtm-|third-party-loader)/.test(id)) return "server";
   if (/^(?:consent-|no-cmp|no-https)/.test(id)) return "privacy";
   if (/^(?:duplicate-(?!ga4)|multiple-ids-(?!ga4)|ads-|meta-|no-purchase|no-product|woo-plugin)/.test(id)) return "ads";
   return "analytics";
@@ -436,6 +448,8 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
   const analyticsTools = ANALYTICS_TOOLS.filter(([, re]) => re.test(everything)).map(([name]) => name);
   const wooPlugins = WOO_TRACKING_PLUGINS.filter(([, re]) => re.test(pageAll)).map(([name]) => name);
   const vendors = SERVER_VENDORS.filter(([, re]) => re.test(everything)).map(([name]) => name);
+  const shopifyServer = shopifyServerUrls(shopifyPixels);
+  if (shopifyServer.length && !vendors.includes("Tagioo")) vendors.unshift("Tagioo");
 
   // Where each destination loads: hard-coded in the page, inside GTM, or as a Shopify app pixel.
   const destinations = DESTINATIONS.map((d) => {
@@ -453,7 +467,7 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
 
   // Server-side evidence.
   const liveEndpoints = endpoints.filter((e) => e.healthy);
-  const ga4Routed = containers.some((c) => c.analysis?.serverUrls.length) || /(?:server_container_url|transport_url)\s*['"]?\s*:\s*['"]https?:/i.test(pageAll);
+  const ga4Routed = shopifyServer.length > 0 || containers.some((c) => c.analysis?.serverUrls.length) || /(?:server_container_url|transport_url)\s*['"]?\s*:\s*['"]https?:/i.test(pageAll);
   const firstPartyLoader = /<script[^>]+src=["'][^"']*\/(?:gtm\.js|gtag\/js)\?id=/i.test(pageText) && !/<script[^>]+src=["']https?:\/\/(?:www\.)?googletagmanager\.com\/(?:gtm\.js|gtag\/js)/i.test(pageText)
     || /tagioo-loader/i.test(pageText);
   const serverVendor = vendors.find((v) => v !== "Cloudflare Zaraz") || "";
@@ -470,8 +484,12 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
         : serverVendor ? `${serverVendor} is installed, which can send ${d.name} events from a server.` : "A server-side setup is configured; check the platform for server events." };
     } else if (d.key === "meta" && shopifyMeta && !metaPixels.some((p) => p.capiGateway)) {
       d.server = { status: "possible", detail: "Shopify's Facebook & Instagram app can send Conversions API events when data sharing is set to Maximum. Check it in the app." };
+    } else if (platforms.includes("Shopify")) {
+      // Shopify apps can send events from their own servers, which leaves no trace in the page.
+      d.server = { status: "unverified", detail: "Shopify apps can send events from their own servers, and that doesn't show in a page scan." };
     }
   }
+  const noServerSeen = (d) => ["not-detected", "unverified"].includes(d.server.status);
 
   // Meta's own Conversions API Gateway is configured on the pixel: CAPI is confirmed.
   const gateway = metaPixels.find((p) => p.capiGateway);
@@ -534,6 +552,9 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
       const sev = d.key === "meta" ? "high" : d.key === "ga4" ? "medium" : "medium";
       const what = { meta: "Meta Conversions API (CAPI)", tiktok: "TikTok Events API", googleAds: "server-side Google Ads conversions with enhanced conversions", ga4: "server-side GA4 through a server GTM container" }[d.key];
       issue(`browser-only-${d.key}`, sev, `${d.name} is browser-only — no server-side tracking found`, `${d.name} relies only on the browser. Ad blockers, Safari's tracking limits and closed tabs can stop events from arriving, so the platform sees fewer conversions than really happen.`, [`Add ${what}.`, "Send the same event from the browser and the server with a shared event ID so it's counted once.", "Serve tracking from your own subdomain (e.g. track.yourstore.com)."], `Tagioo hosts the server container on your domain and generates the ${d.key === "meta" ? "Conversions API" : "server"} setup for you.`);
+    } else if (d.server.status === "unverified") {
+      const check = { meta: "Open Meta Events Manager → your dataset and check that Purchase shows “Server” as well as “Browser”", tiktok: "Open TikTok Events Manager → your data source and check that Purchase also arrives through the Events API", googleAds: "Open Google Ads → Goals → Conversions and check where your purchase conversion comes from", ga4: "Place a test order and check that GA4 Realtime shows one purchase with the right order ID and value" }[d.key];
+      issue(`unverified-server-${d.key}`, d.key === "meta" ? "medium" : "low", `${d.name} server-side tracking can't be confirmed from a page scan`, `We found ${d.name} on the page, but no server-side setup. ${d.server.detail} So this may already be covered, or it may be browser-only.`, [`${check}.`, "If your Shopify apps include a tracking app, check its settings for server-side events.", "If you find nothing, add server-side events with a shared event ID so each order is counted once."], "Tagioo's Shopify app sends paid orders from your own tracking domain and shows each one in the dashboard.");
     } else if (d.server.status === "confirmed") {
       pass(`${d.name} server-side`, d.server.detail);
     } else if (d.server.status === "configured") {
@@ -544,8 +565,9 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
     }
   }
   const OTHER_CAPI = { pinterest: "Pinterest Conversions API", snapchat: "Snap Conversions API", microsoft: "Microsoft UET Conversions API", linkedin: "LinkedIn Conversions API", reddit: "Reddit Conversions API", x: "X Conversions API" };
-  for (const d of destinations.filter((x) => x.found && OTHER_CAPI[x.key] && x.server.status === "not-detected")) {
-    issue(`browser-only-${d.key}`, "low", `${d.name} is browser-only`, `${d.name} relies only on the browser, so blocked or interrupted events don't reach it.`, [`Add the ${OTHER_CAPI[d.key]} from a server container.`, "Send the same event ID from browser and server so each event is counted once."]);
+  for (const d of destinations.filter((x) => x.found && OTHER_CAPI[x.key] && noServerSeen(x))) {
+    if (d.server.status === "unverified") issue(`unverified-server-${d.key}`, "low", `${d.name} server-side tracking can't be confirmed from a page scan`, `We found ${d.name} on the page, but no server-side setup. ${d.server.detail}`, [`Check in your ${d.name.replace(/ (?:Pixel|Tag|Insight Tag)$/, "")} account whether purchases also arrive from a server.`, `If not, add the ${OTHER_CAPI[d.key]} with a shared event ID.`]);
+    else issue(`browser-only-${d.key}`, "low", `${d.name} is browser-only`, `${d.name} relies only on the browser, so blocked or interrupted events don't reach it.`, [`Add the ${OTHER_CAPI[d.key]} from a server container.`, "Send the same event ID from browser and server so each event is counted once."]);
   }
   for (const e of endpoints) {
     if (!e.healthy) issue(`sgtm-down-${e.host}`, "critical", "Server container isn't responding", `Your tags send data to ${e.host}, but its health check failed${e.error ? ` (${e.error})` : ""}. Events sent there may be lost.`, ["Open your server-side hosting dashboard and check the container is running.", "Check the DNS record for this subdomain.", "Run GTM Server Preview and send a test event."]);
@@ -561,7 +583,7 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
   if (adsConversions.length && !adsConversions.some((t) => t.enhanced)) issue("ads-no-enhanced", "medium", "Google Ads enhanced conversions not enabled", "Enhanced conversions send a hashed email or phone with each conversion, helping Google match more of them.", ["Turn on enhanced conversions in your Google Ads conversion settings.", "Add user-provided data to the conversion tag in GTM."]);
 
   // Meta specifics.
-  if (dest.meta.found && metaTracksEvents && !metaUsesEventId && dest.meta.server.status !== "not-detected") {
+  if (dest.meta.found && metaTracksEvents && !metaUsesEventId && !noServerSeen(dest.meta)) {
     issue("meta-no-event-id", "high", "Meta events have no event ID for deduplication", "Your Pixel tags in GTM don't pass an eventID. If the Conversions API also sends these events, Meta can't match the pair and may count each one twice.", ["Add a unique eventID to each fbq('track') call.", "Send the same ID as event_id from the server."]);
   }
   if (dest.meta.found && dest.meta.server.status === "confirmed") pass("Meta has a server-side path", dest.meta.server.detail);
@@ -569,7 +591,7 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
   // Meta advanced matching: customer data passed to fbq('init', id, {...}) or user_data sent with events.
   // Manual advanced matching: customer data passed as the third fbq('init') argument.
   const metaAdvancedMatching = /fbq\s*\(\s*['"]init['"]\s*,\s*[^,)]+,\s*\{[^}]*\b(?:em|ph)\b\s*:/.test(`${pageAll}\n${gtmText}`);
-  if (dest.meta.found && metaGtmTags.length && !metaAdvancedMatching && dest.meta.server.status === "not-detected") {
+  if (dest.meta.found && metaGtmTags.length && !metaAdvancedMatching && noServerSeen(dest.meta)) {
     issue("meta-no-advanced-matching", "medium", "Meta Pixel sends no customer data (advanced matching)", "Without hashed email or phone, Meta matches fewer conversions to the people who clicked your ads.", ["Turn on Automatic Advanced Matching in Events Manager → Settings.", "Or pass hashed email/phone to fbq('init') and with server events."]);
   }
 
@@ -597,7 +619,7 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
     const label = score >= 8 ? "Great" : score >= 6 ? "Good" : score >= 4 ? "OK" : "Poor";
     // With an unconfirmed server path (an app like Elevar, or a private server container), customer
     // data may be sent server-side where we can't see it, so the estimate is a floor.
-    const uncertain = dest.meta.server.status === "possible";
+    const uncertain = ["possible", "unverified"].includes(dest.meta.server.status);
     emq = { score, label, keys: keys.map(({ key, label: l, sent }) => ({ key, label: l, sent })), automaticAdvancedMatching: aam.size > 0, pixelsChecked: metaPixels.map((p) => p.id),
       note: uncertain ? "A server-side setup may send more customer data than we can see, so your real score may be higher. Check it in Events Manager → your Pixel → Overview → Event Match Quality." : "Your exact score is in Events Manager → your Pixel → Overview → Event Match Quality." };
     if (score < 6 && !uncertain) issue("meta-low-emq", "medium", `Estimated Meta Event Match Quality is ${label.toLowerCase()} (${score}/10)`, "Meta matches events to people using customer information. With little of it, fewer purchases are credited to your ads and the algorithm learns more slowly.", ["Turn on Automatic Advanced Matching: Events Manager → your Pixel → Settings.", "Send hashed email and phone with Conversions API events.", "Add an external ID (your customer ID) to browser and server events."], "Tagioo's setup sends hashed email, phone, external ID, fbp and fbc with every server event.");
@@ -621,7 +643,7 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
   const impactFactors = [];
   if (dest.meta?.found) {
     const metaStatus = dest.meta.server.status;
-    const mode = metaStatus === "not-detected" ? "gap" : metaStatus === "confirmed" ? "covered" : "unconfirmed";
+    const mode = metaStatus === "not-detected" ? "gap" : metaStatus === "confirmed" ? "covered" : metaStatus === "unverified" ? "unverified" : "unconfirmed";
     impactFactors.push({ platform: "meta", mode, label: mode === "covered" ? "Meta Conversions API (already set up)" : "Adding Meta Conversions API",
       uplift: mode === "covered" ? 0 : 1 / (1 - 0.178) - 1,
       basis: mode === "covered"
@@ -688,11 +710,11 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
     ...tech("plugin", wooPlugins)
   ].filter((t, n, all) => all.findIndex((x) => x.name === t.name) === n);
   const counts = Object.fromEntries(["critical", "high", "medium", "low"].map((s) => [s, issues.filter((i) => i.severity === s).length]));
-  const serverStatus = liveEndpoints.length ? "confirmed" : ga4Routed ? "configured" : serverVendor || shopifyMeta ? "likely" : "none";
+  const serverStatus = liveEndpoints.length ? "confirmed" : ga4Routed ? "configured" : serverVendor || shopifyMeta ? "likely" : platforms.includes("Shopify") && anyTracking ? "unverified" : "none";
   const summary = inconclusive ? `We couldn't see this site's tracking. ${jsApp ? "It's a JavaScript app that loads its tags after the page starts" : "Its tags appear to wait for cookie consent"}, which this scan can't run. Try a specific product or landing page, or ask us for a manual review.`
     : !anyTracking ? "No tracking was found on this page."
     : issues.length === 0 ? "Your tracking setup looks healthy. Keep testing one real conversion each month."
-    : `${issues.length} issue${issues.length === 1 ? "" : "s"} found${counts.critical ? `, including ${counts.critical} critical` : counts.high ? `, including ${counts.high} high-impact` : ""}. ${serverStatus === "none" ? "Your tracking is browser-only, so blocked or interrupted events are lost." : serverStatus === "confirmed" ? "A live server-side setup was found." : "Server-side tracking appears to be set up but couldn't be fully confirmed."}`;
+    : `${issues.length} issue${issues.length === 1 ? "" : "s"} found${counts.critical ? `, including ${counts.critical} critical` : counts.high ? `, including ${counts.high} high-impact` : ""}. ${serverStatus === "none" ? "Your tracking is browser-only, so blocked or interrupted events are lost." : serverStatus === "confirmed" ? "A live server-side setup was found." : serverStatus === "unverified" ? "We found no server-side setup, but Shopify apps can send events in ways a page scan can't see, so check your ad platforms before you change anything." : "Server-side tracking appears to be set up but couldn't be fully confirmed."}`;
 
   const setCookies = headers["set-cookie"] || [];
   const cookies = (Array.isArray(setCookies) ? setCookies : [setCookies]).slice(0, 20).map((cookie) => {
@@ -714,7 +736,7 @@ export function buildReport({ url, pageText, scriptSources = [], containers = []
     destinations: destinations.filter((d) => d.found).map(({ key, name, kind, via, ids, server }) => ({ key, name, kind, via, ids, server })),
     issues, passed, cookies, warnings, emq, googleSignals, adImpact, areas, technologies, site: sitePreview(pageText, url),
     inspected: { page: url, productPage: productPage?.url || "", scripts: scriptSources.map((s) => s.url), containers: containers.map((c) => c.id) },
-    limitations: "We read the page, its scripts, the published GTM container, Shopify app pixels and your server container's health check. We don't click, accept cookies or place orders, so tags that only run after consent or on checkout pages may not appear. Server containers are private: we can confirm one is live, not which tags it runs."
+    limitations: "We read the page, its scripts, the published GTM container, Shopify app pixels and your server container's health check. We don't click, accept cookies or place orders, so tags that only run after consent or on checkout pages may not appear. Shopify apps that send events only from their own servers don't appear either. Server containers are private: we can confirm one is live, not which tags it runs."
   };
 }
 
@@ -781,7 +803,7 @@ export async function scanWebsite(value) {
       catch { warnings.push("A product page could not be inspected."); }
     }
     const siteDomain = registrableDomain(new URL(page.url).hostname);
-    const candidateUrls = new Set(containers.flatMap((c) => c.analysis?.serverUrls || []));
+    const candidateUrls = new Set([...shopifyServerUrls(shopifyPixels), ...containers.flatMap((c) => c.analysis?.serverUrls || [])]);
     for (const m of pageAll.matchAll(/(?:server_container_url|transport_url)\s*['"]?\s*:\s*['"](https?:\/\/[^'"]+)['"]/gi)) candidateUrls.add(m[1]);
     for (const m of page.text.matchAll(/<script[^>]+src=["'](https?:\/\/[^"']+)\/(?:gtm\.js|gtag\/js)\?id=/gi)) if (!/googletagmanager\.com/i.test(m[1])) candidateUrls.add(m[1]);
     const origins = [...new Set([...candidateUrls].map((u) => { try { return new URL(u).origin; } catch { return ""; } }).filter(Boolean))].slice(0, 2);

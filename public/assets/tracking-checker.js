@@ -15,6 +15,7 @@
     confirmed: ["Server-side ✓", "ok"],
     configured: ["Configured", "warn"],
     possible: ["Possible", "warn"],
+    unverified: ["Can't confirm", "warn"],
     "not-detected": ["Browser-only", "bad"]
   };
   const VIA = { page: "Page code", "site-script": "Site JavaScript", gtm: "GTM", "shopify-app": "Shopify app" };
@@ -22,6 +23,7 @@
     confirmed: ["Live server container", "ok"],
     configured: ["Configured, not confirmed", "warn"],
     likely: ["Likely (app or vendor)", "warn"],
+    unverified: ["Not visible in a page scan", "warn"],
     none: ["Not found — browser-only", "bad"]
   };
 
@@ -234,6 +236,7 @@
     const google = imp.factors.find((f) => f.platform === "google" && f.signalsOnly);
     const intro = !meta ? "A prediction based on averages Google has published, applied only to the gaps found on this site."
       : meta.mode === "covered" ? "Your Meta Conversions API is live, so the main gain Meta has measured is already in your results. Keep match quality high to hold on to it."
+      : meta.mode === "unverified" ? "We can't see from a page scan whether your Shopify apps already send Meta Conversions API events. If they don't, this is what adding them could be worth, based on Meta's published average."
       : meta.mode === "unconfirmed" ? "We found a server-side setup but couldn't confirm Meta Conversions API events. If they aren't actually reaching Meta, this is what adding them could be worth, based on Meta's published average."
       : "A prediction based on averages Meta has published, applied only to the gaps found on this site. Your results will differ.";
     const field = (key, label, value, min, max, step, unit = "$") => `<div class="tc-field"><label for="imp-${key}">${label}</label>
