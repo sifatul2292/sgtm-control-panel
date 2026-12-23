@@ -227,7 +227,7 @@ const coverOf = (post) => post.meta.image || (existsSync(new URL(`public${coverP
 const readMinutes = (post) => Math.max(1, Math.round(post.md.words / 230));
 const shortDate = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 function pageHead({ title, description, url, type, image, extra = "" }, chrome) {
-  const img = SITE + (image || "/assets/og-tagioo.png");
+  const img = SITE + (image || "/assets/og-tagioo-v2.png");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${url}">` +
     `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">` +
@@ -302,7 +302,7 @@ function articlePage(post, all, chrome) {
     .concat(all.filter((p) => p.slug !== slug && p.meta.category === meta.category && !meta.related.includes(p.slug)))
     .concat(all.filter((p) => p.meta.featured))
     .filter((p, i, arr) => p.slug !== slug && arr.indexOf(p) === i).slice(0, 3);
-  const images = [cover ? SITE + cover : `${SITE}/assets/og-tagioo.png`, ...md.images];
+  const images = [cover ? SITE + cover : `${SITE}/assets/og-tagioo-v2.png`, ...md.images];
   const graph = [
     {
       "@type": "BlogPosting",
