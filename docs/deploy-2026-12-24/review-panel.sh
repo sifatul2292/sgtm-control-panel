@@ -27,45 +27,53 @@ mkdir -p "$WORK/stage/public" "$WORK/stage/test" && chmod 700 "$WORK" || die "ca
 cat > "$WORK/edit.cjs" <<'JS'
 const fs = require("fs"), [mine, live, file] = process.argv.slice(2);
 let s = fs.readFileSync(live, "utf8");
-const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw Error(n + " matches for: " + a); s = s.replace(a, () => b); };
+// Collect every mismatch before stopping, each with the live lines that look closest.
+const problems = [];
+const report = (text, word) => problems.push(text + (word ? s.split("\n").map((l, i) => "      live " + (i + 1) + ": " + l.slice(0, 180)).filter((l) => l.includes(word)).slice(0, 6).map((l) => "\n" + l).join("") : ""));
+const finish = () => {
+  if (problems.length) { console.log(problems.length + " mismatch(es) in " + file + ":\n" + problems.map((p) => "  - " + p).join("\n")); process.exit(1); }
+  fs.writeFileSync(live, s); process.exit(0);
+};
+const once = (a, b, word) => { const n = s.split(a).length - 1; if (n !== 1) return report(n + " matches for: " + a.trim().slice(0, 200), word); s = s.replace(a, () => b); };
 if (file === "public/app.js") {
   if (s.includes("Shopify stores are asked inside the Tagioo app")) throw Error("already applied");
   once('  if (externalBillingProvider(data) === "shopify") return "shopify";\n  const platform = String((data.tracking || {}).platform || "").toLowerCase();\n  return REVIEW_LINKS[platform] ? platform : "";\n',
-    '  // Shopify stores are asked inside the Tagioo app instead, all of them the same way.\n  if (externalBillingProvider(data) === "shopify") return "";\n  const platform = String((data.tracking || {}).platform || "").toLowerCase();\n  return platform === "woocommerce" ? platform : "";\n');
-  fs.writeFileSync(live, s);
-  process.exit(0);
+    '  // Shopify stores are asked inside the Tagioo app instead, all of them the same way.\n  if (externalBillingProvider(data) === "shopify") return "";\n  const platform = String((data.tracking || {}).platform || "").toLowerCase();\n  return platform === "woocommerce" ? platform : "";\n', "eviewPlatform");
+  finish();
 }
 const m = fs.readFileSync(mine, "utf8");
 const cut = (from, to) => { const i = m.indexOf(from), j = m.indexOf(to, i); if (i < 0 || j < 0) throw Error("missing in new code: " + from); return m.slice(i, j); };
-const before = (anchor, from) => once(anchor, cut(from, anchor) + anchor);
+const before = (anchor, from, word) => once(anchor, cut(from, anchor) + anchor, word);
 if (s.includes("founderEmailMode")) throw Error("already applied");
 // Everything the new code calls must exist in the live file.
 for (const name of ["localDateKey", "addDays", "isPurchaseLineForTransaction", "scopedTrackingEntries", "normalizeShopDomain", "primaryContainerId", "customerAccessLogPaths", "withDbLock", "readDatabase", "writeDatabase", "jsonResponse", "htmlToPlainText"])
-  if (!new RegExp("(function " + name + "\\(|import \\{[^}]*\\b" + name + "\\b[^}]*\\})").test(s)) throw Error("live server.js has no " + name);
-if (!/\beventStore\b/.test(s)) throw Error("live server.js has no eventStore");
+  if (!new RegExp("(function " + name + "\\(|import \\{[^}]*\\b" + name + "\\b[^}]*\\})").test(s)) report("live server.js has no " + name, name);
+if (!/\beventStore\b/.test(s)) report("live server.js has no eventStore");
 
-before('import { findShopifyWorkspace,', "import { founderEmailContent,");
-before('  brevoApiKey: process.env.BREVO_API_KEY || "",\n', "  // Founder emails to Shopify stores 3 and 7 days");
+// The names imported from shopify-workspace.js differ between versions, so match the module only.
+const line = (s.match(/^import \{[^}\n]*\} from "\.\/shopify-workspace\.js";\n/m) || [""])[0];
+if (line) once(line, cut("import { founderEmailContent,", "import { findShopifyWorkspace,") + line); else report("no import of ./shopify-workspace.js", "shopify-workspace");
+before('  brevoApiKey: process.env.BREVO_API_KEY || "",\n', "  // Founder emails to Shopify stores 3 and 7 days", "brevoApiKey:");
 // sendEmail: plain-text option, sender name, reply address, provider status. The live version
 // may also have the "headers" option of the older review emails, which stays.
-before("// Never throws — email failure must not break a signup or payment handler.\n", "// `text` replaces the HTML shell");
+before("// Never throws — email failure must not break a signup or payment handler.\n", "// `text` replaces the HTML shell", "Never throws");
 const withHeaders = s.includes("async function sendEmail({ to, subject, bodyHtml, headers }) {");
 once("async function sendEmail({ to, subject, bodyHtml" + (withHeaders ? ", headers" : "") + " }) {",
-  'async function sendEmail({ to, subject, bodyHtml = "", text = "", fromName = "Tagioo", replyTo = config.emailReplyTo' + (withHeaders ? ", headers" : "") + " }) {");
-once("from: `Tagioo <${fromAddr}>`,", "from: `${fromName} <${fromAddr}>`,");
-once("            html,\n            text: htmlToPlainText(html),\n", "            ...(text ? { text } : { html, text: htmlToPlainText(html) }),\n");
-once("...(config.emailReplyTo ? { reply_to: config.emailReplyTo } : {})", "...(replyTo ? { reply_to: replyTo } : {})");
-once('sender: { name: "Tagioo", email: fromAddr },', "sender: { name: fromName, email: fromAddr },");
-once("            htmlContent: html,\n            textContent: htmlToPlainText(html),\n", "            ...(text ? { textContent: text } : { htmlContent: html, textContent: htmlToPlainText(html) }),\n");
-once("...(config.emailReplyTo ? { replyTo: { email: config.emailReplyTo } } : {})", "...(replyTo ? { replyTo: { email: replyTo } } : {})");
+  'async function sendEmail({ to, subject, bodyHtml = "", text = "", fromName = "Tagioo", replyTo = config.emailReplyTo' + (withHeaders ? ", headers" : "") + " }) {", "function sendEmail(");
+once("from: `Tagioo <${fromAddr}>`,", "from: `${fromName} <${fromAddr}>`,", "from: `");
+once("            html,\n            text: htmlToPlainText(html),\n", "            ...(text ? { text } : { html, text: htmlToPlainText(html) }),\n", "htmlToPlainText(html)");
+once("...(config.emailReplyTo ? { reply_to: config.emailReplyTo } : {})", "...(replyTo ? { reply_to: replyTo } : {})", "reply_to");
+once('sender: { name: "Tagioo", email: fromAddr },', "sender: { name: fromName, email: fromAddr },", "sender: {");
+once("            htmlContent: html,\n            textContent: htmlToPlainText(html),\n", "            ...(text ? { textContent: text } : { htmlContent: html, textContent: htmlToPlainText(html) }),\n", "htmlContent");
+once("...(config.emailReplyTo ? { replyTo: { email: config.emailReplyTo } } : {})", "...(replyTo ? { replyTo: { email: replyTo } } : {})", "replyTo:");
 once("    return { ok: r.ok };\n  } catch (e) {\n    console.error(`[email] send error for \"${subject}\":`, e.message);\n    return { ok: false };\n",
-  "    return { ok: r.ok, status: r.status };\n  } catch (e) {\n    console.error(`[email] send error for \"${subject}\":`, e.message);\n    return { ok: false, status: 0 };\n");
-before("// Sends one recovered purchase: direct Meta CAPI first", "// A purchase Tagioo sent from the server for one of these orders");
-before('      if (payload.intent === "billing-offer") {\n', '      if (payload.intent === "review-status") {');
-before("// Persist daily event snapshots in the background.", "// ── Founder emails to Shopify stores");
+  "    return { ok: r.ok, status: r.status };\n  } catch (e) {\n    console.error(`[email] send error for \"${subject}\":`, e.message);\n    return { ok: false, status: 0 };\n", "ok: r.ok");
+before("// Sends one recovered purchase: direct Meta CAPI first", "// A purchase Tagioo sent from the server for one of these orders", "recovered purchase");
+before('      if (payload.intent === "billing-offer") {\n', '      if (payload.intent === "review-status") {', "payload.intent ===");
+before("// Persist daily event snapshots in the background.", "// ── Founder emails to Shopify stores", "daily event snapshots");
 // The older review emails choose stores by purchase count and skip open tickets.
-once("    if (!platform) continue;\n    const account =", "    // Shopify stores are asked by shopify-review-flow.js instead, all of them the same way.\n    if (platform !== \"woocommerce\") continue;\n    const account =");
-fs.writeFileSync(live, s);
+once("    if (!platform) continue;\n    const account =", "    // Shopify stores are asked by shopify-review-flow.js instead, all of them the same way.\n    if (platform !== \"woocommerce\") continue;\n    const account =", "if (!platform)");
+finish();
 JS
 
 same(){ # file, wanted "added removed"
@@ -85,11 +93,13 @@ build(){
   git show "$NEW:$MODULE" > "$WORK/stage/$MODULE" || die "cannot read $MODULE"
   git show "$NEW:test/shopify-review-flow.test.js" > "$WORK/stage/test/review.test.js" || die "cannot read the tests"
   git show "$NEW:server.js" > "$WORK/new.tmp" || die "cannot read server.js"
+  bad=""
   for f in server.js public/app.js; do
     cp "$f" "$WORK/stage/$f"
-    node "$WORK/edit.cjs" "$WORK/new.tmp" "$WORK/stage/$f" "$f" || die "$f edits"
-    node --check "$WORK/stage/$f" || die "syntax error in $f"
+    node "$WORK/edit.cjs" "$WORK/new.tmp" "$WORK/stage/$f" "$f" || bad="$bad $f"
   done
+  [ -z "$bad" ] || die "live code differs from what this script expects:$bad. Nothing changed, send this output back"
+  for f in server.js public/app.js; do node --check "$WORK/stage/$f" || die "syntax error in $f"; done
   # Exactly the reviewed lines, plus the few that take Shopify out of the older requests.
   same server.js "$(git diff --numstat "$BASE" "$NEW" -- server.js | awk '{print $1+2, $2+1}')"
   same public/app.js "3 2"
