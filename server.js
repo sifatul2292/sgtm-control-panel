@@ -13,6 +13,7 @@ import { promisify } from "node:util";
 import { customerContainerRequests, primaryContainerId, scopedTrackingEntries, selectedContainer, setTrackingForContainer, trackingForContainer } from "./container-scope.js";
 import { SHOPIFY_HANDOFF_TTL_MS, SIGNUP_STORE_PLATFORMS, highestActiveShopifyPlan, isShopifyOwnerGrant, makeShopifyHandoffCookie, normalizeShopDomain, normalizeShopifyBillingState, ownerPlanChangeBlocker, readShopifyHandoffCookie, requiresShopifyBilling, shopifyAdoptionBlocker, shopifyFoundingEligible, shopifyHandoverFor, shopifyPlanSelectionUrl, shopifyShopForTenant } from "./shopify-billing.js";
 import { redactShopifyBackups, privacySafeBackupData } from "./shopify-privacy-backups.js";
+import { founderEmailContent, founderEmailMode, planFounderEmails, reviewActivation } from "./shopify-review-flow.js";
 import { findShopifyWorkspace, tenantShopifyShops, usableShopifyAppSecret, verifyShopifyAppToken } from "./shopify-workspace.js";
 import { privacyTokenHash, retainShopifyPrivacyRoute, removeShopifyOrders, shopifyCustomerOrders } from "./shopify-privacy.js";
 import { parseDataProtectionKey, parseProtectedJson, serializeProtectedJson } from "./data-protection.js";
@@ -191,6 +192,9 @@ const config = {
   // until a throwaway Laravel tenant has completed doctor + test-order checks.
   cpanelBridgeEnabled: process.env.CPANEL_BRIDGE_ENABLED === "true",
   cpanelBridgeTenants: parseCsv(process.env.CPANEL_BRIDGE_TENANTS || ""),
+  // Founder emails to Shopify stores 3 and 7 days after install:
+  // "off" | "dry-run" (default: only log what would be sent) | "on".
+  founderEmailMode: founderEmailMode(process.env.TAGIOO_FOUNDER_EMAILS),
   brevoApiKey: process.env.BREVO_API_KEY || "",
   resendApiKey: process.env.RESEND_API_KEY || "",
   appUrl: process.env.APP_URL || `http://localhost:${process.env.PORT || 3100}`,
@@ -547,8 +551,10 @@ function htmlToPlainText(html) {
 // email shell so every message looks consistent. Resend is the sender; Brevo is
 // used only when RESEND_API_KEY is empty, so setting BREVO_API_KEY alone is
 // never enough to divert live mail.
+// `text` replaces the HTML shell with a plain-text email. `status` is the
+// provider's HTTP status, 0 when it never answered.
 // Never throws — email failure must not break a signup or payment handler.
-async function sendEmail({ to, subject, bodyHtml }) {
+async function sendEmail({ to, subject, bodyHtml = "", text = "", fromName = "Tagioo", replyTo = config.emailReplyTo }) {
   if (!config.brevoApiKey && !config.resendApiKey) {
     console.error(`[email] no provider key set — cannot send "${subject}" to ${to}`);
     return { ok: false };
@@ -572,12 +578,11 @@ async function sendEmail({ to, subject, bodyHtml }) {
           method: "POST",
           headers: { Authorization: `Bearer ${config.resendApiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            from: `Tagioo <${fromAddr}>`,
+            from: `${fromName} <${fromAddr}>`,
             to: [to],
             subject,
-            html,
-            text: htmlToPlainText(html),
-            ...(config.emailReplyTo ? { reply_to: config.emailReplyTo } : {})
+            ...(text ? { text } : { html, text: htmlToPlainText(html) }),
+            ...(replyTo ? { reply_to: replyTo } : {})
           })
         })
       : await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -588,12 +593,11 @@ async function sendEmail({ to, subject, bodyHtml }) {
             Accept: "application/json"
           },
           body: JSON.stringify({
-            sender: { name: "Tagioo", email: fromAddr },
+            sender: { name: fromName, email: fromAddr },
             to: [{ email: to }],
             subject,
-            htmlContent: html,
-            textContent: htmlToPlainText(html),
-            ...(config.emailReplyTo ? { replyTo: { email: config.emailReplyTo } } : {})
+            ...(text ? { textContent: text } : { htmlContent: html, textContent: htmlToPlainText(html) }),
+            ...(replyTo ? { replyTo: { email: replyTo } } : {})
           })
         });
     // `r.ok` covers both: Resend answers 200, Brevo 201. Log the body too — the
@@ -603,10 +607,10 @@ async function sendEmail({ to, subject, bodyHtml }) {
       const detail = await r.text().catch(() => "");
       console.error(`[email] ${provider} API error for "${subject}":`, r.status, detail.slice(0, 300));
     }
-    return { ok: r.ok };
+    return { ok: r.ok, status: r.status };
   } catch (e) {
     console.error(`[email] send error for "${subject}":`, e.message);
-    return { ok: false };
+    return { ok: false, status: 0 };
   }
 }
 
@@ -6616,6 +6620,47 @@ function browserPurchaseSeen(tenantId, tracking, transactionId) {
     if (row.tenantId && row.tenantId !== tenantId) return false;
     if (!row.tenantId && (!host || !row.line.includes(`host="${host}"`))) return false;
     return isPurchaseLineForTransaction(row.line, transactionId);
+  });
+}
+
+// A purchase Tagioo sent from the server for one of these orders reached the
+// store's sGTM: the hit is in the event log with a 2xx answer.
+function serverPurchaseLogged(tenantId, tracking, orders) {
+  if (!eventStore) return false;
+  const host = (() => {
+    try { return new URL(tracking.domain).host.toLowerCase(); } catch { return ""; }
+  })();
+  const sent = orders.filter((order) => order.forwardedToSgtmAt)
+    .sort((a, b) => Date.parse(b.forwardedToSgtmAt) - Date.parse(a.forwardedToSgtmAt)).slice(0, 5);
+  return sent.some((order) => {
+    const sentAt = new Date(order.forwardedToSgtmAt);
+    const dateKeys = [localDateKey(sentAt), localDateKey(addDays(sentAt, 1))];
+    return eventStore.linesMentioning(`transaction_id=${encodeURIComponent(String(order.id))}`, dateKeys, tenantId).some((row) =>
+      (row.tenantId || (host && row.line.includes(`host="${host}"`)))
+      && isPurchaseLineForTransaction(row.line, order.id)
+      && / HTTP\/[\d.]+" 2\d\d /.test(row.line));
+  });
+}
+
+// Whether a connected store has reached a point where the Tagioo app may show
+// its review request (rules in shopify-review-flow.js).
+function shopifyReviewActivation(data, tenant, shop) {
+  const requests = data.customerSetupRequests || [];
+  const entry = scopedTrackingEntries(tenant, requests).find((item) => normalizeShopDomain(item.tracking?.shopify?.shop) === shop);
+  if (!entry) return "";
+  const primaryId = primaryContainerId(tenant, requests);
+  const orders = (data.orders || []).filter((order) => order.source === "tagioo-shopify-app" && order.tenantId === tenant.id
+    && (order.raw?.shop_domain ? normalizeShopDomain(order.raw.shop_domain) === shop : (order.containerId || primaryId) === entry.containerId));
+  const logShape = { customerSetup: { requests }, provisioning: data.provisioning || { requests: [] } };
+  const logPath = entry.containerId ? customerAccessLogPaths(logShape, tenant.id, entry.containerId)[0] : "";
+  const dayKey = (days) => localDateKey(addDays(new Date(), -days));
+  return reviewActivation({
+    orders,
+    verifiedPurchase: serverPurchaseLogged(tenant.id, entry.tracking, orders),
+    connectedAt: entry.tracking.shopify.connectedAt,
+    eventDates: eventStore && logPath ? eventStore.tenantDates(tenant.id, dayKey(29), logPath, true) : [],
+    weekAgoKey: dayKey(7),
+    recentKey: dayKey(2)
   });
 }
 
@@ -15567,6 +15612,10 @@ const server = createServer(async (req, res) => {
         jsonResponse(res, 200, { ...result, hasMeta: Boolean(entry.tracking.meta?.pixelId), hasApiSecret: Boolean(entry.tracking.apiSecret) });
         return;
       }
+      if (payload.intent === "review-status") {
+        jsonResponse(res, 200, { activated: Boolean(tenant && shopifyReviewActivation(loaded.data, tenant, shop)) });
+        return;
+      }
       if (payload.intent === "billing-offer") {
         jsonResponse(res, 200, tenant ? { linked: true, tenantId: tenant.id, offer: shopifyBillingOffer(loaded.data, tenant) } : { linked: false });
         return;
@@ -17122,6 +17171,53 @@ if (eventStore) {
 if (eventStore) {
   setInterval(() => { runOrderRecovery().catch(() => {}); }, 30 * 1000).unref();
 }
+
+// ── Founder emails to Shopify stores (shopify-review-flow.js) ───────────────
+// Hourly. An email is marked as sent in the database before it goes out, so a
+// crash or an unanswered request can lose one but never send it twice. Only a
+// clear refusal from the email provider (4xx) takes the mark back for a retry.
+let founderEmailTickRunning = false;
+async function founderEmailTick() {
+  const mode = config.founderEmailMode;
+  if (founderEmailTickRunning || mode === "off") return;
+  founderEmailTickRunning = true;
+  try {
+    const live = mode === "on" && Boolean(config.resendApiKey || config.brevoApiKey);
+    const due = await withDbLock(async () => {
+      const loaded = await readDatabase();
+      if (!loaded.available) return [];
+      const plan = planFounderEmails(loaded.data);
+      if (live) for (const item of plan.due) item.record[item.field] = new Date().toISOString();
+      if (plan.changed || (live && plan.due.length)) await writeDatabase(loaded.data);
+      return plan.due.map(({ kind, field, key, shop, email, firstName, storeName }) => ({ kind, field, key, shop, email, firstName, storeName }));
+    });
+    for (const item of due) {
+      if (!live) {
+        console.log(`[founder-email] ${mode === "on" ? "no email provider" : "dry-run"}: ${item.kind} email due for ${item.shop}`);
+        continue;
+      }
+      const sent = await sendEmail({
+        to: item.email, ...founderEmailContent(item.kind, item), fromName: "Sif from Tagioo",
+        replyTo: config.emailReplyTo || "hello@tagioo.com"
+      });
+      console.log(`[founder-email] ${item.kind} email for ${item.shop}: ${sent.ok ? "sent" : `failed (${sent.status || "no answer"})`}`);
+      if (sent.ok || !(sent.status >= 400 && sent.status < 500)) continue;
+      await withDbLock(async () => {
+        const loaded = await readDatabase();
+        const record = loaded.available && loaded.data.shopifyFounderEmails?.[item.key];
+        if (!record) return;
+        delete record[item.field];
+        await writeDatabase(loaded.data);
+      });
+    }
+  } catch (error) {
+    console.error(`[founder-email] run failed: ${error.message}`);
+  } finally {
+    founderEmailTickRunning = false;
+  }
+}
+setInterval(founderEmailTick, 60 * 60 * 1000).unref();
+setTimeout(founderEmailTick, 90 * 1000).unref();
 
 // Persist daily event snapshots in the background. Previously snapshots were only
 // written when the owner dashboard API ran, so on days with only customer logins
