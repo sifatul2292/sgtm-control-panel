@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What is inside an ecommerce event?</title>
+<desc id="d">The event has a name, value, currency and, for purchase and refund, an order ID. Each item has an ID, a name, a price and a quantity.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="460" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">What is inside an ecommerce event?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Every event has the same shape</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">THE EVENT</text>
+<rect x="48" y="144" width="258" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="68" y="180" font-size="17" font-weight="700" fill="#fff">Name</text>
+<text x="68" y="208" font-size="14" fill="#fff">purchase</text>
+<rect x="330" y="144" width="258" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="350" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Value</text>
+<text x="350" y="208" font-size="14" fill="#58585e">49.00</text>
+<rect x="612" y="144" width="258" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="632" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Currency</text>
+<text x="632" y="208" font-size="14" fill="#58585e">USD</text>
+<rect x="894" y="144" width="258" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="914" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Order ID</text>
+<text x="914" y="208" font-size="14" fill="#a83400">1042. Only for</text>
+<text x="914" y="230" font-size="14" fill="#a83400">purchase and refund</text>
+<text x="48" y="296" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">EACH ITEM</text>
+<rect x="48" y="314" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="350" font-size="17" font-weight="700" fill="#0c0c0e">item_id</text>
+<text x="68" y="378" font-size="14" fill="#58585e">SKU-1</text>
+<rect x="330" y="314" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="350" y="350" font-size="17" font-weight="700" fill="#0c0c0e">item_name</text>
+<text x="350" y="378" font-size="14" fill="#58585e">Blue mug</text>
+<rect x="612" y="314" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="632" y="350" font-size="17" font-weight="700" fill="#0c0c0e">price</text>
+<text x="632" y="378" font-size="14" fill="#58585e">24.50</text>
+<rect x="894" y="314" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="914" y="350" font-size="17" font-weight="700" fill="#0c0c0e">quantity</text>
+<text x="914" y="378" font-size="14" fill="#58585e">2</text>
+<text x="48" y="440" font-size="13" fill="#6e6e76">Source: Google Analytics, recommended events</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 334" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What did your test order show?</title>
+<desc id="d">No events points to code, ID, cache, banner or script errors. A missing purchase points to the payment page, the thank-you page or the order status. Double events point to two plugins.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="334" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">What did your test order show?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Three results, three searches</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">RESULT</text>
+<rect x="48" y="144" width="339" height="132" rx="14" fill="#17171a" stroke="#17171a"/><text x="68" y="180" font-size="17" font-weight="700" fill="#fff">No events</text>
+<text x="68" y="208" font-size="14" fill="#fff">Code missing, wrong ID,</text>
+<text x="68" y="230" font-size="14" fill="#fff">cache delay, banner,</text>
+<text x="68" y="252" font-size="14" fill="#fff">script error</text>
+<rect x="431" y="144" width="339" height="132" rx="14" fill="#d44200" stroke="#d44200"/><text x="451" y="180" font-size="17" font-weight="700" fill="#fff">Purchase missing</text>
+<text x="451" y="208" font-size="14" fill="#fff">Payment page, custom</text>
+<text x="451" y="230" font-size="14" fill="#fff">thank-you page, order</text>
+<text x="451" y="252" font-size="14" fill="#fff">status</text>
+<rect x="813" y="144" width="339" height="132" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="833" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Everything twice</text>
+<text x="833" y="208" font-size="14" fill="#0c0c0e">Two plugins use the</text>
+<text x="833" y="230" font-size="14" fill="#0c0c0e">same Pixel, or no</text>
+<text x="833" y="252" font-size="14" fill="#0c0c0e">shared event ID</text>
+<text x="48" y="314" font-size="13" fill="#6e6e76">Source: WooCommerce documentation and Meta for Developers</text>
+</svg>

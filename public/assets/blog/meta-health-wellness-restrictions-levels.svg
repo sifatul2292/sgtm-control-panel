@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 334" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Three levels of restriction</title>
+<desc id="d">Level one removes custom parameters and page addresses. Level two blocks certain standard events. Level three blocks all events in some or all regions.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="334" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Three levels of restriction</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Check yours in Events Manager, Settings</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">YOUR LEVEL</text>
+<rect x="48" y="144" width="339" height="132" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">1. Core Setup</text>
+<text x="68" y="208" font-size="14" fill="#a83400">No custom parameters,</text>
+<text x="68" y="230" font-size="14" fill="#a83400">addresses end after the</text>
+<text x="68" y="252" font-size="14" fill="#a83400">domain. Purchase works</text>
+<rect x="431" y="144" width="339" height="132" rx="14" fill="#d44200" stroke="#d44200"/><text x="451" y="180" font-size="17" font-weight="700" fill="#fff">2. Some events blocked</text>
+<text x="451" y="208" font-size="14" fill="#fff">For example Purchase,</text>
+<text x="451" y="230" font-size="14" fill="#fff">Lead or AddToCart</text>
+<rect x="813" y="144" width="339" height="132" rx="14" fill="#17171a" stroke="#17171a"/><text x="833" y="180" font-size="17" font-weight="700" fill="#fff">3. All events blocked</text>
+<text x="833" y="208" font-size="14" fill="#fff">In some regions</text>
+<text x="833" y="230" font-size="14" fill="#fff">or everywhere</text>
+<text x="48" y="314" font-size="13" fill="#6e6e76">Source: Coast Studio, Meta health and wellness restriction tiers</text>
+</svg>

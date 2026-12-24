@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 428" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Where did your test event go?</title>
+<desc id="d">A blocked event appears nowhere. An event without debug mode appears in reports only. An event with debug mode appears in DebugView within seconds.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="428" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Where did your test event go?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">An empty DebugView does not always mean an empty GA4</text>
+<rect x="48" y="112" width="352" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="68" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Blocked</text>
+<text x="68" y="176" font-size="14" fill="#0c0c0e">Ad blocker, refused</text>
+<text x="68" y="198" font-size="14" fill="#0c0c0e">cookies, wrong ID</text>
+<rect x="424" y="112" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="444" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Sent, no debug mode</text>
+<text x="444" y="176" font-size="14" fill="#58585e">A normal event</text>
+<rect x="800" y="112" width="352" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="820" y="148" font-size="17" font-weight="700" fill="#fff">Sent with debug mode</text>
+<text x="820" y="176" font-size="14" fill="#fff">Tag Assistant or</text>
+<text x="820" y="198" font-size="14" fill="#fff">GTM preview</text>
+<text x="48" y="264" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">YOU SEE IT IN</text>
+<rect x="48" y="282" width="352" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="68" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Nowhere</text>
+<text x="68" y="346" font-size="14" fill="#0c0c0e">Fix the block first</text>
+<rect x="424" y="282" width="352" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="444" y="318" font-size="17" font-weight="700" fill="#0c0c0e">Reports only</text>
+<text x="444" y="346" font-size="14" fill="#58585e">Turn on debug mode</text>
+<rect x="800" y="282" width="352" height="88" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="820" y="318" font-size="17" font-weight="700" fill="#0c0c0e">DebugView</text>
+<text x="820" y="346" font-size="14" fill="#a83400">Within seconds</text>
+<text x="48" y="408" font-size="13" fill="#6e6e76">Source: Google Analytics Help, monitor events in DebugView</text>
+</svg>

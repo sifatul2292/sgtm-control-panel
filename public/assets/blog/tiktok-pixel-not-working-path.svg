@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 312" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Two tools, three answers</title>
+<desc id="d">If Pixel Helper finds nothing, check code, ID, consent and cache. If only Test Events is empty, check account, ID and ad blocker. If both work, wait for reports.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="312" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Two tools, three answers</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Test without an ad blocker</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">YOUR TEST</text>
+<rect x="48" y="144" width="339" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="68" y="180" font-size="17" font-weight="700" fill="#fff">Pixel Helper: nothing</text>
+<text x="68" y="208" font-size="14" fill="#fff">Check code, Pixel ID,</text>
+<text x="68" y="230" font-size="14" fill="#fff">consent and cache</text>
+<rect x="431" y="144" width="339" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="451" y="180" font-size="17" font-weight="700" fill="#fff">Helper yes, Test Events no</text>
+<text x="451" y="208" font-size="14" fill="#fff">Check the account, Pixel ID</text>
+<text x="451" y="230" font-size="14" fill="#fff">and ad blocker</text>
+<rect x="813" y="144" width="339" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="833" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Both yes</text>
+<text x="833" y="208" font-size="14" fill="#a83400">It works. Reports need</text>
+<text x="833" y="230" font-size="14" fill="#a83400">some time</text>
+<text x="48" y="292" font-size="13" fill="#6e6e76">Source: TikTok Business Help Center, Pixel Helper and Test Events</text>
+</svg>

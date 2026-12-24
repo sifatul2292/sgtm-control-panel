@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Which events does your store send?</title>
+<desc id="d">Stores on Maximum, Enhanced or a new connection send Pixel and server events. Stores on Standard or off keep that choice and send no server events.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="460" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Which events does your store send?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">It depends on your setting before November 11, 2026</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">NOW BOTH</text>
+<rect x="48" y="144" width="530" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Maximum, Enhanced</text>
+<text x="68" y="208" font-size="14" fill="#58585e">or a new connection</text>
+<line x1="583" y1="188" x2="616" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="144" width="530" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="642" y="180" font-size="17" font-weight="700" fill="#fff">Pixel and server</text>
+<text x="642" y="208" font-size="14" fill="#fff">Conversions API is on</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">STILL THE OLD WAY</text>
+<rect x="48" y="292" width="530" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Standard or off</text>
+<text x="68" y="356" font-size="14" fill="#58585e">Saved before that date</text>
+<line x1="583" y1="347" x2="616" y2="347" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="292" width="530" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="642" y="328" font-size="17" font-weight="700" fill="#fff">No server events</text>
+<text x="642" y="356" font-size="14" fill="#fff">Reconnecting does</text>
+<text x="642" y="378" font-size="14" fill="#fff">not change this</text>
+<text x="48" y="440" font-size="13" fill="#6e6e76">Source: Shopify Help Center, data sharing in Facebook and Instagram by Meta</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">The long way of a click ID</title>
+<desc id="d">TikTok adds the click ID to the link. The landing page receives it unless a redirect deletes it. A cookie keeps it if the visitor allows it. The purchase sends it back.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="280" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">The long way of a click ID</text>
+<text x="48" y="84" font-size="15" fill="#58585e">It has to survive every stop</text>
+<rect x="48" y="112" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="148" font-size="17" font-weight="700" fill="#0c0c0e">TikTok ad</text>
+<text x="68" y="176" font-size="14" fill="#58585e">Adds ttclid</text>
+<text x="68" y="198" font-size="14" fill="#58585e">to your link</text>
+<line x1="296" y1="167" x2="329" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="112" width="243" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="355" y="148" font-size="17" font-weight="700" fill="#fff">Landing page</text>
+<text x="355" y="176" font-size="14" fill="#fff">A redirect can</text>
+<text x="355" y="198" font-size="14" fill="#fff">delete it here</text>
+<line x1="583" y1="167" x2="616" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="112" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="642" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Cookie</text>
+<text x="642" y="176" font-size="14" fill="#58585e">Keeps it, if the</text>
+<text x="642" y="198" font-size="14" fill="#58585e">visitor allows it</text>
+<line x1="870" y1="167" x2="903" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="112" width="243" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="929" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Purchase</text>
+<text x="929" y="176" font-size="14" fill="#a83400">Sends it back</text>
+<text x="929" y="198" font-size="14" fill="#a83400">to TikTok</text>
+<text x="48" y="260" font-size="13" fill="#6e6e76">Source: TikTok Business Help Center, cookies with TikTok Pixel</text>
+</svg>

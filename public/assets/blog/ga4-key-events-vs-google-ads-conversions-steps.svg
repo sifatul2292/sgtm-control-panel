@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">From event to conversion</title>
+<desc id="d">An event is anything GA4 collects. A key event is one you marked as important. A Google Ads conversion is created from it and used for reports and bids.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="280" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">From event to conversion</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Nothing moves to the right by itself</text>
+<rect x="48" y="112" width="339" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Event</text>
+<text x="68" y="176" font-size="14" fill="#58585e">Everything GA4 collects</text>
+<text x="68" y="198" font-size="14" fill="#58585e">add_to_cart, scroll</text>
+<line x1="392" y1="167" x2="425" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="112" width="339" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="451" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Key event</text>
+<text x="451" y="176" font-size="14" fill="#a83400">You marked it as</text>
+<text x="451" y="198" font-size="14" fill="#a83400">important: purchase</text>
+<line x1="774" y1="167" x2="807" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="112" width="339" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="833" y="148" font-size="17" font-weight="700" fill="#fff">Conversion</text>
+<text x="833" y="176" font-size="14" fill="#fff">Created in Google Ads</text>
+<text x="833" y="198" font-size="14" fill="#fff">for reports and bids</text>
+<text x="48" y="260" font-size="13" fill="#6e6e76">Source: Google Analytics Help, about key events</text>
+</svg>

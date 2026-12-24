@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 586" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Three ways an ad can get credit</title>
+<desc id="d">Click-through: the person clicks the link and buys. Engage-through: the person likes, saves, shares or watches five seconds and buys. View-through: the person only sees the ad and buys.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="586" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Three ways an ad can get credit</text>
+<text x="48" y="84" font-size="15" fill="#58585e">As Meta defines them since March 2026</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">CLICK-THROUGH</text>
+<rect x="48" y="144" width="530" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Clicks the link</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Goes to your store</text>
+<line x1="583" y1="188" x2="616" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="144" width="530" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="642" y="180" font-size="17" font-weight="700" fill="#fff">Buys in time</text>
+<text x="642" y="208" font-size="14" fill="#fff">Inside the click window</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">ENGAGE-THROUGH</text>
+<rect x="48" y="292" width="530" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Likes, saves, shares</text>
+<text x="68" y="356" font-size="14" fill="#58585e">or watches 5 seconds of video</text>
+<line x1="583" y1="336" x2="616" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="292" width="530" height="88" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="642" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Buys in time</text>
+<text x="642" y="356" font-size="14" fill="#a83400">Inside the engage window</text>
+<text x="48" y="422" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">VIEW-THROUGH</text>
+<rect x="48" y="440" width="530" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="476" font-size="17" font-weight="700" fill="#0c0c0e">Only sees the ad</text>
+<text x="68" y="504" font-size="14" fill="#58585e">No click, no reaction</text>
+<line x1="583" y1="484" x2="616" y2="484" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="440" width="530" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="642" y="476" font-size="17" font-weight="700" fill="#0c0c0e">Buys in time</text>
+<text x="642" y="504" font-size="14" fill="#0c0c0e">Inside the view window</text>
+<text x="48" y="566" font-size="13" fill="#6e6e76">Source: Meta for Business, March 3, 2026</text>
+</svg>

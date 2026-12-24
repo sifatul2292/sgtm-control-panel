@@ -6,7 +6,7 @@ category: Ecommerce
 art: flow | Shopify = checkout_completed | track.yourstore.com = server container | Ad platforms = Meta, GA4, TikTok, Google Ads
 keyword: server side tracking shopify
 published: 2026-10-26
-updated: 2026-12-04
+updated: 2026-12-24
 summary: "How Customer events, the pixel sandbox and Optimized sharing changed Shopify tracking, and how to go server-side without double counting."
 related: meta-conversions-api, server-side-gtm-setup, conversion-tracking-discrepancies
 featured: false
@@ -128,12 +128,12 @@ There are four realistic routes. Each one is fine for someone.
 
 | Option | Platforms | Strengths | Watch out for |
 |---|---|---|---|
-| Native Facebook & Instagram channel (Enhanced or Maximum data sharing) | Meta | Built in; catalog, Shops and CAPI in one place | Meta only; little visibility into the payload |
+| Native Facebook & Instagram channel | Meta | Built in; catalog, Shops and CAPI in one place | Meta only; little visibility into the payload |
 | Tracking apps | Varies | Quick install; some send orders from Shopify's backend | Overlap with native channels; check each app's data settings |
 | Server GTM fed by a Custom Pixel | Meta, GA4, TikTok, Google Ads | One first-party server for every platform; full control | You choose which tool owns each event |
 | Server GTM plus order webhooks | Same, plus backend orders | Purchases even if the Thank you page fails | Needs an app or custom code |
 
-**Native Meta channel.** Shopify's [Meta data sharing page](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing) describes three levels. **Standard** uses the Pixel only. **Enhanced** adds the Conversions API, sending purchase events server to server. **Maximum** adds Meta's latest advertising technology on top. If Meta is your main platform and results look right, this may be enough.
+**Native Meta channel.** Shopify's [Meta data sharing page](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing) explains what the channel sends. Since November 11, 2026, you can't choose Standard, Enhanced or Maximum anymore. Connecting a Pixel turns on both the Pixel and the Conversions API. Stores that had chosen **Standard** before that date keep it and send no server events. If Meta is your main platform and results look right, this may be enough.
 
 **Apps.** Many apps send server events to one or more platforms. Before you install one, list what's already sending events, so you don't end up with two apps reporting the same purchase.
 
@@ -154,7 +154,7 @@ To pick a host for that server container, see our guide to [Stape alternatives](
 - **Your platform numbers keep drifting** from Shopify's order count, and you can't explain why.
 - **You want visibility.** A live event log shows you a broken pixel the same day.
 
-**It can wait if** you only advertise on Meta and the native channel at Enhanced or Maximum already matches your orders closely.
+**It can wait if** you only advertise on Meta and the native channel already matches your orders closely.
 
 Not sure what your storefront runs today? The free [Website Tracking Checker](/website-tracking-checker) scans a public site for tags, IDs, consent setup and first-party routing.
 
@@ -220,7 +220,7 @@ The fix is simple: **choose one owner per event, per platform.**
 
 ![Ownership plan table: native channels keep catalog and shopping features while server GTM owns Meta Pixel and CAPI events, GA4 ecommerce events, the primary Google Ads purchase action and TikTok Pixel plus Events API, with the dedup key for each](/assets/blog/shopify-server-side-tracking-ownership.svg "One owner per event, per platform. Native channels can keep catalog and shopping features.")
 
-- **Meta.** Either the native channel sends Pixel and CAPI events, or your server GTM setup does. If you move events to server GTM, lower the channel's data sharing for those events, and keep the channel for catalog and Shops. Meta only merges a browser and server event when the event name and ID match ([Meta's deduplication docs](https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events/)).
+- **Meta.** Either the native channel sends Pixel and CAPI events, or your server GTM setup does. If you move events to server GTM, disconnect the Pixel in the channel's **Share data settings**, and keep the channel for catalog and Shops. Meta only merges a browser and server event when the event name and ID match ([Meta's deduplication docs](https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events/)).
 - **GA4.** Only one source should send `purchase` to the same GA4 property. GA4 deduplicates purchases with the same transaction ID ([Google's help article](https://support.google.com/analytics/answer/12313109)), but two sources with different IDs still double count.
 - **Google Ads.** Keep one primary purchase conversion action. Set any other to secondary.
 - **TikTok.** One pixel and one server path per event, sharing an event ID.
@@ -302,7 +302,7 @@ The Free plan includes 15,000 events per 30 days, with no card. Paid plans start
 
 ### Does Shopify support server-side tracking natively?
 
-Partly. The Facebook & Instagram channel can send purchase events through Meta's Conversions API at the Enhanced or Maximum data-sharing level.
+Partly. The Facebook & Instagram channel can send purchase events through Meta's Conversions API, unless your store still has an old Standard setting from before November 11, 2026.
 
 For one server that feeds several platforms from your own domain, stores usually use server GTM fed by an app pixel, such as the Tagioo app, or by a Custom Pixel.
 

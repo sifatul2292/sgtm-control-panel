@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Is it worth it?</title>
+<desc id="d">Step one: the gap is 84 orders or 21 percent. Step two: subtract refused cookies and count half of the rest. Step three: 1,600 dollars a year is 1.7 percent of the ad budget. Step four: test for 30 days.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="280" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Is it worth it?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Example: 400 orders, 316 received, $8,000 ads a month</text>
+<rect x="48" y="112" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="148" font-size="17" font-weight="700" fill="#0c0c0e">1. Gap</text>
+<text x="68" y="176" font-size="14" fill="#58585e">84 orders, 21%</text>
+<line x1="296" y1="167" x2="329" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="112" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="355" y="148" font-size="17" font-weight="700" fill="#0c0c0e">2. Not coming back</text>
+<text x="355" y="176" font-size="14" fill="#58585e">Refused cookies.</text>
+<text x="355" y="198" font-size="14" fill="#58585e">Count half of the rest</text>
+<line x1="583" y1="167" x2="616" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="112" width="243" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="642" y="148" font-size="17" font-weight="700" fill="#fff">3. Cost</text>
+<text x="642" y="176" font-size="14" fill="#fff">$1,600 a year is 1.7%</text>
+<text x="642" y="198" font-size="14" fill="#fff">of the ad budget</text>
+<line x1="870" y1="167" x2="903" y2="167" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="112" width="243" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="929" y="148" font-size="17" font-weight="700" fill="#0c0c0e">4. Test</text>
+<text x="929" y="176" font-size="14" fill="#a83400">30 days, compare</text>
+<text x="929" y="198" font-size="14" fill="#a83400">the gap</text>
+<text x="48" y="260" font-size="13" fill="#6e6e76">Illustrative numbers</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Three roads to GA4</title>
+<desc id="d">Three ways to GA4: the Google and YouTube app, a custom pixel with Tag Manager, or a server-side setup. Use only one.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="280" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Three roads to GA4</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Take one. Two at once count every sale twice.</text>
+<rect x="48" y="112" width="352" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="68" y="148" font-size="17" font-weight="700" fill="#fff">Google app</text>
+<text x="68" y="176" font-size="14" fill="#fff">Google &amp; YouTube.</text>
+<text x="68" y="198" font-size="14" fill="#fff">Best for most stores</text>
+<rect x="424" y="112" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="444" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Custom pixel</text>
+<text x="444" y="176" font-size="14" fill="#58585e">Tag Manager inside.</text>
+<text x="444" y="198" font-size="14" fill="#58585e">Needs JavaScript</text>
+<rect x="800" y="112" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="820" y="148" font-size="17" font-weight="700" fill="#0c0c0e">Server-side</text>
+<text x="820" y="176" font-size="14" fill="#58585e">Also feeds Meta,</text>
+<text x="820" y="198" font-size="14" fill="#58585e">Ads and TikTok</text>
+<text x="48" y="260" font-size="13" fill="#6e6e76">Source: Shopify Help Center, setting up Google Analytics 4</text>
+</svg>

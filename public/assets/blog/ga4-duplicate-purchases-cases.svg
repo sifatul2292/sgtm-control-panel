@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 482" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What GA4 does with your order ID</title>
+<desc id="d">The same ID twice is counted once. Two different IDs for one order are counted as two purchases. Empty IDs are treated as repeats, so sales go missing.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="482" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">What GA4 does with your order ID</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Same, different or empty: three very different results</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">GA4 RECEIVES</text>
+<rect x="48" y="144" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Same ID twice</text>
+<text x="68" y="208" font-size="14" fill="#58585e">1042 and 1042</text>
+<text x="68" y="230" font-size="14" fill="#58585e">for one order</text>
+<rect x="424" y="144" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="444" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Two IDs</text>
+<text x="444" y="208" font-size="14" fill="#58585e">1042 and #1042</text>
+<text x="444" y="230" font-size="14" fill="#58585e">for one order</text>
+<rect x="800" y="144" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="820" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Empty IDs</text>
+<text x="820" y="208" font-size="14" fill="#58585e">Three orders with</text>
+<text x="820" y="230" font-size="14" fill="#58585e">no ID at all</text>
+<text x="48" y="296" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">GA4 REPORTS</text>
+<rect x="48" y="314" width="352" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="68" y="350" font-size="17" font-weight="700" fill="#0c0c0e">1 purchase</text>
+<text x="68" y="378" font-size="14" fill="#a83400">Correct</text>
+<rect x="424" y="314" width="352" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="444" y="350" font-size="17" font-weight="700" fill="#fff">2 purchases</text>
+<text x="444" y="378" font-size="14" fill="#fff">Revenue is doubled</text>
+<rect x="800" y="314" width="352" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="820" y="350" font-size="17" font-weight="700" fill="#fff">Missing sales</text>
+<text x="820" y="378" font-size="14" fill="#fff">Treated as repeats</text>
+<text x="820" y="400" font-size="14" fill="#fff">of each other</text>
+<text x="48" y="462" font-size="13" fill="#6e6e76">Source: Google Analytics Help, transaction IDs. Web streams.</text>
+</svg>

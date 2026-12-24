@@ -6,7 +6,7 @@ category: Ecommerce
 art: flow | Shopify order = value 659 | track.yourstore.com = one purchase | Meta, TikTok, Google = value 659
 keyword: test shopify conversion tracking
 published: 2026-12-31
-updated: 2026-12-31
+updated: 2026-12-24
 summary: "Place one order, then follow its number through Meta, TikTok, GA4 and Google Ads. Real screenshots at every stop."
 related: meta-purchases-not-matching-shopify, shopify-server-side-tracking, gtm-server-side-preview
 featured: false
@@ -187,7 +187,7 @@ One test order has almost no effect. Use the test event codes for server events,
 
 Test screens show events within seconds or a few minutes. Meta says you should be able to confirm events in Events Manager within 20 minutes. Google Ads can take hours.
 
-### Is the Meta Pixel Helper enough?
+### Is the Meta Pixel Helper (now Meta Ads Data Advisor) enough?
 
 No. It only sees the browser. It can't show you server events, and it doesn't prove that a purchase was counted correctly.
 

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">More orders, fewer sales</title>
+<desc id="d">Campaign A: 100 orders, 85 delivered, 11.76 dollars per delivered order. Campaign B: 120 orders, 66 delivered, 15.15 dollars per delivered order.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">More orders, fewer sales</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Same budget of $1,000. Look at the last box.</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">CAMPAIGN A</text>
+<rect x="48" y="144" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">100 orders</text>
+<text x="68" y="208" font-size="14" fill="#58585e">$10.00 per order</text>
+<line x1="392" y1="188" x2="425" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="144" width="339" height="88" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="451" y="180" font-size="17" font-weight="700" fill="#0c0c0e">85 delivered</text>
+<text x="451" y="208" font-size="14" fill="#a83400">15 refused</text>
+<line x1="774" y1="188" x2="807" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="144" width="339" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="833" y="180" font-size="17" font-weight="700" fill="#fff">$11.76 per delivery</text>
+<text x="833" y="208" font-size="14" fill="#fff">The better campaign</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">CAMPAIGN B</text>
+<rect x="48" y="292" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">120 orders</text>
+<text x="68" y="356" font-size="14" fill="#58585e">$8.33 per order</text>
+<line x1="392" y1="336" x2="425" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="292" width="339" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="451" y="328" font-size="17" font-weight="700" fill="#0c0c0e">66 delivered</text>
+<text x="451" y="356" font-size="14" fill="#0c0c0e">54 refused</text>
+<line x1="774" y1="336" x2="807" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="292" width="339" height="88" rx="14" fill="#17171a" stroke="#17171a"/><text x="833" y="328" font-size="17" font-weight="700" fill="#fff">$15.15 per delivery</text>
+<text x="833" y="356" font-size="14" fill="#fff">Looks better in Ads Manager</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Illustrative numbers</text>
+</svg>

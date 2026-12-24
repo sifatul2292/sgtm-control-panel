@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">How a visit becomes direct</title>
+<desc id="d">GA4 checks for an ad click ID, UTM tags, a referring site and an earlier known source. If all are missing the visit is direct.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="460" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">How a visit becomes direct</text>
+<text x="48" y="84" font-size="15" fill="#58585e">GA4 looks for a clue. Direct is what is left.</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">GA4 CHECKS</text>
+<rect x="48" y="144" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">1. Ad click ID?</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Such as gclid</text>
+<line x1="296" y1="199" x2="329" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="144" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="355" y="180" font-size="17" font-weight="700" fill="#0c0c0e">2. UTM tags?</text>
+<text x="355" y="208" font-size="14" fill="#58585e">In the link</text>
+<line x1="583" y1="199" x2="616" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="144" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="642" y="180" font-size="17" font-weight="700" fill="#0c0c0e">3. Another site?</text>
+<text x="642" y="208" font-size="14" fill="#58585e">The page they</text>
+<text x="642" y="230" font-size="14" fill="#58585e">came from</text>
+<line x1="870" y1="199" x2="903" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="144" width="243" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="929" y="180" font-size="17" font-weight="700" fill="#0c0c0e">4. Known before?</text>
+<text x="929" y="208" font-size="14" fill="#58585e">An earlier source</text>
+<text x="48" y="296" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">ALL FOUR ARE EMPTY</text>
+<rect x="48" y="314" width="1104" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="68" y="350" font-size="17" font-weight="700" fill="#fff">Direct</text>
+<text x="68" y="378" font-size="14" fill="#fff">(direct) / (none). In plain words: source unknown</text>
+<text x="48" y="440" font-size="13" fill="#6e6e76">Simplified. Source: Google Analytics Help, traffic sources</text>
+</svg>

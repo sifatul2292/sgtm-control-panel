@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 356" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Twelve mistakes, three groups</title>
+<desc id="d">Too many sales: mistakes 1 to 4. Lost data: 5 to 8. Risk: 9 to 12.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="356" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Twelve mistakes, three groups</text>
+<text x="48" y="84" font-size="15" fill="#58585e">The numbers match the article</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">MISTAKES 1 TO 12</text>
+<rect x="48" y="144" width="339" height="154" rx="14" fill="#17171a" stroke="#17171a"/><text x="68" y="180" font-size="17" font-weight="700" fill="#fff">Too many sales</text>
+<text x="68" y="208" font-size="14" fill="#fff">1 Old pixel still on</text>
+<text x="68" y="230" font-size="14" fill="#fff">2 No shared event ID</text>
+<text x="68" y="252" font-size="14" fill="#fff">3 Page counts again</text>
+<text x="68" y="274" font-size="14" fill="#fff">4 Orders that are not sales</text>
+<rect x="431" y="144" width="339" height="154" rx="14" fill="#d44200" stroke="#d44200"/><text x="451" y="180" font-size="17" font-weight="700" fill="#fff">Lost data</text>
+<text x="451" y="208" font-size="14" fill="#fff">5 Click IDs disappear</text>
+<text x="451" y="230" font-size="14" fill="#fff">6 Visitor is unknown</text>
+<text x="451" y="252" font-size="14" fill="#fff">7 Wrong format</text>
+<text x="451" y="274" font-size="14" fill="#fff">8 Not published</text>
+<rect x="813" y="144" width="339" height="154" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="833" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Risk</text>
+<text x="833" y="208" font-size="14" fill="#0c0c0e">9 Refusal is ignored</text>
+<text x="833" y="230" font-size="14" fill="#0c0c0e">10 Personal data in address</text>
+<text x="833" y="252" font-size="14" fill="#0c0c0e">11 Token is public</text>
+<text x="833" y="274" font-size="14" fill="#0c0c0e">12 Nobody is watching</text>
+<text x="48" y="336" font-size="13" fill="#6e6e76">Overview by Tagioo</text>
+</svg>

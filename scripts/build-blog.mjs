@@ -168,6 +168,8 @@ function markdown(md) {
     }
     const para = [];
     for (; i < lines.length && lines[i].trim() && !/^(#{1,3} |```|\||>|!\[|@\[|\s*([-*]|\d+\.)\s+)/.test(lines[i]); i++) para.push(lines[i].trim());
+    // A line no rule accepts (e.g. quotes inside an image caption) would loop forever.
+    if (!para.length) throw new Error(`Cannot parse this Markdown line: ${lines[i].slice(0, 120)}`);
     const text = para.join(" ");
     words += text.split(/\s+/).length;
     const html = `<p>${inline(text)}</p>`;

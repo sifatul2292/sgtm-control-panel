@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Who gets the credit for this sale?</title>
+<desc id="d">A shopper clicks a Google ad, visits the store, pays on paypal.com and returns. Without the fix GA4 credits paypal.com. With the fix it credits the Google ad.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Who gets the credit for this sale?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">The shopper came from your ad. PayPal only took the payment.</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">THE VISIT</text>
+<rect x="48" y="144" width="243" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Google ad</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Shopper clicks</text>
+<line x1="296" y1="188" x2="329" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="144" width="243" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="355" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Your store</text>
+<text x="355" y="208" font-size="14" fill="#58585e">Adds to cart</text>
+<line x1="583" y1="188" x2="616" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="144" width="243" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="642" y="180" font-size="17" font-weight="700" fill="#0c0c0e">paypal.com</text>
+<text x="642" y="208" font-size="14" fill="#0c0c0e">Pays there</text>
+<line x1="870" y1="188" x2="903" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="144" width="243" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="929" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Thank-you page</text>
+<text x="929" y="208" font-size="14" fill="#58585e">Comes back</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">GA4 CREDITS</text>
+<rect x="48" y="292" width="530" height="88" rx="14" fill="#17171a" stroke="#17171a"/><text x="68" y="328" font-size="17" font-weight="700" fill="#fff">Without the fix</text>
+<text x="68" y="356" font-size="14" fill="#fff">paypal.com / referral</text>
+<rect x="622" y="292" width="530" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="642" y="328" font-size="17" font-weight="700" fill="#fff">With the fix</text>
+<text x="642" y="356" font-size="14" fill="#fff">google / cpc</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Source: Google Analytics Help, identify unwanted referrals</text>
+</svg>

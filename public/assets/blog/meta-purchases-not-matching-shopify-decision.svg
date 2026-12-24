@@ -27,7 +27,7 @@
 <rect x="48" y="364" width="344" height="216" rx="14" fill="#fff" stroke="#e4e4e8"/>
 <text x="72" y="398" font-weight="700" fill="#0c0c0e">Check</text>
 <g font-size="14" fill="#58585e">
-<text x="72" y="428" fill="#58585e">• Data sharing level (Standard = Pixel only)</text>
+<text x="72" y="428" fill="#58585e">• Old Standard setting (Pixel only)</text>
 <text x="72" y="456" fill="#58585e">• Paused app pixel in Customer events</text>
 <text x="72" y="484" fill="#58585e">• Old code in Additional scripts</text>
 <text x="72" y="512" fill="#58585e">• Thank you page not loading</text>

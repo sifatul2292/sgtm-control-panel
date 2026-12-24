@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 504" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What each route costs per month</title>
+<desc id="d">Meta-hosted setup is free. Platform apps are usually free. A hosted Gateway starts at 10 dollars per Pixel. A Gateway on Google Cloud is about 52 dollars. Hosted server GTM starts free and feeds several platforms.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="504" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">What each route costs per month</text>
+<text x="48" y="84" font-size="15" fill="#58585e">The API is free. You pay for whatever sends the events.</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">META ONLY</text>
+<rect x="48" y="144" width="258" height="132" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Meta-hosted</text>
+<text x="68" y="208" font-size="14" fill="#a83400">$0</text>
+<text x="68" y="230" font-size="14" fill="#a83400">Turn it on in</text>
+<text x="68" y="252" font-size="14" fill="#a83400">Events Manager</text>
+<rect x="330" y="144" width="258" height="132" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="350" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Platform app</text>
+<text x="350" y="208" font-size="14" fill="#58585e">Usually $0</text>
+<text x="350" y="230" font-size="14" fill="#58585e">Shopify and others</text>
+<rect x="612" y="144" width="258" height="132" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="632" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Hosted Gateway</text>
+<text x="632" y="208" font-size="14" fill="#58585e">From $10 per Pixel</text>
+<text x="632" y="230" font-size="14" fill="#58585e">at Stape</text>
+<rect x="894" y="144" width="258" height="132" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="914" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Gateway on Google</text>
+<text x="914" y="208" font-size="14" fill="#58585e">About $52</text>
+<text x="914" y="230" font-size="14" fill="#58585e">Meta&#x27;s own estimate</text>
+<text x="48" y="318" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">META, GA4, TIKTOK AND GOOGLE ADS</text>
+<rect x="48" y="336" width="1104" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="68" y="372" font-size="17" font-weight="700" fill="#fff">Hosted server GTM</text>
+<text x="68" y="400" font-size="14" fill="#fff">From $0 with a free tier, then by event volume</text>
+<text x="68" y="422" font-size="14" fill="#fff">One server feeds every platform</text>
+<text x="48" y="484" font-size="13" fill="#6e6e76">Prices as of December 2026. Sources: Meta for Developers, Stape and Tagioo pricing pages</text>
+</svg>

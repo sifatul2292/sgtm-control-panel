@@ -230,6 +230,8 @@ They won't match exactly. TikTok's Attribution Manager defaults web advertisers 
 7. **Leaving the test code on** after you go live.
 8. **Ignoring consent.** The server tag must respect the same choices as the Pixel.
 
+> **Recommended article:** [TikTok Events API not working? Errors and fixes](/blog/tiktok-events-api-errors)
+
 ## Does the TikTok Events API respect consent?
 
 It should. That's something you configure, not something you get for free.

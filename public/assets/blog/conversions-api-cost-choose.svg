@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 482" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Which route fits you?</title>
+<desc id="d">Meta only: use the Meta-hosted option. More platforms: use hosted server GTM. Backend orders from phone, CRM or bank transfer: use server GTM or custom code.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="482" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Which route fits you?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Choose by where your data must go</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">YOU NEED</text>
+<rect x="48" y="144" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Meta only</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Website events are</text>
+<text x="68" y="230" font-size="14" fill="#58585e">enough</text>
+<rect x="424" y="144" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="444" y="180" font-size="17" font-weight="700" fill="#0c0c0e">More platforms</text>
+<text x="444" y="208" font-size="14" fill="#58585e">Google Ads, GA4</text>
+<text x="444" y="230" font-size="14" fill="#58585e">or TikTok too</text>
+<rect x="800" y="144" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="820" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Backend orders</text>
+<text x="820" y="208" font-size="14" fill="#58585e">Phone, CRM, bank</text>
+<text x="820" y="230" font-size="14" fill="#58585e">transfer</text>
+<text x="48" y="296" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">THEN USE</text>
+<rect x="48" y="314" width="352" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="68" y="350" font-size="17" font-weight="700" fill="#0c0c0e">Meta-hosted option</text>
+<text x="68" y="378" font-size="14" fill="#a83400">$0, no server</text>
+<text x="68" y="400" font-size="14" fill="#a83400">to look after</text>
+<rect x="424" y="314" width="352" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="444" y="350" font-size="17" font-weight="700" fill="#fff">Hosted server GTM</text>
+<text x="444" y="378" font-size="14" fill="#fff">Pay once, feed</text>
+<text x="444" y="400" font-size="14" fill="#fff">them all</text>
+<rect x="800" y="314" width="352" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="820" y="350" font-size="17" font-weight="700" fill="#fff">Server GTM or code</text>
+<text x="820" y="378" font-size="14" fill="#fff">Connect the system that</text>
+<text x="820" y="400" font-size="14" fill="#fff">holds the orders</text>
+<text x="48" y="462" font-size="13" fill="#6e6e76">Start with the cheapest route that covers your platforms</text>
+</svg>

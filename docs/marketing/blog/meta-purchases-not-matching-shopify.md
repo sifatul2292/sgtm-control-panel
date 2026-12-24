@@ -6,7 +6,7 @@ category: Troubleshooting
 art: bars | Online Store orders = 104 | Received by Meta = 98 | Credited to ads = 61 | ~ Example numbers
 keyword: meta purchases not matching shopify
 published: 2026-10-29
-updated: 2026-12-04
+updated: 2026-12-24
 summary: "A 10-minute test that shows which gap you have, then step-by-step fixes for lost purchases, duplicates and Shopify not crediting Meta."
 related: conversion-tracking-discrepancies, meta-capi-deduplication-checklist, shopify-server-side-tracking
 featured: false
@@ -31,7 +31,7 @@ A quick note on names: Facebook's ad tools now sit under the Meta brand. Faceboo
 
 > **Key takeaways**
 > - Don't start with Ads Manager. Compare **Events Manager** with **Shopify Online Store orders**. That one number tells you which problem you have.
-> - **Meta shows fewer:** turn on Maximum data sharing, reconnect the Facebook & Instagram app, move old Thank you page code into Customer events, and set the Meta pixel to **Always on**.
+> - **Meta shows fewer:** check that the app sends Conversions API events, reconnect the Facebook & Instagram app, move old Thank you page code into Customer events, and set the Meta pixel to **Always on**.
 > - **Meta shows more:** remove the second Purchase sender, delete Event Setup Tool rules, and lock your Pixel to your own domains.
 > - **Shopify doesn't credit Meta:** add UTM parameters to your ads and compare under the same kind of attribution.
 > - **Server-side tracking is the long-term fix for lost purchases.** Purchases go to Meta from your own tracking subdomain, deduplicated by order ID. [Tagioo](/shopify) sets it up on Shopify in about 10 minutes.
@@ -63,7 +63,7 @@ The first and third are almost never close. That's an **attribution** question: 
 2. **Get your Shopify number.** In Shopify Analytics, open a sales report and filter it to the **Online Store** sales channel. Count orders, not sales.
 3. **Get your Meta number from Events Manager.** Open your dataset, then the **Purchase** event on the Overview. Look at the **connection method** breakdown, browser and server, and write down each one.
 4. **Compare each source with your orders on its own.** Don't use the total. Meta counts events on the Overview *before* deduplication ([Meta's verification guide](https://developers.facebook.com/docs/marketing-api/conversions-api/verifying-setup)), so with the Pixel and the Conversions API both on, one order shows up twice.
-5. **Look for a second Pixel.** Open your store in Chrome with Meta's free [Pixel Helper](https://chromewebstore.google.com/detail/meta-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc) extension, or run the free [Website Tracking Checker](/website-tracking-checker). Two Pixel IDs, or one Pixel loading twice, usually means duplicate purchases.
+5. **Look for a second Pixel.** Open your store in Chrome with Meta's free [Data Advisor (the former Pixel Helper)](https://chromewebstore.google.com/detail/meta-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc) extension, or run the free [Website Tracking Checker](/website-tracking-checker). Two Pixel IDs, or one Pixel loading twice, usually means duplicate purchases.
 6. **Note your Event Match Quality.** If you send server events, Events Manager shows an **Event Match Quality** score for Purchase. It rates how well the customer details sent with each purchase, like email and phone, let Meta match it to a person. A low score means Meta can credit fewer sales to your ads.
 
 Now read the result:
@@ -76,7 +76,7 @@ Now read the result:
 
 What counts as "clearly"? There's no official threshold. As a rough rule, a server source that's more than about 10% below your Online Store orders is worth checking, once you take out orders that never go through checkout.
 
-![Decision flow. Compare Purchase events received in Events Manager, for one connection method at a time, with Shopify Online Store orders for the same dates. If events are clearly below orders, events are missing: check data sharing level, paused app pixels, old scripts and consent. If they are close, tracking works and the remaining gap is attribution: compare attribution settings and Shopify's Meta Ads channel report. If events are clearly above orders, there are extra events: check deduplication, test orders and other sites using the same Pixel.](/assets/blog/meta-purchases-not-matching-shopify-decision.svg "Start with Events Manager, not Ads Manager. Its number tells you which problem you have.")
+![Decision flow. Compare Purchase events received in Events Manager, for one connection method at a time, with Shopify Online Store orders for the same dates. If events are clearly below orders, events are missing: check for an old Standard data sharing setting, paused app pixels, old scripts and consent. If they are close, tracking works and the remaining gap is attribution: compare attribution settings and Shopify's Meta Ads channel report. If events are clearly above orders, there are extra events: check deduplication, test orders and other sites using the same Pixel.](/assets/blog/meta-purchases-not-matching-shopify-decision.svg "Start with Events Manager, not Ads Manager. Its number tells you which problem you have.")
 
 > **Recommended article:** [Conversion tracking discrepancies: why GA4, Google Ads, Meta and your store never match](/blog/conversion-tracking-discrepancies)
 
@@ -96,23 +96,23 @@ Jon Loomer shows where Test Events lives and what a working event looks like:
 
 @[youtube](Rl56nd05Vjw "How to Test Your Meta Website Events (Jon Loomer)" 2023-08-23)
 
-### Fix 1: Turn on the Conversions API with Maximum data sharing
+### Fix 1: Make sure the Facebook & Instagram app uses the Conversions API
 
 **The sign:** The Purchase event's connection method shows only **Browser**, with no server row.
 
-**Why it happens:** At Shopify's **Standard** level, the Facebook & Instagram app sends purchases through the browser Pixel only. Ad blockers can stop it. **Enhanced** and **Maximum** add the Conversions API, which sends the purchase from Shopify's servers to Meta's ([Shopify's data-sharing help](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing)).
+**Why it happens:** Shopify removed the Standard, Enhanced and Maximum levels on November 11, 2026. Connecting a Pixel now turns on both the Pixel and the Conversions API. But if your store was set to **Standard**, or had data sharing turned off, before that date, the old choice still applies and no server events are sent ([Shopify's data-sharing help](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing)).
 
 **The fix:**
 
 1. In Shopify admin, go to **Sales channels → Facebook & Instagram**.
-2. Click **Settings**, then **Data sharing settings**.
-3. Turn on **Customer data sharing**.
-4. Under **Choose level**, select **Maximum**.
+2. Click **Settings**, then **Share data settings**.
+3. Check that a Pixel is connected. If not, connect it.
+4. If the Pixel is connected but Meta shows no server events, your old Standard setting is probably still active. Shopify says that reconnecting doesn't reset it. You have to remove the sales channel, install it again and connect your dataset. This can affect your Facebook Shop, Instagram Shopping and catalog, so plan it for a quiet day.
 5. Check that the Pixel shown is the one your ads use. Fix 5 explains why that matters.
 
 **How to check it worked:** Your test order shows a server Purchase next to the browser one. Over the next days, the Purchase event shows a **Server** row in its connection method breakdown.
 
-Maximum also shares the customer's email, phone, name and location, which helps Meta match purchases to the people who saw your ads. Mention this in your privacy policy.
+The Conversions API also shares the customer's email, phone, name and location, which helps Meta match purchases to the people who saw your ads. Mention this in your privacy policy.
 
 **With server-side tracking:** The browser sends the purchase to your own subdomain, such as `track.yourstore.com`, instead of straight to Meta. Most blockers work from lists of known tracking domains, and your own subdomain isn't on them. Your server then sends the purchase to Meta's Conversions API ([more on this below](#how-does-server-side-tracking-fix-meta-purchases-not-matching-shopify)).
 
@@ -209,7 +209,7 @@ Some of the gap stays even when tracking works well:
 |---|---|
 | Orders that didn't come from Meta ads | Email, Google, direct and returning customers all create orders. Ads Manager only shows sales it credits to an ad |
 | Sales outside the attribution window | Meta's default credits a purchase within 7 days of a link click, or 1 day after a view or engagement ([Jon Loomer](https://www.jonloomer.com/meta-ads-attribution-2026/)) |
-| Purchases Meta can't tie to a person | Different device, or not enough customer details. Maximum data sharing and server-side tracking with customer details help, but never close this fully |
+| Purchases Meta can't tie to a person | Different device, or not enough customer details. The Conversions API with customer details helps, but never close this fully |
 | iPhone privacy features | Safari caps cookies set by scripts at 7 days ([WebKit](https://webkit.org/blog/8613/intelligent-tracking-prevention-2-1/)), and Link Tracking Protection removes click IDs from links in Private Browsing, Mail and Messages ([Apple](https://www.apple.com/newsroom/2023/06/apple-announces-powerful-new-privacy-and-security-features/)). Customer details sent from a server help Meta match some of these buyers, not all |
 | Declined consent | Correct behavior. Leave it alone |
 | Recent days | Meta files purchases under the ad impression date, so last week keeps filling in ([Jon Loomer](https://www.jonloomer.com/are-ads-manager-results-too-good-to-be-true/)) |
@@ -299,7 +299,7 @@ It fixes how purchases *reach* Meta. It doesn't change the rules Meta and Shopif
 
 ### Isn't Shopify's own Conversions API enough?
 
-For some stores, yes. At Maximum, the Facebook & Instagram app already sends the purchase from Shopify's servers. If you only advertise on Meta and your coverage is close to 1, you may not need more.
+For some stores, yes. With the Conversions API active, the Facebook & Instagram app already sends the purchase from Shopify's servers. If you only advertise on Meta and your coverage is close to 1, you may not need more.
 
 A server-side tagging setup adds four things the Shopify app doesn't:
 
@@ -322,7 +322,7 @@ Here's the setup, start to finish:
 2. **Create a free Tagioo account.** Add a container and choose your tracking subdomain.
 3. **Install the Tagioo app.** Get [Tagioo Server-Side Tracking from the Shopify App Store](https://apps.shopify.com/tagioo-tracking), sign in with your Tagioo account and click **Connect** next to your container. It adds the app pixel and the backend order webhook. No theme edits or code.
 4. **Import the server template.** Download it from the app, import it into your Server GTM container, then preview and publish.
-5. **Make Tagioo the Purchase owner for Meta.** Lower the Facebook & Instagram channel's data sharing for those events and keep the channel for your catalog and Shops, so purchases aren't sent twice.
+5. **Make Tagioo the Purchase owner for Meta.** Disconnect the Pixel under the Facebook & Instagram channel's **Share data settings** and keep the channel for your catalog and Shops, so purchases aren't sent twice.
 6. **Test one order.** Watch it arrive in Meta's Test Events and in your Tagioo event log, with the same order ID.
 
 This video walks through the whole Shopify setup:
@@ -362,9 +362,9 @@ If a single source in Events Manager is clearly *above* your orders, you have ex
 3. **GTM:** look for Meta Pixel tags in your web container.
 4. **Meta:** check the Event Setup Tool. That's Fix 2.
 
-**The fix:** Pick one owner for Purchase. That's either the Facebook & Instagram app at Maximum, or a server-side setup like Tagioo. Turn Purchase off everywhere else.
+**The fix:** Pick one owner for Purchase. That's either the Facebook & Instagram app, or a server-side setup like Tagioo. Turn Purchase off everywhere else.
 
-If Tagioo owns Purchase, lower the Facebook & Instagram channel's data sharing for those events and keep the channel for your catalog and Shops. Tagioo's browser and server copies share the order ID as event ID, so Meta counts each purchase once.
+If Tagioo owns Purchase, disconnect the Pixel under the Facebook & Instagram channel's **Share data settings** and keep the channel for your catalog and Shops. Tagioo's browser and server copies share the order ID as event ID, so Meta counts each purchase once.
 
 **How to check it worked:** A test order shows one browser and one server Purchase, with the same event ID. In **Event Details**, the **Event Deduplication** tab shows Meta merging them.
 
@@ -392,7 +392,7 @@ In one Shopify Community thread from October 2026, a merchant saw hundreds of Ad
 
 **Careful:** Meta drops events from any domain that isn't on the allow list, without warning. Add every domain your store and checkout use before you save.
 
-You can also open the [Meta Pixel Helper](https://chromewebstore.google.com/detail/meta-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc) on each site you own and look for your Pixel ID.
+You can also open [Meta Ads Data Advisor](https://chromewebstore.google.com/detail/meta-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc) on each site you own and look for your Pixel ID.
 
 ### Fix 4: Account for test orders and draft orders
 
@@ -506,7 +506,7 @@ Not sure where your store stands? Start with the free [Website Tracking Checker]
 
 ## Sources and further reading
 
-- [Shopify Help: Facebook data sharing](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing): what Standard, Enhanced and Maximum send, where to change the level, and the purchase value definition
+- [Shopify Help: Facebook data sharing](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing): what the app sends, what changed on November 11, 2026, and the purchase value definition
 - [Shopify Help: Checkout upgrade](https://help.shopify.com/en/manual/checkout-settings/checkout-extensibility/checkout-upgrade): Additional scripts and the Thank you page deadlines
 - [Shopify changelog: New default for pixel data sharing](https://changelog.shopify.com/posts/new-default-setting-for-pixel-data-sharing): Optimized vs Always on
 - [Shopify Help: Marketing reports](https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/report-types/default-reports/marketing-reports): attribution models, UTM parameters, which orders count
@@ -555,7 +555,7 @@ There's no official "normal" gap from Meta or Shopify. Track two ratios every we
 
 Partly. Safari limits how long tracking cookies last and removes Meta's click ID from some links, so the browser Pixel loses track of some buyers.
 
-Sending purchases from a server with customer details, through Shopify's Maximum data sharing or a server-side setup, helps Meta match more of them. Some will always stay unmatched.
+Sending purchases from a server with customer details, through Shopify's Facebook & Instagram app or a server-side setup, helps Meta match more of them. Some will always stay unmatched.
 
 ### Do I need a developer to fix this?
 

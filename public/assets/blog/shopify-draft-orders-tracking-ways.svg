@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">How was the draft paid?</title>
+<desc id="d">With an invoice link the customer pays in the checkout and the pixel sends a purchase. When you mark the draft as paid, no browser is involved and the pixel sees nothing.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">How was the draft paid?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">This decides whether your pixels see the order</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">INVOICE LINK</text>
+<rect x="48" y="144" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">You send the link</text>
+<text x="68" y="208" font-size="14" fill="#58585e">By email or chat</text>
+<line x1="392" y1="188" x2="425" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="144" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="451" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Customer pays</text>
+<text x="451" y="208" font-size="14" fill="#58585e">In your checkout</text>
+<line x1="774" y1="188" x2="807" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="144" width="339" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="833" y="180" font-size="17" font-weight="700" fill="#fff">Pixel sees it</text>
+<text x="833" y="208" font-size="14" fill="#fff">Purchase is sent</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">MARKED AS PAID</text>
+<rect x="48" y="292" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">You click a button</text>
+<text x="68" y="356" font-size="14" fill="#58585e">In Shopify admin</text>
+<line x1="392" y1="336" x2="425" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="292" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="451" y="328" font-size="17" font-weight="700" fill="#0c0c0e">No customer browser</text>
+<text x="451" y="356" font-size="14" fill="#58585e">Nobody opens a page</text>
+<line x1="774" y1="336" x2="807" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="292" width="339" height="88" rx="14" fill="#17171a" stroke="#17171a"/><text x="833" y="328" font-size="17" font-weight="700" fill="#fff">Pixel sees nothing</text>
+<text x="833" y="356" font-size="14" fill="#fff">A backend tool still can</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Source: Shopify Help Center, draft orders</text>
+</svg>

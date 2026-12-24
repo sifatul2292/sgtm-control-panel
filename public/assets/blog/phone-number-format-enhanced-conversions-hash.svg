@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">One plus sign, two different codes</title>
+<desc id="d">The number with a plus sign gives a code that starts with 36a2cef4ff9b. Without the plus sign the code starts with 413ba75461ab.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">One plus sign, two different codes</text>
+<text x="48" y="84" font-size="15" fill="#58585e">SHA-256 of the same phone number, written two ways</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">FOR GOOGLE AND TIKTOK</text>
+<rect x="48" y="144" width="530" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">+14155550123</text>
+<text x="68" y="208" font-size="14" fill="#58585e">With the plus sign</text>
+<line x1="583" y1="188" x2="616" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="144" width="530" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="642" y="180" font-size="17" font-weight="700" fill="#fff">36a2cef4ff9b...</text>
+<text x="642" y="208" font-size="14" fill="#fff">The code starts like this</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">FOR META</text>
+<rect x="48" y="292" width="530" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">14155550123</text>
+<text x="68" y="356" font-size="14" fill="#58585e">Digits only</text>
+<line x1="583" y1="336" x2="616" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="292" width="530" height="88" rx="14" fill="#17171a" stroke="#17171a"/><text x="642" y="328" font-size="17" font-weight="700" fill="#fff">413ba75461ab...</text>
+<text x="642" y="356" font-size="14" fill="#fff">Nothing in common</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Real SHA-256 codes of a fictional number, shortened</text>
+</svg>

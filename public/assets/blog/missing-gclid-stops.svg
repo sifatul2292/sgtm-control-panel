@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Where can the GCLID get lost?</title>
+<desc id="d">At the ad click auto-tagging may be off. At the redirect the ID may be dropped. On the landing page the tag or consent may be missing. At the purchase the checkout may be on another domain.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Where can the GCLID get lost?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">It has to survive every stop</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">STOP</text>
+<rect x="48" y="144" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">1. Ad click</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Google adds gclid</text>
+<rect x="330" y="144" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="350" y="180" font-size="17" font-weight="700" fill="#0c0c0e">2. Redirect</text>
+<text x="350" y="208" font-size="14" fill="#58585e">Address may change</text>
+<rect x="612" y="144" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="632" y="180" font-size="17" font-weight="700" fill="#0c0c0e">3. Landing page</text>
+<text x="632" y="208" font-size="14" fill="#58585e">Tag saves the ID</text>
+<rect x="894" y="144" width="258" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="914" y="180" font-size="17" font-weight="700" fill="#0c0c0e">4. Purchase</text>
+<text x="914" y="208" font-size="14" fill="#58585e">Tag sends it back</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">WHAT GOES WRONG</text>
+<rect x="48" y="292" width="258" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Auto-tagging off</text>
+<text x="68" y="356" font-size="14" fill="#0c0c0e">No ID to begin with</text>
+<rect x="330" y="292" width="258" height="88" rx="14" fill="#17171a" stroke="#17171a"/><text x="350" y="328" font-size="17" font-weight="700" fill="#fff">Query removed</text>
+<text x="350" y="356" font-size="14" fill="#fff">The ID is dropped</text>
+<rect x="612" y="292" width="258" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="632" y="328" font-size="17" font-weight="700" fill="#0c0c0e">No tag or consent</text>
+<text x="632" y="356" font-size="14" fill="#0c0c0e">Nothing is saved</text>
+<rect x="894" y="292" width="258" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="914" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Other domain</text>
+<text x="914" y="356" font-size="14" fill="#0c0c0e">Cookie not found</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Source: Google Ads Help, how Google Ads tracks website conversions</text>
+</svg>

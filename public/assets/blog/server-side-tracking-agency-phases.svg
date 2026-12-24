@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">A project with an end</title>
+<desc id="d">The project has five phases: audit, plan, setup, test and handover. After that there is a monthly check.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">A project with an end</text>
+<text x="48" y="84" font-size="15" fill="#58585e">And one small routine that stays</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">PROJECT</text>
+<rect x="48" y="144" width="186" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Audit</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Find the gap</text>
+<line x1="239" y1="188" x2="272" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="278" y="144" width="186" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="298" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Plan</text>
+<text x="298" y="208" font-size="14" fill="#58585e">Confirm values</text>
+<line x1="468" y1="188" x2="501" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="507" y="144" width="186" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="527" y="180" font-size="17" font-weight="700" fill="#fff">Setup</text>
+<text x="527" y="208" font-size="14" fill="#fff">Your template</text>
+<line x1="698" y1="188" x2="731" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="737" y="144" width="186" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="757" y="180" font-size="17" font-weight="700" fill="#fff">Test</text>
+<text x="757" y="208" font-size="14" fill="#fff">Three real orders</text>
+<line x1="927" y1="188" x2="960" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="966" y="144" width="186" height="88" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="986" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Handover</text>
+<text x="986" y="208" font-size="14" fill="#a83400">List and rules</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">EVERY MONTH</text>
+<rect x="48" y="292" width="1104" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Check</text>
+<text x="68" y="356" font-size="14" fill="#58585e">Compare orders with platforms, test, send a short message</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Overview by Tagioo</text>
+</svg>

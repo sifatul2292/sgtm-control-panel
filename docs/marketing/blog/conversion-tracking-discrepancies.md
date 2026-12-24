@@ -6,7 +6,7 @@ category: Troubleshooting
 art: bars | Your store = 100 | GA4 = 93 | Ad platform = 64 | ~ Example numbers
 keyword: conversion tracking discrepancies
 published: 2026-10-12
-updated: 2026-10-20
+updated: 2026-12-24
 summary: "Not every reporting gap is a broken tag. How to tell normal attribution differences from missing or duplicate conversions."
 related: ad-blocker-tracking-loss, meta-capi-deduplication-checklist, ga4-server-side-tracking
 featured: false
@@ -134,7 +134,7 @@ Shopify and Meta disagree for some of the same reasons, plus a few of their own.
 
 **3. Meta can model conversions.** When it can't observe a sale directly, for example after an iOS opt-out, Meta can estimate it. Those estimates show up in Ads Manager, not in your order list.
 
-**4. Not every purchase reaches Meta.** If your setup only uses the browser Pixel, ad blockers and lost thank-you pages can drop events. On Shopify, the Facebook & Instagram app's **Standard** data-sharing level uses only the Pixel; **Enhanced** and **Maximum** add the Conversions API ([Shopify's data-sharing help](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing)).
+**4. Not every purchase reaches Meta.** If your setup only uses the browser Pixel, ad blockers and lost thank-you pages can drop events. On Shopify, the Facebook & Instagram app now uses the Pixel and the Conversions API together. The exception is an older installation that was set to **Standard** or turned off before November 11, 2026: it still sends no server events ([Shopify's data-sharing help](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing)).
 
 **5. Some purchases get counted twice.** If the Pixel and the Conversions API don't share an `event_id`, one order can become two Meta purchases.
 

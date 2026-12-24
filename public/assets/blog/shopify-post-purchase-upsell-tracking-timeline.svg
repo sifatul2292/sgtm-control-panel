@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">The upsell comes one step too late</title>
+<desc id="d">The customer pays $50. The offer page opens and the pixel sends $50. The customer adds socks for $20. The thank-you page sends no second event. Shopify shows $70, the ad platforms show $50.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">The upsell comes one step too late</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Example: shoes for $50, then socks for $20</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">WHAT HAPPENS</text>
+<rect x="48" y="144" width="243" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">1. Payment</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Shoes, $50</text>
+<line x1="296" y1="188" x2="329" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="335" y="144" width="243" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="355" y="180" font-size="17" font-weight="700" fill="#fff">2. Offer page</text>
+<text x="355" y="208" font-size="14" fill="#fff">Pixel sends $50</text>
+<line x1="583" y1="188" x2="616" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="144" width="243" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="642" y="180" font-size="17" font-weight="700" fill="#0c0c0e">3. Says yes</text>
+<text x="642" y="208" font-size="14" fill="#58585e">Socks, $20 more</text>
+<line x1="870" y1="188" x2="903" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="909" y="144" width="243" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="929" y="180" font-size="17" font-weight="700" fill="#0c0c0e">4. Thank-you page</text>
+<text x="929" y="208" font-size="14" fill="#58585e">No second event</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">WHAT YOU SEE</text>
+<rect x="48" y="292" width="530" height="88" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Shopify</text>
+<text x="68" y="356" font-size="14" fill="#a83400">One order, $70</text>
+<rect x="622" y="292" width="530" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="642" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Meta and Google</text>
+<text x="642" y="356" font-size="14" fill="#0c0c0e">One purchase, $50</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Illustrative numbers. Source: Shopify developer docs, checkout_completed</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 482" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Before and after the upgrade</title>
+<desc id="d">Before the upgrade, Tag Manager loads a separate Google tag script that sends events to GA4 and Google Ads. After it, destination tags send events directly.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="482" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Before and after the upgrade</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Your event tags stay. The extra Google script goes.</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">BEFORE</text>
+<rect x="48" y="144" width="339" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Tag Manager</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Your web container</text>
+<line x1="392" y1="199" x2="425" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="144" width="339" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="451" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Google tag script</text>
+<text x="451" y="208" font-size="14" fill="#0c0c0e">Loads separately</text>
+<text x="451" y="230" font-size="14" fill="#0c0c0e">for GA4 and Ads</text>
+<line x1="774" y1="199" x2="807" y2="199" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="144" width="339" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="833" y="180" font-size="17" font-weight="700" fill="#fff">GA4 and Google Ads</text>
+<text x="833" y="208" font-size="14" fill="#fff">Receive the events</text>
+<text x="48" y="296" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">AFTER</text>
+<rect x="48" y="314" width="530" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="68" y="350" font-size="17" font-weight="700" fill="#fff">Tag Manager</text>
+<text x="68" y="378" font-size="14" fill="#fff">Destination tags and</text>
+<text x="68" y="400" font-size="14" fill="#fff">one Settings tab</text>
+<line x1="583" y1="369" x2="616" y2="369" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="622" y="314" width="530" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="642" y="350" font-size="17" font-weight="700" fill="#fff">GA4 and Google Ads</text>
+<text x="642" y="378" font-size="14" fill="#fff">Receive the events directly</text>
+<text x="48" y="462" font-size="13" fill="#6e6e76">Source: Google Tag Manager Help, optimize your container</text>
+</svg>

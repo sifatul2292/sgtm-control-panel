@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 438" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">First order and renewal</title>
+<desc id="d">A first order comes from a visit and the pixel sends a purchase. A renewal is charged without a visit. Both create a paid order.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="438" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">First order and renewal</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Both end as a paid order</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">FIRST ORDER</text>
+<rect x="48" y="144" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Customer visits</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Opens your store</text>
+<line x1="392" y1="188" x2="425" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="144" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="451" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Thank-you page</text>
+<text x="451" y="208" font-size="14" fill="#58585e">Pixel sends purchase</text>
+<line x1="774" y1="188" x2="807" y2="188" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="144" width="339" height="88" rx="14" fill="#d44200" stroke="#d44200"/><text x="833" y="180" font-size="17" font-weight="700" fill="#fff">Paid order</text>
+<text x="833" y="208" font-size="14" fill="#fff">A new customer</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">RENEWAL</text>
+<rect x="48" y="292" width="339" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Card is charged</text>
+<text x="68" y="356" font-size="14" fill="#58585e">By your subscription app</text>
+<line x1="392" y1="336" x2="425" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="431" y="292" width="339" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="451" y="328" font-size="17" font-weight="700" fill="#0c0c0e">No visit, no page</text>
+<text x="451" y="356" font-size="14" fill="#0c0c0e">Pixel sees nothing</text>
+<line x1="774" y1="336" x2="807" y2="336" stroke="#58585e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="813" y="292" width="339" height="88" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="833" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Paid order</text>
+<text x="833" y="356" font-size="14" fill="#a83400">Same customer again</text>
+<text x="48" y="418" font-size="13" fill="#6e6e76">Source: Shopify developer docs, subscription contracts</text>
+</svg>

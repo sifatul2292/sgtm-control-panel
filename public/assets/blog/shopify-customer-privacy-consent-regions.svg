@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Same pixel, two rules</title>
+<desc id="d">In opt-in regions pixels wait until the visitor accepts. In opt-out regions pixels run until the visitor opts out.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="460" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">Same pixel, two rules</text>
+<text x="48" y="84" font-size="15" fill="#58585e">What happens when a new visitor arrives</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">OPT-IN, FOR EXAMPLE THE EEA AND UK</text>
+<rect x="48" y="144" width="352" height="88" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Page opens</text>
+<text x="68" y="208" font-size="14" fill="#58585e">Pixels wait</text>
+<rect x="424" y="144" width="352" height="88" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="444" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Visitor accepts</text>
+<text x="444" y="208" font-size="14" fill="#a83400">Pixels run</text>
+<rect x="800" y="144" width="352" height="88" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="820" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Visitor refuses</text>
+<text x="820" y="208" font-size="14" fill="#0c0c0e">Pixels stay off</text>
+<text x="48" y="274" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">OPT-OUT, FOR EXAMPLE SEVERAL US STATES</text>
+<rect x="48" y="292" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="68" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Page opens</text>
+<text x="68" y="356" font-size="14" fill="#58585e">Pixels run</text>
+<rect x="424" y="292" width="352" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="444" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Visitor does nothing</text>
+<text x="444" y="356" font-size="14" fill="#a83400">Pixels keep running</text>
+<rect x="800" y="292" width="352" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="820" y="328" font-size="17" font-weight="700" fill="#0c0c0e">Visitor opts out</text>
+<text x="820" y="356" font-size="14" fill="#0c0c0e">Pixels follow the</text>
+<text x="820" y="378" font-size="14" fill="#0c0c0e">data sale setting</text>
+<text x="48" y="440" font-size="13" fill="#6e6e76">Source: Shopify Help Center, customer privacy settings</text>
+</svg>

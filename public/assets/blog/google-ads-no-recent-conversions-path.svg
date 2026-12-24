@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 482" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What does your test show?</title>
+<desc id="d">If the conversion fires, the tag works: check ad traffic and click ID. If the page connects but no conversion fires, fix the trigger or label. If it cannot connect, install the tag.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="482" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="22" font-weight="700" fill="#0c0c0e">What does your test show?</text>
+<text x="48" y="84" font-size="15" fill="#58585e">Place one test order with Tag Assistant open</text>
+<text x="48" y="126" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">YOU SEE</text>
+<rect x="48" y="144" width="352" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="68" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Conversion fires</text>
+<text x="68" y="208" font-size="14" fill="#a83400">With value and</text>
+<text x="68" y="230" font-size="14" fill="#a83400">order ID</text>
+<rect x="424" y="144" width="352" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/><text x="444" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Page, no conversion</text>
+<text x="444" y="208" font-size="14" fill="#58585e">Tag Assistant is</text>
+<text x="444" y="230" font-size="14" fill="#58585e">connected</text>
+<rect x="800" y="144" width="352" height="110" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/><text x="820" y="180" font-size="17" font-weight="700" fill="#0c0c0e">Nothing at all</text>
+<text x="820" y="208" font-size="14" fill="#0c0c0e">It cannot connect</text>
+<text x="820" y="230" font-size="14" fill="#0c0c0e">to the page</text>
+<text x="48" y="296" font-size="15" font-weight="700" letter-spacing="2" fill="#a83400">SO</text>
+<rect x="48" y="314" width="352" height="110" rx="14" fill="#ffe9df" stroke="#ffb48c"/><text x="68" y="350" font-size="17" font-weight="700" fill="#0c0c0e">The tag works</text>
+<text x="68" y="378" font-size="14" fill="#a83400">Check ad traffic</text>
+<text x="68" y="400" font-size="14" fill="#a83400">and the click ID</text>
+<rect x="424" y="314" width="352" height="110" rx="14" fill="#d44200" stroke="#d44200"/><text x="444" y="350" font-size="17" font-weight="700" fill="#fff">Fix the trigger</text>
+<text x="444" y="378" font-size="14" fill="#fff">or the conversion</text>
+<text x="444" y="400" font-size="14" fill="#fff">label</text>
+<rect x="800" y="314" width="352" height="110" rx="14" fill="#17171a" stroke="#17171a"/><text x="820" y="350" font-size="17" font-weight="700" fill="#fff">Install the tag</text>
+<text x="820" y="378" font-size="14" fill="#fff">It is not on</text>
+<text x="820" y="400" font-size="14" fill="#fff">that page</text>
+<text x="48" y="462" font-size="13" fill="#6e6e76">Source: Google Ads Help, Tag Assistant for inactive conversions</text>
+</svg>

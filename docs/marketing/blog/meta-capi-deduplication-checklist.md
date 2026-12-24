@@ -6,7 +6,7 @@ category: Meta
 art: pair | Meta Pixel = 4821 | Conversions API = 4821 | Counted once
 keyword: meta capi deduplication
 published: 2026-10-12
-updated: 2026-11-26
+updated: 2026-12-24
 summary: "Why Pixel + CAPI can double count purchases, how Meta's event_id matching works, and a 7-step checklist to prove each sale counts once."
 related: meta-conversions-api, meta-capi-woocommerce, conversion-tracking-discrepancies
 featured: false
@@ -145,7 +145,7 @@ Open Meta's **Test Events** tool first, and add its `test_event_code` to your se
 
 ### Step 3: Check the browser event
 
-Use the Meta Pixel Helper extension or your browser's network tab. Find the Purchase request and note its `eid` (event ID) and event name.
+Use the Meta Ads Data Advisor extension (the former Meta Pixel Helper) or your browser's network tab. Find the Purchase request and note its `eid` (event ID) and event name.
 
 ### Step 4: Check the server event
 

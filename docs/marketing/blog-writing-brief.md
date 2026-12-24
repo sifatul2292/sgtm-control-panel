@@ -138,6 +138,15 @@ A final section titled exactly `## Frequently asked questions` with `### Questio
   Enterprise $100. Paid plans have a 3-day free trial. Link to `/pricing` for limits.
 - Support: hello@tagioo.com.
 
+## Facts that changed lately (checked 2026-12-24)
+
+- Shopify removed the Standard / Enhanced / Maximum data sharing levels for Meta on 2026-11-11.
+- Meta Pixel Helper is now called Meta Ads Data Advisor.
+- Elevar belongs to Audiense and also appears as "Audiense Online (Elevar)".
+- Tagioo's purchase gap alert compares today with the 7-day average. Dashboard only, no email, not orders against purchases.
+- Tagioo's Shopify app sends the product ID (not the variant ID), and treats renewals, manually paid drafts and POS orders as missed sales.
+- Don't put quotation marks inside an image caption: the build stops with "Cannot parse this Markdown line".
+
 ## Existing slugs (safe to link)
 
 server-side-tracking-explained, tagioo-server-side-tracking-setup,
@@ -150,4 +159,38 @@ tiktok-events-api, ga4-server-side-tracking, shopify-server-side-tracking,
 google-ads-server-side-tracking, meta-purchases-not-matching-shopify,
 conversions-api-access-token, google-tag-gateway-vs-server-side-tagging, event-match-quality,
 ga4-unassigned-traffic, enhanced-conversions-not-working, gtm-server-side-preview,
-test-shopify-conversion-tracking
+test-shopify-conversion-tracking,
+meta-attribution-settings, attribution-windows-meta-google-tiktok-ga4,
+ga4-data-thresholding, ga4-key-events-vs-google-ads-conversions,
+utm-parameters-ecommerce, google-ads-duplicate-conversions, missing-gclid,
+google-ads-cart-data, google-ads-offline-conversion-import, meta-advanced-matching,
+phone-number-format-enhanced-conversions, google-ads-no-recent-conversions,
+google-consent-mode-v2-basic-vs-advanced, gtm-tag-not-firing, google-tag-assistant,
+gtm-ecommerce-data-layer, ga4-ecommerce-events, server-side-gtm-custom-domain,
+server-side-gtm-clients, server-side-gtm-transformations, gtm-container-import-problems,
+gtm-container-audit, shopify-facebook-data-sharing, shopify-ga4-setup,
+shopify-google-ads-conversion-tracking, shopify-customer-privacy-consent,
+shopify-post-purchase-upsell-tracking, shopify-draft-orders-tracking,
+subscription-order-tracking, shopify-web-pixels-checkout-tracking,
+headless-shopify-tracking, woocommerce-ga4-setup,
+woocommerce-google-ads-conversion-tracking, woocommerce-caching-tracking-problems,
+meta-pixel-helper-errors, chatgpt-ads-conversion-tracking,
+meta-pixel-not-working-shopify, meta-pixel-not-working-woocommerce,
+meta-capi-not-working, meta-purchase-value-wrong, meta-catalog-content-id-mismatch,
+multiple-meta-pixels, meta-health-wellness-restrictions, tiktok-pixel-not-working,
+tiktok-pixel-vs-events-api, tiktok-ttclid-match-quality, stape-vs-elevar,
+taggrs-alternative, server-side-tracking-tools, cloudflare-zaraz-vs-server-side-gtm,
+self-hosted-server-side-gtm-docker, nextjs-server-side-tracking,
+laravel-server-side-tracking, check-server-side-tracking, server-side-tracking-gdpr,
+server-side-tracking-cookies, conversions-api-crm, conversions-api-wordpress,
+bot-traffic-ga4-ads, server-side-tracking-agency, missing-purchases-thank-you-page,
+server-side-tracking-checklist, server-side-tracking-mistakes, server-side-tracking-roi,
+first-party-vs-third-party-cookies, cross-device-tracking,
+black-friday-tracking-checklist,
+meta-capi-google-tag-manager, conversions-api-cost, meta-pixel-vs-conversions-api,
+server-side-tagging-vs-tracking, meta-capi-parameters, conversions-api-gateway,
+server-side-tracking-consent-mode, cash-on-delivery-conversion-tracking, ga4-duplicate-purchases,
+tiktok-events-api-errors, google-ads-conversion-linker, gtm-destination-tags,
+ga4-payment-gateway-referrals, ga4-not-tracking-purchases, ga4-not-set,
+ga4-direct-traffic, ga4-cross-domain-tracking, ga4-debugview-not-working,
+google-ads-primary-vs-secondary-conversions, meta-standard-events

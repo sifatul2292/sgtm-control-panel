@@ -6,7 +6,7 @@ category: Meta
 art: marks | + event_id = same as the Pixel | + em, ph = hashed email and phone | + fbp, fbc = never hashed
 keyword: meta conversions api
 published: 2026-10-24
-updated: 2026-10-24
+updated: 2026-12-24
 summary: "How the Meta Conversions API works, the five ways to set it up, and how to get deduplication and match quality right."
 related: meta-capi-deduplication-checklist, meta-capi-woocommerce, server-side-gtm-setup
 featured: false
@@ -65,6 +65,8 @@ They're two delivery paths for the same events. Here's how they compare:
 | Backend and offline events | No | Yes (renewals, phone orders, CRM stages) |
 | Who controls the payload | Mostly Meta's script | You decide exactly what leaves your systems |
 
+> **Recommended article:** [Meta Pixel vs Conversions API: which do you need?](/blog/meta-pixel-vs-conversions-api)
+
 ## Why do advertisers use the Conversions API?
 
 There are four good reasons, and one claim to be careful with.
@@ -117,7 +119,7 @@ It's the easiest start. The trade-off, according to [PPC Land's coverage](https:
 
 Most ecommerce platforms offer a built-in Meta connection.
 
-On Shopify, the Facebook & Instagram app's **Enhanced** and **Maximum** data-sharing levels use the Conversions API, while **Standard** uses only the Pixel ([Shopify's data-sharing help](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing)).
+On Shopify, the Facebook & Instagram app uses the Conversions API once you connect your Pixel. Shopify removed the Standard, Enhanced and Maximum levels on November 11, 2026. Stores that had chosen **Standard** before that date still send no server events ([Shopify's data-sharing help](https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing)).
 
 The catch is visibility. You don't always see the payload, and adding a second integration later can create duplicates. Store-specific guides: [Meta CAPI for WooCommerce](/blog/meta-capi-woocommerce) and [Shopify server-side tracking](/blog/shopify-server-side-tracking).
 
@@ -142,6 +144,8 @@ The big win: the *same* incoming event can also feed [GA4](/blog/ga4-server-side
 ### Direct API integration
 
 With engineers and unusual needs, you can call the API directly. You'll own hashing, retries, batching, error handling, token storage and Graph API version upgrades, so be honest about who maintains it.
+
+> **Recommended article:** [Meta CAPI with Google Tag Manager: setup guide](/blog/meta-capi-google-tag-manager)
 
 ## Which parameters does a Conversions API event need?
 
