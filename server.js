@@ -6326,6 +6326,8 @@ function normalizeOrderPayload(body) {
     containerId,
     orderType,
     source: String(body.source || "webhook"),
+    // Shopify's own order source, sent by the Shopify app (see orderRecoverySourceSkipReason).
+    sourceName: String(body.source_name || "").trim().slice(0, 200),
     // Customer identifiers for purchase-recovery match quality. Captured so the
     // server-side forward can pass the real customer IP (and, later, hashed
     // email/phone) to Meta instead of the panel server's own IP.
@@ -6503,7 +6505,7 @@ async function addOrderWebhookLocked(body) {
   // only the measurement id + sGTM domain. (apiSecret was required here when the
   // forward used Measurement Protocol; keeping it gated on apiSecret silently
   // disabled recovery for any tenant that never set one.)
-  const shouldForward =
+  const forwardable =
     index === -1 &&
     !alreadyForwarded &&
     order.amount > 0 &&
@@ -6511,6 +6513,16 @@ async function addOrderWebhookLocked(body) {
     tracking &&
     tracking.measurementId &&
     tracking.domain;
+  // Decided here, not in runOrderRecovery, so it also covers the immediate sends
+  // below (tenants outside ORDER_RECOVERY_DEDUP_TENANTS, or no event store).
+  const sourceSkipReason = forwardable ? orderRecoverySourceSkipReason(order) : "";
+  if (sourceSkipReason) {
+    const stored = data.orders[data.orders.length - 1];
+    stored.recoverySkippedAt = acceptedAt;
+    stored.recoverySkipReason = sourceSkipReason;
+    console.log(`[orders] purchase recovery skipped for ${order.id} (${order.tenantId}): ${sourceSkipReason}, source_name=${JSON.stringify(order.sourceName)}`);
+  }
+  const shouldForward = forwardable && !sourceSkipReason;
   // With the event store available, recovery waits ORDER_RECOVERY_DELAY_MS and
   // then fires only if the browser/app-pixel purchase for this transaction never
   // reached sGTM (see runOrderRecovery). Without it there is nothing to check
@@ -6553,6 +6565,27 @@ const ORDER_RECOVERY_DEDUP_TENANTS = String(process.env.ORDER_RECOVERY_DEDUP_TEN
   .split(",").map((id) => id.trim()).filter(Boolean);
 function orderRecoveryDedupEnabled(tenantId) {
   return ORDER_RECOVERY_DEDUP_TENANTS.includes("*") || ORDER_RECOVERY_DEDUP_TENANTS.includes(String(tenantId || ""));
+}
+
+// Shopify orders that never had a shopper in an online checkout, so a missing
+// pixel purchase is expected and recovery must not report one. Returns the skip
+// reason, or "" to recover as usual.
+// - pos / shopify_draft_order: reserved Shopify values. A draft carries the
+//   second when staff complete it in the admin; when the customer pays the
+//   invoice link, it goes through the web checkout and arrives as "web".
+// - subscription_contract*: renewals charged by a subscription app (the first
+//   order is "web"). Shopify does not version this value and changed it once, to
+//   subscription_contract_checkout_one in October 2025, hence the prefix match.
+// Selling plan IDs and tags can't replace this: first orders carry them too.
+// Anything else is recovered: "web", an app ID (headless storefronts and other
+// sales channels), and orders from app versions that send no source_name.
+function orderRecoverySourceSkipReason(order) {
+  if (order.source !== "tagioo-shopify-app") return "";
+  const sourceName = String(order.sourceName || "").trim().toLowerCase();
+  if (sourceName === "pos") return "pos_order";
+  if (sourceName === "shopify_draft_order") return "draft_marked_paid";
+  if (sourceName.startsWith("subscription_contract")) return "subscription_renewal";
+  return "";
 }
 
 function escapeRegExp(value) {

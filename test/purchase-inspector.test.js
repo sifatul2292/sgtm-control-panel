@@ -65,3 +65,14 @@ test('registrations and trials appear separately without changing purchase total
   assert.match(badge.textContent, /^1 tracked/);
   assert.equal(context.normalizeEventName('generate_lead'), 'Lead');
 });
+test('orders skipped by source are explained and do not count as a tracking gap', () => {
+  const { context, inspector } = harness();
+  const states = [];
+  context.els.purchaseInspectorBadge.classList.add = (state) => states.push(state);
+  const orders = (reasons) => ({ rawToday: reasons.map((recoverySkipReason) => ({ recoverySkipReason })), today: { count: reasons.length } });
+  context.renderPurchaseInspector({ ...data([event(1)]), orders: orders(['pixel_purchase_seen', 'pos_order', 'pos_order', 'subscription_renewal', 'draft_marked_paid']) });
+  assert.match(inspector.innerHTML, /Not sent as purchases: 2 POS orders, 1 draft order paid in the admin, 1 subscription renewal\./);
+  context.renderPurchaseInspector({ ...data([event(1)]), orders: orders(['pixel_purchase_seen', undefined]) });
+  assert.doesNotMatch(inspector.innerHTML, /Not sent as purchases/);
+  assert.deepEqual(states, ['ok', 'warn']);
+});

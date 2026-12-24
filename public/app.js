@@ -1291,6 +1291,22 @@ function dhakaDateKey(ts = Date.now()) {
   return new Date(ts + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+// Paid Shopify orders the server left out of purchase recovery because no shopper
+// went through the online checkout (orderRecoverySourceSkipReason in server.js).
+const RECOVERY_SOURCE_SKIP_LABELS = {
+  pos_order: ["POS order", "POS orders"],
+  draft_marked_paid: ["draft order paid in the admin", "draft orders paid in the admin"],
+  subscription_renewal: ["subscription renewal", "subscription renewals"]
+};
+function sourceSkippedOrders(data) {
+  const orders = (data.orders?.rawToday || []).filter((order) => RECOVERY_SOURCE_SKIP_LABELS[order.recoverySkipReason]);
+  const parts = Object.entries(RECOVERY_SOURCE_SKIP_LABELS).map(([reason, [one, many]]) => {
+    const count = orders.filter((order) => order.recoverySkipReason === reason).length;
+    return count ? `${count} ${count === 1 ? one : many}` : "";
+  }).filter(Boolean);
+  return { count: orders.length, text: parts.join(", ") };
+}
+
 function renderPurchaseInspector(data) {
   const query = els.purchaseSearch.value.trim().toLowerCase();
   // Calendar-day ranges anchored to Dhaka midnight, not rolling milliseconds,
@@ -1336,18 +1352,23 @@ function renderPurchaseInspector(data) {
   const realOrders = Number(data.orders?.today?.count);
   const showOrders = purchaseRange === "day" && Number.isFinite(realOrders) && realOrders > 0;
   const realPart = showOrders ? ` · ${realOrders} order${realOrders === 1 ? "" : "s"}` : "";
+  // Orders skipped on purpose are not a tracking gap, so they don't turn the badge.
+  const skipped = showOrders ? sourceSkippedOrders(data) : { count: 0, text: "" };
+  const skippedNote = skipped.count
+    ? `<p class="empty-log">Not sent as purchases: ${escapeHtml(skipped.text)}. No shopper went through your online checkout for ${skipped.count === 1 ? "this order" : "these orders"}.</p>`
+    : "";
   els.purchaseInspectorBadge.className = "badge";
   els.purchaseInspectorBadge.classList.add(
-    rows.length && (!showOrders || rows.length >= realOrders) ? "ok" : "warn"
+    rows.length && (!showOrders || rows.length >= realOrders - skipped.count) ? "ok" : "warn"
   );
   els.purchaseInspectorBadge.textContent = `${rows.length} tracked · ${rangeWord}${realPart}`;
 
   if (!rows.length) {
-    els.purchaseInspector.innerHTML = '<div class="empty-log">No purchase, registration or trial requests matched.</div>';
+    els.purchaseInspector.innerHTML = `${skippedNote}<div class="empty-log">No purchase, registration or trial requests matched.</div>`;
     return;
   }
 
-  els.purchaseInspector.innerHTML = `
+  els.purchaseInspector.innerHTML = `${skippedNote}
     <div class="purchase-table-wrap"><table class="purchase-table">
       <thead><tr><th>Date</th><th>Conversion</th><th>Transaction ID</th><th>Client</th><th>Domain</th><th>Status</th><th>Requests</th><th>More</th></tr></thead>
       <tbody>${rows.map((item, index) => {
