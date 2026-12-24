@@ -5,8 +5,8 @@ description: "Server-side tracking mistakes cost money quietly: double purchases
 category: Troubleshooting
 art: marks | - Old pixel still on = Counts twice | - Nobody watches = Silent failure | + One test order = Finds most of them
 keyword: server-side tracking mistakes
-published: 2027-03-24
-updated: 2027-03-24
+published: 2099-01-01
+updated: 2099-01-01
 summary: "The worst tracking mistake isn't the one that breaks everything. It's the one that looks great."
 related: server-side-tracking-checklist, meta-capi-deduplication-checklist, conversion-tracking-discrepancies
 featured: false
@@ -182,9 +182,12 @@ Tagioo prevents some of these mistakes and shows you others:
 - The templates use the **order ID as the event ID** in the browser and on the server.
 - The server passes on the visitor's details, and formats email and phone.
 - **Event Logs** and **Conversion Inspector** show single orders, so you can find doubles.
+- On Shopify, the backup purchase **leaves out** cash register orders, drafts you mark as paid, and orders that Shopify labels as subscription renewals (4).
 - A **purchase gap alert** in the dashboard warns you when today's purchases are heading for less than half of your seven-day average. It isn't sent by email, so somebody has to look.
 
-These stay your job: turning off old pixels (1), connecting your cookie banner (9) and publishing both containers (8). Also, renewals and manually paid drafts on Shopify can currently be reported as purchases (4). Ask us before you go live if you have many of them.
+These stay your job: turning off old pixels (1), connecting your cookie banner (9) and publishing both containers (8).
+
+Subscription renewals on WooCommerce can still be reported as purchases. So can Shopify renewals that a subscription app creates like normal orders. Ask us before you go live if you have many of them.
 
 Go through the test with your own orders on the [Free plan](/pricing).
 

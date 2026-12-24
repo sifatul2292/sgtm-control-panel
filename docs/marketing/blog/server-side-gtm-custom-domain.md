@@ -4,8 +4,8 @@ description: "A server-side GTM custom domain, such as track.yourstore.com, make
 category: Google
 art: flow | Shopper = on yourstore.com | track.yourstore.com = your server | Google and Meta = get the events
 keyword: server-side gtm custom domain
-published: 2027-02-07
-updated: 2027-02-07
+published: 2027-02-10
+updated: 2027-02-10
 summary: "Without your own subdomain, you pay for server-side tracking and miss half of its benefit. One DNS record changes that."
 related: server-side-gtm-setup, safari-itp-ios-tracking,
 featured: false

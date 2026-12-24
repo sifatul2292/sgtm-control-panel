@@ -4,8 +4,8 @@ description: "Google Tag Assistant shows which Google tags fire on your store an
 category: Google
 art: steps | 1 = Connect your store | 2 = Place a test order | 3 = Read each event
 keyword: google tag assistant
-published: 2027-02-04
-updated: 2027-02-04
+published: 2099-01-01
+updated: 2099-01-01
 summary: "A free tool that lets you watch your tracking work, one click at a time. Here's how to test a full order with it."
 related: gtm-tag-not-firing, ga4-debugview-not-working, gtm-server-side-preview
 featured: false

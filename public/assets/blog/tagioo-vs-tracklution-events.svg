@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">200,000 events a month</title>
+<desc id="d">200,000 events a month List prices, without a special offer. One is in euros, the other in dollars. Tracklution: €159.20. Tagioo Starter: $30.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="300" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">200,000 events a month</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">List prices, without a special offer. One is in euros, the other in dollars.</text>
+<text x="48" y="156" font-size="18" font-weight="700" fill="#0c0c0e">Tracklution</text>
+<rect x="330" y="124" width="660" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="1006" y="157" font-size="20" font-weight="700" fill="#0c0c0e">€159.20</text>
+<text x="48" y="226" font-size="18" font-weight="700" fill="#0c0c0e">Tagioo Starter</text>
+<rect x="330" y="194" width="124.372" height="50" rx="8" fill="#d44200" stroke="#d44200"/>
+<text x="470.372" y="227" font-size="20" font-weight="700" fill="#0c0c0e">$30</text>
+<text x="48" y="278" font-size="13" font-weight="400" fill="#6e6e76">Tracklution: smallest paid plan with yearly billing plus €0.0008 per extra event, tracklution.com, December 24, 2026.</text>
+</svg>

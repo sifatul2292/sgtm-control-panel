@@ -5,8 +5,8 @@ description: "WooCommerce Google Ads conversion tracking: choose one method, sen
 category: Ecommerce
 art: marks | + Value and order ID = Clean data | - Two plugins = Double sales | - Fixed value = Blind bidding
 keyword: woocommerce google ads conversion tracking
-published: 2027-02-22
-updated: 2027-02-22
+published: 2027-01-26
+updated: 2027-01-26
 summary: "Google bids with the numbers you send. If every sale is worth $1, guess what it looks for."
 related: google-ads-duplicate-conversions, enhanced-conversions-not-working, woocommerce-ga4-setup
 featured: false

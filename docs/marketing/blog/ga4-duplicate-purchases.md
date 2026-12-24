@@ -4,8 +4,8 @@ description: "GA4 duplicate purchases usually come from two tags, a reloaded tha
 category: Troubleshooting
 art: marks | + Same order ID = counted once | - Empty order ID = sales disappear | - Two order IDs = counted twice
 keyword: ga4 duplicate purchases
-published: 2027-01-09
-updated: 2027-01-09
+published: 2027-01-22
+updated: 2027-01-22
 summary: "GA4 already removes repeat orders with the same ID. So if you still see doubles, one of four things is wrong. Here's how to tell which."
 related: conversion-tracking-discrepancies, ga4-server-side-tracking, woocommerce-purchase-tracking-checklist
 featured: false

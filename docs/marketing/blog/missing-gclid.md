@@ -4,8 +4,8 @@ description: "A missing GCLID means Google Ads can't connect a sale to its click
 category: Troubleshooting
 art: flow | Ad click = gclid in the link | Redirect = gclid is lost | Sale = nobody gets credit
 keyword: missing gclid
-published: 2027-01-27
-updated: 2027-01-27
+published: 2027-02-09
+updated: 2027-02-09
 summary: "One small code in your ad link connects a sale to a click. A single redirect can throw it away. Test yours in two minutes."
 related: google-ads-conversion-linker, google-ads-server-side-tracking, utm-parameters-ecommerce
 featured: false

@@ -3,10 +3,10 @@ title: "Shopify Web Pixels Explained: Checkout Tracking After Scripts"
 seoTitle: "Shopify Web Pixels: Checkout Tracking Explained"
 description: "Shopify web pixels are now the way to track the checkout. Learn what app pixels and custom pixels can see, which events they get and how to test them."
 category: Ecommerce
-art: flow | Shopper = Checkout | *Web pixel = Runs in a sandbox | Platforms = Meta, Google, TikTok
+art: flow | Shopper = Checkout | Web pixel = Runs in a sandbox | Platforms = Meta, Google, TikTok
 keyword: shopify web pixels
-published: 2027-02-19
-updated: 2027-02-19
+published: 2027-01-01
+updated: 2027-01-01
 summary: "Your tracking code used to run around freely. Now it lives in a box with a window."
 related: shopify-server-side-tracking, test-shopify-conversion-tracking, shopify-customer-privacy-consent
 featured: false
@@ -148,7 +148,7 @@ The [Tagioo app for Shopify](/shopify) installs an app pixel, so you don't write
 3. Import the container files and add your IDs.
 4. Place a test order. You'll find each step of the funnel in **Event Logs**.
 
-On paid plans, Tagioo also reads paid orders from Shopify and fills in the purchase if the browser copy never came.
+On paid plans, Tagioo also reads paid orders from Shopify and sends a backup copy of the purchase with the same order ID, in case the browser copy never came.
 
 ## Sources and further reading
 

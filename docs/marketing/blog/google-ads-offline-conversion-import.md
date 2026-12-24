@@ -1,16 +1,16 @@
 ---
-title: "Google Ads Offline Conversion Import: 2026 Guide"
+title: "Google Ads Offline Conversion Import: 2027 Guide"
 description: "Google Ads offline conversion import changed in 2026. See which method to use now, how to prepare your file, and why uploads fail, with a sheet you can copy."
 category: Lead generation
 art: flow | Ad click = Monday | Phone sale = Friday | Upload = Google learns
 keyword: google ads offline conversion import
-published: 2027-01-29
-updated: 2027-01-29
+published: 2027-02-26
+updated: 2027-02-26
 summary: "The lead came from an ad. The sale happened on the phone. Tell Google about it, and use the new method, not the 2023 tutorial."
 related: conversion-tracking-discrepancies, missing-gclid, enhanced-conversions-not-working
 featured: false
 ---
-# Google Ads Offline Conversion Import: 2026 Guide
+# Google Ads Offline Conversion Import: 2027 Guide
 
 Two keywords. The first brings 40 leads a month. The second brings 8.
 

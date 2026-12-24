@@ -1,16 +1,16 @@
 ---
-title: "How Much Does the Conversions API Cost? (2026)"
+title: "How Much Does the Conversions API Cost? (2027)"
 description: "Meta doesn't charge for the Conversions API. You pay for the server, app or developer that sends the events. See the real cost of all five ways to set it up."
 category: Meta
 art: marks | + Conversions API = $0 from Meta | + Meta-hosted setup = $0 | - Your own server = monthly bill
 keyword: conversions api cost
-published: 2027-01-02
-updated: 2027-01-02
+published: 2027-01-19
+updated: 2027-01-19
 summary: "The API is free. The thing that sends your events may not be. Compare five routes, from $0 to a developer's invoice."
 related: server-side-tagging-cost, meta-conversions-api, conversions-api-access-token
 featured: false
 ---
-# How Much Does the Conversions API Cost? (2026)
+# How Much Does the Conversions API Cost? (2027)
 
 One agency quotes you $1,500. An app wants $49 a month. A blog post says it's completely free.
 

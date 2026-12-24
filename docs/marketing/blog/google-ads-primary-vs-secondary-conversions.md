@@ -4,8 +4,8 @@ description: "Primary vs secondary conversions in Google Ads: primary ones steer
 category: Google
 art: marks | + Purchase = primary | + Add to cart = secondary | - Two purchase actions = double counting
 keyword: primary vs secondary conversions
-published: 2027-01-19
-updated: 2027-01-19
+published: 2027-02-12
+updated: 2027-02-12
 summary: "One wrong click here and Google spends your budget on people who add to cart and never buy. Check your settings in five minutes."
 related: google-ads-server-side-tracking, enhanced-conversions-not-working, google-ads-conversion-linker
 featured: false

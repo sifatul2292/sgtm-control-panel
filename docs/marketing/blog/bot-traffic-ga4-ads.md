@@ -5,8 +5,8 @@ description: "Bot traffic in GA4 and Google Ads can spoil your reports. Learn th
 category: Google
 art: marks | - 3,000 visits, 0 seconds = Not people | + Known bots = GA4 filters them | + Your server = Can check too
 keyword: bot traffic in ga4
-published: 2027-03-20
-updated: 2027-03-20
+published: 2099-01-01
+updated: 2099-01-01
 summary: "3,000 new visitors last night! All from one city, all stayed 0 seconds. How rude."
 related: ga4-direct-traffic, ga4-not-set, server-side-gtm-transformations
 featured: false

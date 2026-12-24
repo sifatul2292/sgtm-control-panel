@@ -4,8 +4,8 @@ description: "TikTok Events API not working? Read the code in the reply first. H
 category: Troubleshooting
 art: marks | + Code 0 = accepted | - Code 40002 = something in the event is wrong | - Code 40104 = token is empty
 keyword: tiktok events api not working
-published: 2027-01-10
-updated: 2027-01-10
+published: 2027-02-07
+updated: 2027-02-07
 summary: "Our own TikTok events were rejected for weeks and nothing told us. Here's how we found it, and how you can check yours in ten minutes."
 related: tiktok-events-api, gtm-server-side-preview, meta-capi-deduplication-checklist
 featured: false

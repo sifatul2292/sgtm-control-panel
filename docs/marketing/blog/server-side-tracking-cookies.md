@@ -5,9 +5,9 @@ description: "Does server-side tracking use cookies? In most stores, yes. See wh
 category: Privacy
 art: marks | + Cookie = Same visitor again | - No cookie = Every visit is a stranger | + Order data = Works without cookies
 keyword: does server-side tracking use cookies
-published: 2027-03-17
-updated: 2027-03-17
-summary: "\"Cookieless\" sounds modern. Then you ask how it knows that you've been here before."
+published: 2099-01-01
+updated: 2099-01-01
+summary: "'Cookieless' sounds modern. Then you ask how it knows that you've been here before."
 related: first-party-vs-third-party-cookies, safari-itp-ios-tracking, first-party-tracking
 featured: false
 ---

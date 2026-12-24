@@ -4,8 +4,8 @@ description: "Meta catalog match rate low or at 0%? Your events and your catalog
 category: Meta
 art: marks | - Event 7891 = Product ID | - Catalog 4455 = Variant ID | + Same ID = Match
 keyword: meta catalog match rate
-published: 2027-03-02
-updated: 2027-03-02
+published: 2027-02-18
+updated: 2027-02-18
 summary: "Your store calls the shoe 7891. Your catalog calls it 4455. Meta has never heard of either."
 related: meta-standard-events, meta-capi-parameters, shopify-facebook-data-sharing
 featured: false

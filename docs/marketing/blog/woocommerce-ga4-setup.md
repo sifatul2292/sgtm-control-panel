@@ -3,10 +3,10 @@ title: "WooCommerce GA4 Setup: Free, Tested and Without Double Sales"
 seoTitle: "WooCommerce GA4 Setup: A Step-by-Step Guide"
 description: "WooCommerce GA4 setup with the free official plugin: add your ID, pick the events, connect consent, test one order and avoid counting each sale twice."
 category: Ecommerce
-art: flow | WooCommerce = Your orders | *One plugin = Sends events | GA4 = Your reports
+art: flow | WooCommerce = Your orders | One plugin = Sends events | GA4 = Your reports
 keyword: woocommerce ga4 setup
-published: 2027-02-21
-updated: 2027-02-21
+published: 2027-02-03
+updated: 2027-02-03
 summary: "You need one plugin for this. The search finds more plugins than you have products."
 related: ga4-not-tracking-purchases, ga4-duplicate-purchases, woocommerce-purchase-tracking-checklist
 featured: false

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 588" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Which step can you trust with fast checkouts?</title>
+<desc id="d">Which step can you trust with fast checkouts? Use the solid ones for decisions. Product view: Trust it? Yes, Why It happens on your own page. Add to cart: Trust it? Mostly, Why Buy buttons can skip the cart. Checkout started: Trust it? No, Why Shop Pay runs on another page. Payment info added: Trust it? No, Why The wallet does this step. Purchase, with a server backup: Trust it? Yes, Why It comes from the order itself.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="588" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Which step can you trust with fast checkouts?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Use the solid ones for decisions.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">TRUST IT?</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">WHY</text>
+<rect x="48" y="150" width="1104" height="62" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#fff">Product view</text>
+<text x="304" y="186.5" font-size="17" font-weight="400" fill="#fff">Yes</text>
+<text x="736" y="186.5" font-size="17" font-weight="400" fill="#fff">It happens on your own page</text>
+<rect x="48" y="224" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="261" font-size="18" font-weight="700" fill="#0c0c0e">Add to cart</text>
+<text x="304" y="260.5" font-size="17" font-weight="400" fill="#0c0c0e">Mostly</text>
+<text x="736" y="260.5" font-size="17" font-weight="400" fill="#0c0c0e">Buy buttons can skip the cart</text>
+<rect x="48" y="298" width="1104" height="62" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="72" y="335" font-size="18" font-weight="700" fill="#0c0c0e">Checkout started</text>
+<text x="304" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">No</text>
+<text x="736" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">Shop Pay runs on another page</text>
+<rect x="48" y="372" width="1104" height="62" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="72" y="409" font-size="18" font-weight="700" fill="#0c0c0e">Payment info added</text>
+<text x="304" y="408.5" font-size="17" font-weight="400" fill="#0c0c0e">No</text>
+<text x="736" y="408.5" font-size="17" font-weight="400" fill="#0c0c0e">The wallet does this step</text>
+<rect x="48" y="446" width="1104" height="86" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="483" font-size="18" font-weight="700" fill="#fff">Purchase, with a</text>
+<text x="72" y="507.3" font-size="18" font-weight="700" fill="#fff">server backup</text>
+<text x="304" y="494.5" font-size="17" font-weight="400" fill="#fff">Yes</text>
+<text x="736" y="494.5" font-size="17" font-weight="400" fill="#fff">It comes from the order itself</text>
+</svg>

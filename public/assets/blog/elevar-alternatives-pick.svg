@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 672" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Which Elevar alternative fits you?</title>
+<desc id="d">Which Elevar alternative fits you? Four questions, from top to bottom. 1. Do you need Klaviyo, affiliates and monitoring in one tool? If yes: Stay with Elevar, Or compare Littledata and Analyzify. 2. Can you, or someone on your team, build tags in GTM? If yes: Look at Stape, Low price, a lot of freedom. 3. Do you want to avoid Google Tag Manager completely? If yes: Tracklution or Littledata, Connect, switch on, done. 4. Do you want a server container without building it? If yes: Look at Tagioo, Shopify and WooCommerce.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="672" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Which Elevar alternative fits you?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Four questions, from top to bottom.</text>
+<rect x="48" y="112" width="560" height="96" rx="14" fill="#fff" stroke="#17171a" stroke-width="2"/>
+<circle cx="92" cy="160" r="20" fill="#17171a"/>
+<text x="92" y="166" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="130" y="154" font-size="19" font-weight="600" fill="#0c0c0e">Do you need Klaviyo, affiliates and</text>
+<text x="130" y="180" font-size="19" font-weight="600" fill="#0c0c0e">monitoring in one tool?</text>
+<line x1="612" y1="160" x2="742" y2="160" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="676" y="148" font-size="15" font-weight="700" fill="#58585e" text-anchor="middle">YES</text>
+<rect x="750" y="112" width="402" height="96" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="778" y="156" font-size="21" font-weight="700" fill="#0c0c0e">Stay with Elevar</text>
+<text x="778" y="182" font-size="16" font-weight="400" fill="#0c0c0e">Or compare Littledata and Analyzify</text>
+<line x1="328" y1="210" x2="328" y2="242" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="344" y="232" font-size="15" font-weight="700" fill="#58585e">NO</text>
+<rect x="48" y="248" width="560" height="96" rx="14" fill="#fff" stroke="#17171a" stroke-width="2"/>
+<circle cx="92" cy="296" r="20" fill="#17171a"/>
+<text x="92" y="302" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="130" y="290" font-size="19" font-weight="600" fill="#0c0c0e">Can you, or someone on your team, build</text>
+<text x="130" y="316" font-size="19" font-weight="600" fill="#0c0c0e">tags in GTM?</text>
+<line x1="612" y1="296" x2="742" y2="296" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="676" y="284" font-size="15" font-weight="700" fill="#58585e" text-anchor="middle">YES</text>
+<rect x="750" y="248" width="402" height="96" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="778" y="292" font-size="21" font-weight="700" fill="#0c0c0e">Look at Stape</text>
+<text x="778" y="318" font-size="16" font-weight="400" fill="#0c0c0e">Low price, a lot of freedom</text>
+<line x1="328" y1="346" x2="328" y2="378" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="344" y="368" font-size="15" font-weight="700" fill="#58585e">NO</text>
+<rect x="48" y="384" width="560" height="96" rx="14" fill="#fff" stroke="#17171a" stroke-width="2"/>
+<circle cx="92" cy="432" r="20" fill="#17171a"/>
+<text x="92" y="438" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="130" y="426" font-size="19" font-weight="600" fill="#0c0c0e">Do you want to avoid Google Tag Manager</text>
+<text x="130" y="452" font-size="19" font-weight="600" fill="#0c0c0e">completely?</text>
+<line x1="612" y1="432" x2="742" y2="432" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="676" y="420" font-size="15" font-weight="700" fill="#58585e" text-anchor="middle">YES</text>
+<rect x="750" y="384" width="402" height="96" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="778" y="428" font-size="21" font-weight="700" fill="#0c0c0e">Tracklution or Littledata</text>
+<text x="778" y="454" font-size="16" font-weight="400" fill="#0c0c0e">Connect, switch on, done</text>
+<line x1="328" y1="482" x2="328" y2="514" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="344" y="504" font-size="15" font-weight="700" fill="#58585e">NO</text>
+<rect x="48" y="520" width="560" height="96" rx="14" fill="#fff" stroke="#17171a" stroke-width="2"/>
+<circle cx="92" cy="568" r="20" fill="#17171a"/>
+<text x="92" y="574" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="130" y="562" font-size="19" font-weight="600" fill="#0c0c0e">Do you want a server container without</text>
+<text x="130" y="588" font-size="19" font-weight="600" fill="#0c0c0e">building it?</text>
+<line x1="612" y1="568" x2="742" y2="568" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="676" y="556" font-size="15" font-weight="700" fill="#58585e" text-anchor="middle">YES</text>
+<rect x="750" y="520" width="402" height="96" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="778" y="564" font-size="21" font-weight="700" fill="#fff">Look at Tagioo</text>
+<text x="778" y="590" font-size="16" font-weight="400" fill="#fff">Shopify and WooCommerce</text>
+</svg>

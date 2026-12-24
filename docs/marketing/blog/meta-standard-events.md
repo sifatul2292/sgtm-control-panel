@@ -4,8 +4,8 @@ description: "Meta standard events for online stores: which ones you need, what 
 category: Meta
 art: steps | 1 = ViewContent | 2 = AddToCart | 3 = Purchase
 keyword: meta standard events
-published: 2027-01-20
-updated: 2027-01-20
+published: 2027-02-24
+updated: 2027-02-24
 summary: "Meta has a long list of standard events. Your store needs about six. Here's what to send with each one, ready to compare with your setup."
 related: meta-capi-parameters, meta-pixel-vs-conversions-api, meta-conversions-api
 featured: false

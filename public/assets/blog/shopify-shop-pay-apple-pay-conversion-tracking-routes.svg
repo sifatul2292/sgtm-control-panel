@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 448" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Two ways to pay, two very different views</title>
+<desc id="d">Two ways to pay, two very different views What a Shopify web pixel can see on each route. Normal checkout: Cart (seen), then Checkout steps (seen), then Thank-you page (purchase seen). Shop Pay: Cart (seen), then shop.app (your pixel isn&#x27;t there), then Thank-you page (purchase seen, if it loads).</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="448" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Two ways to pay, two very different views</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">What a Shopify web pixel can see on each route.</text>
+<text x="48" y="130" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">NORMAL CHECKOUT</text>
+<rect x="48" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Cart</text>
+<text x="68" y="207" font-size="16" font-weight="400" fill="#58585e">seen</text>
+<line x1="386.333" y1="191.5" x2="427.333" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="453.333" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Checkout steps</text>
+<text x="453.333" y="207" font-size="16" font-weight="400" fill="#58585e">seen</text>
+<line x1="771.667" y1="191.5" x2="812.667" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="146" width="333.333" height="91" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="838.667" y="182" font-size="19" font-weight="700" fill="#fff">Thank-you page</text>
+<text x="838.667" y="207" font-size="16" font-weight="400" fill="#fff">purchase seen</text>
+<text x="48" y="285" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">SHOP PAY</text>
+<rect x="48" y="301" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="337" font-size="19" font-weight="700" fill="#0c0c0e">Cart</text>
+<text x="68" y="362" font-size="16" font-weight="400" fill="#58585e">seen</text>
+<line x1="386.333" y1="346.5" x2="427.333" y2="346.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="301" width="333.333" height="91" rx="14" fill="#17171a" stroke="#17171a"/>
+<text x="453.333" y="337" font-size="19" font-weight="700" fill="#fff">shop.app</text>
+<text x="453.333" y="362" font-size="16" font-weight="400" fill="#fff">your pixel isn't there</text>
+<line x1="771.667" y1="346.5" x2="812.667" y2="346.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="301" width="333.333" height="91" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="838.667" y="337" font-size="19" font-weight="700" fill="#fff">Thank-you page</text>
+<text x="838.667" y="362" font-size="16" font-weight="400" fill="#fff">purchase seen, if it loads</text>
+</svg>

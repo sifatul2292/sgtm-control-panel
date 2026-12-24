@@ -4,8 +4,8 @@ description: "Is server-side tracking worth it for your store? Measure your gap,
 category: Getting started
 art: marks | + Two ad platforms = Often worth it | - 10 orders a month = Not yet | + Your own numbers = Better than promises
 keyword: is server-side tracking worth it
-published: 2027-03-25
-updated: 2027-03-25
+published: 2027-02-04
+updated: 2027-02-04
 summary: "Every vendor says yes. We're a vendor too, so let's do the math instead."
 related: server-side-tagging-cost, conversions-api-cost, server-side-tracking-explained
 featured: false

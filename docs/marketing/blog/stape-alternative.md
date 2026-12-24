@@ -152,6 +152,8 @@ So free tiers aren't like-for-like. 15,000 events, 10,000 requests and 100 order
 
 Our [server-side tagging cost guide](/blog/server-side-tagging-cost) shows how to estimate your own volume in each unit.
 
+> **Recommended article:** [Stape pricing: requests vs events](/blog/stape-pricing-requests-vs-events)
+
 ## What happens when you go over your limit?
 
 Please check this before you pick a plan. It matters most during a sale or launch, when you can least afford a tracking gap.

@@ -3,10 +3,10 @@ title: "TikTok Pixel vs Events API: Which One Does Your Store Need?"
 seoTitle: "TikTok Pixel vs Events API: Which Do You Need?"
 description: "TikTok Pixel vs Events API: the Pixel works in the browser, the Events API on a server. See the difference, when to use both and how to avoid double sales."
 category: TikTok
-art: flow | Pixel = From the browser | *Same event_id = One sale | Events API = From your server
+art: flow | Pixel = From the browser | Same event_id = One sale | Events API = From your server
 keyword: tiktok pixel vs events api
-published: 2027-03-06
-updated: 2027-03-06
+published: 2099-01-01
+updated: 2099-01-01
 summary: "One sits in the shop window. The other sits at the cash desk. TikTok would like to hear from both."
 related: tiktok-events-api, meta-pixel-vs-conversions-api, tiktok-pixel-not-working
 featured: false

@@ -4,8 +4,8 @@ description: "GA4 not tracking purchases? Place one test order and check four pl
 category: Troubleshooting
 art: steps | 1 = Did the event fire? | 2 = Is the data right? | 3 = Did GA4 get it?
 keyword: ga4 not tracking purchases
-published: 2027-01-14
-updated: 2027-01-14
+published: 2027-01-02
+updated: 2027-01-02
 summary: "Your store has orders and GA4 shows zero. One test order tells you exactly where the purchase gets lost."
 related: ga4-duplicate-purchases, ga4-debugview-not-working, woocommerce-purchase-tracking-checklist
 featured: false

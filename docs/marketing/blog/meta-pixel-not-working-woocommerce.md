@@ -5,8 +5,8 @@ description: "Meta Pixel not working on WooCommerce? Check the plugin, cache, co
 category: Troubleshooting
 art: marks | - Cache plugin = Script waits | - PayPal = Customer never returns | + One plugin = One purchase
 keyword: meta pixel not working woocommerce
-published: 2027-02-27
-updated: 2027-02-27
+published: 2027-01-16
+updated: 2027-01-16
 summary: "WordPress gives you a hundred ways to add a pixel. That's also how you get three of them."
 related: meta-capi-woocommerce, woocommerce-caching-tracking-problems, woocommerce-purchase-tracking-checklist
 featured: false

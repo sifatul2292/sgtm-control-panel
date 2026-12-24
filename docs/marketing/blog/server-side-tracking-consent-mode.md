@@ -4,8 +4,8 @@ description: "How server-side tracking and Consent Mode work together, why Meta 
 category: Privacy
 art: flow | Banner = visitor says No | Web container = passes it on | Server = tags obey
 keyword: server-side tracking and consent mode
-published: 2027-01-07
-updated: 2027-01-07
+published: 2027-02-14
+updated: 2027-02-14
 summary: "Google's server tags read the visitor's choice by themselves. Your Meta and TikTok tags may not. Here's how to close that gap and test it."
 related: server-side-tracking-explained, gtm-server-side-preview, first-party-tracking
 featured: false

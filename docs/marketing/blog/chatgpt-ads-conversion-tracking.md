@@ -3,10 +3,10 @@ title: "ChatGPT Ads Conversion Tracking: Pixel, Conversions API, GA4"
 seoTitle: "ChatGPT Ads Conversion Tracking Explained"
 description: "ChatGPT ads conversion tracking works with a pixel, a Conversions API and a click ID called oppref. See how to set it up and check it, with OpenAI's own docs."
 category: Getting started
-art: flow | ChatGPT ad = Click with oppref | *Your store = Pixel and server | Ads Manager = Conversions
+art: flow | ChatGPT ad = Click with oppref | Your store = Pixel and server | Ads Manager = Conversions
 keyword: chatgpt ads conversion tracking
-published: 2027-02-25
-updated: 2027-02-25
+published: 2099-01-01
+updated: 2099-01-01
 summary: "A new ad platform, a new pixel, a new click ID. The good news: you know this game already."
 related: server-side-tracking-explained, utm-parameters-ecommerce, meta-pixel-vs-conversions-api
 featured: false

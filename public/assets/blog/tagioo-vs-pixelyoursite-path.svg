@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 473" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Where does your purchase travel?</title>
+<desc id="d">Where does your purchase travel? Both tools send a browser copy and a server copy. The middle is different. PixelYourSite: Customer buys (in your WooCommerce store), then Your WordPress server (the plugin sends the events), then Meta, GA4, TikTok (each platform through its own API). Tagioo: Customer buys (in your WooCommerce store), then Tracking server (on your own subdomain, run by Tagioo), then Meta, GA4, TikTok, Google Ads (from tags in your container).</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="473" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Where does your purchase travel?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Both tools send a browser copy and a server copy. The middle is different.</text>
+<text x="48" y="130" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">PIXELYOURSITE</text>
+<rect x="48" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Customer buys</text>
+<text x="68" y="207" font-size="16" font-weight="400" fill="#58585e">in your WooCommerce store</text>
+<line x1="386.333" y1="191.5" x2="427.333" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="453.333" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Your WordPress server</text>
+<text x="453.333" y="207" font-size="16" font-weight="400" fill="#58585e">the plugin sends the events</text>
+<line x1="771.667" y1="191.5" x2="812.667" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="838.667" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Meta, GA4, TikTok</text>
+<text x="838.667" y="207" font-size="16" font-weight="400" fill="#58585e">each platform through its own API</text>
+<text x="48" y="285" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">TAGIOO</text>
+<rect x="48" y="301" width="333.333" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="337" font-size="19" font-weight="700" fill="#0c0c0e">Customer buys</text>
+<text x="68" y="362" font-size="16" font-weight="400" fill="#58585e">in your WooCommerce store</text>
+<line x1="386.333" y1="359" x2="427.333" y2="359" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="301" width="333.333" height="116" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="453.333" y="337" font-size="19" font-weight="700" fill="#fff">Tracking server</text>
+<text x="453.333" y="362" font-size="16" font-weight="400" fill="#fff">on your own subdomain, run by Tagioo</text>
+<line x1="771.667" y1="359" x2="812.667" y2="359" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="301" width="333.333" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="838.667" y="337" font-size="19" font-weight="700" fill="#0c0c0e">Meta, GA4, TikTok, Google</text>
+<text x="838.667" y="362" font-size="19" font-weight="700" fill="#0c0c0e">Ads</text>
+<text x="838.667" y="387" font-size="16" font-weight="400" fill="#58585e">from tags in your container</text>
+</svg>

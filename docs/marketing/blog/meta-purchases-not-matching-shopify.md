@@ -199,7 +199,9 @@ Then decide what you want Meta to see. If you use a COD form app, check its own 
 
 For renewals, you usually *don't* want Meta to see them, because you want it to find new customers.
 
-**With server-side tracking:** Orders with no browser session can only reach Meta from the server, built from the order itself. The [Tagioo Shopify app](https://apps.shopify.com/tagioo-tracking) does this: it sends every paid order from Shopify's `orders/paid` webhook, with the order ID as event ID. Decide first whether you want renewals and manual orders in Meta at all.
+**With server-side tracking:** Orders with no browser session can only reach Meta from the server, built from the order itself. The [Tagioo Shopify app](https://apps.shopify.com/tagioo-tracking) does this: it reads paid orders from Shopify's `orders/paid` webhook and sends purchases with the order ID as event ID.
+
+It leaves out POS sales, drafts you mark as paid in Shopify admin, and orders that Shopify labels as subscription renewals. Drafts paid through an invoice link are still sent. Some subscription apps create renewals that look like normal orders, so check your first few.
 
 ### What you can't fix (and shouldn't try)
 

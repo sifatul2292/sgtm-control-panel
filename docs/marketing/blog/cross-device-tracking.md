@@ -3,10 +3,10 @@ title: "Cross-Device Tracking for Stores: Phone Click, Laptop Order"
 seoTitle: "Cross-Device Tracking for Stores Explained"
 description: "Cross-device tracking connects a phone click with a laptop order. See what GA4, Google Ads and Meta can recognize, how to use User-ID and where it ends."
 category: Google
-art: flow | Phone = Sees the ad | *Same person? = Login or email | Laptop = Places the order
+art: flow | Phone = Sees the ad | Same person? = Login or email | Laptop = Places the order
 keyword: cross-device tracking
-published: 2027-03-27
-updated: 2027-03-27
+published: 2099-01-01
+updated: 2099-01-01
 summary: "She found you on the bus and bought on the sofa. Your report thinks they were two people."
 related: ga4-direct-traffic, meta-advanced-matching, attribution-windows-meta-google-tiktok-ga4
 featured: false

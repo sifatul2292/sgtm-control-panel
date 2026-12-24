@@ -3,10 +3,10 @@ title: "Shopify Google Ads Conversion Tracking: Set It Up Once"
 seoTitle: "Shopify Google Ads Conversion Tracking Setup"
 description: "Shopify Google Ads conversion tracking, step by step: connect the Google app, keep one primary purchase action, turn on enhanced conversions and test it."
 category: Ecommerce
-art: flow | Ad click = Google | *Order = Shopify | Conversion = Counted once
+art: flow | Ad click = Google | Order = Shopify | Conversion = Counted once
 keyword: shopify google ads conversion tracking
-published: 2027-02-14
-updated: 2027-02-14
+published: 2027-01-25
+updated: 2027-01-25
 summary: "One order, one conversion. Sounds easy, until three apps want to help."
 related: google-ads-duplicate-conversions, google-ads-primary-vs-secondary-conversions, enhanced-conversions-not-working
 featured: false

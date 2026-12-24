@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 306" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What has to happen before Ads Manager counts a sale</title>
+<desc id="d">What has to happen before Ads Manager counts a sale The first two steps are tracking. The last two are attribution. Purchase happens (in your shop), then Event arrives (Events Manager counts it), then Meta finds the person (with email, click ID, cookies), then An ad gets the credit (Ads Manager counts it).</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="306" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">What has to happen before Ads Manager counts a sale</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">The first two steps are tracking. The last two are attribution.</text>
+<rect x="48" y="112" width="237" height="138" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="148" font-size="19" font-weight="700" fill="#0c0c0e">Purchase happens</text>
+<text x="68" y="173" font-size="16" font-weight="400" fill="#58585e">in your shop</text>
+<line x1="290" y1="181" x2="331" y2="181" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="337" y="112" width="237" height="138" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="357" y="148" font-size="19" font-weight="700" fill="#0c0c0e">Event arrives</text>
+<text x="357" y="173" font-size="16" font-weight="400" fill="#58585e">Events Manager counts it</text>
+<line x1="579" y1="181" x2="620" y2="181" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="626" y="112" width="237" height="138" rx="14" fill="#17171a" stroke="#17171a"/>
+<text x="646" y="148" font-size="19" font-weight="700" fill="#fff">Meta finds the</text>
+<text x="646" y="173" font-size="19" font-weight="700" fill="#fff">person</text>
+<text x="646" y="198" font-size="16" font-weight="400" fill="#fff">with email, click ID,</text>
+<text x="646" y="219.6" font-size="16" font-weight="400" fill="#fff">cookies</text>
+<line x1="868" y1="181" x2="909" y2="181" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="915" y="112" width="237" height="138" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="935" y="148" font-size="19" font-weight="700" fill="#fff">An ad gets the</text>
+<text x="935" y="173" font-size="19" font-weight="700" fill="#fff">credit</text>
+<text x="935" y="198" font-size="16" font-weight="400" fill="#fff">Ads Manager counts it</text>
+</svg>

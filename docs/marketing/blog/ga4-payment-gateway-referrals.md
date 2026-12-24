@@ -4,8 +4,8 @@ description: "PayPal, Stripe or Klarna gets credit for your sales in GA4? Add th
 category: Troubleshooting
 art: flow | Shopper = clicks your ad | PayPal = takes the payment | GA4 = credits PayPal
 keyword: paypal referral in ga4
-published: 2027-01-13
-updated: 2027-01-13
+published: 2027-02-01
+updated: 2027-02-01
 summary: "Your best traffic source is suddenly paypal.com. It didn't send you a single customer. Here's how to give the credit back."
 related: ga4-unassigned-traffic, conversion-tracking-discrepancies, ga4-direct-traffic
 featured: false

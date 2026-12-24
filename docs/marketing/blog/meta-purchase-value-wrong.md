@@ -5,8 +5,8 @@ description: "Meta purchase value wrong in your reports? Compare one order, then
 category: Meta
 art: marks | - 4900 = Cents sent as dollars | - No currency = Meta guesses | + 49.00 USD = Right
 keyword: meta purchase value
-published: 2027-03-01
-updated: 2027-03-01
+published: 2027-01-24
+updated: 2027-01-24
 summary: "Your ROAS is 41. Either you're a legend, or someone forgot a decimal point."
 related: meta-standard-events, meta-capi-parameters, meta-purchases-not-matching-shopify
 featured: false

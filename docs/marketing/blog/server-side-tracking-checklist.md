@@ -5,8 +5,8 @@ description: "Server-side tracking checklist for stores: 25 points from accounts
 category: Getting started
 art: marks | + Prepare = 6 points | + Build and test = 13 points | + First week = 6 points
 keyword: server-side tracking checklist
-published: 2027-03-23
-updated: 2027-03-23
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Pilots with 20,000 hours still use a checklist. You've had two coffees and a tutorial."
 related: server-side-gtm-setup, server-side-tracking-mistakes, check-server-side-tracking
 featured: false

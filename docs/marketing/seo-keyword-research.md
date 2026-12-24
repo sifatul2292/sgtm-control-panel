@@ -33,101 +33,123 @@ Status key: **LIVE** = published · **QUEUED** = written and scheduled (date sho
 | safari-itp-ios-tracking | ITP / iOS | QUEUED 11-01 |
 | google-ads-server-side-tracking | server side tracking google ads, google ads server side tracking, server side conversion tracking google ads, google tag gateway vs server side, google ads conversion tracking setup / in GTM / extension, is it necessary, is it legal, $20/day | QUEUED 10-21 |
 | meta-purchases-not-matching-shopify | meta purchases not matching shopify, meta shows fewer sales than shopify, facebook shows more sales than shopify, facebook purchases but no shopify orders, normal gap shopify vs meta, events manager double purchases (2026-10-27 Shorts + blog plan #1, #6, #7 merged) | LIVE 10-29 |
-| conversions-api-access-token | conversions api access token, conversions api token, meta/facebook capi token, how to get conversions api token | QUEUED 12-25 |
-| google-tag-gateway-vs-server-side-tagging | google tag gateway vs server side tagging/tracking/gtm | QUEUED 12-26 |
-| event-match-quality | event match quality, meta capi emq, improve event match quality score | QUEUED 12-27 |
-| ga4-unassigned-traffic | ga4 unassigned traffic, (not set) source, unassigned after server side tracking | QUEUED 12-28 |
-| enhanced-conversions-not-working | enhanced conversions not working, needs attention, missing user-provided data | QUEUED 12-29 |
-| gtm-server-side-preview | server side gtm preview, gtm preview not working, server container not receiving requests | QUEUED 12-30 |
-| test-shopify-conversion-tracking | test shopify conversion tracking, check shopify tracking is working, shopify test order pixel | QUEUED 12-31 |
-| meta-capi-google-tag-manager | meta capi with google tag manager | QUEUED 2027-01-01 |
-| conversions-api-cost | conversions api cost | QUEUED 2027-01-02 |
-| meta-pixel-vs-conversions-api | meta pixel vs conversions api | QUEUED 2027-01-03 |
-| server-side-tagging-vs-tracking | server-side tagging vs server-side tracking | QUEUED 2027-01-04 |
-| meta-capi-parameters | meta capi parameters | QUEUED 2027-01-05 |
-| conversions-api-gateway | conversions api gateway | QUEUED 2027-01-06 |
-| server-side-tracking-consent-mode | server-side tracking and consent mode | QUEUED 2027-01-07 |
-| cash-on-delivery-conversion-tracking | cash on delivery tracking | QUEUED 2027-01-08 |
-| ga4-duplicate-purchases | ga4 duplicate purchases | QUEUED 2027-01-09 |
-| tiktok-events-api-errors | tiktok events api not working | QUEUED 2027-01-10 |
-| google-ads-conversion-linker | conversion linker | QUEUED 2027-01-11 |
-| gtm-destination-tags | google tag manager destination tags | QUEUED 2027-01-12 |
-| ga4-payment-gateway-referrals | paypal referral in ga4 | QUEUED 2027-01-13 |
-| ga4-not-tracking-purchases | ga4 not tracking purchases | QUEUED 2027-01-14 |
-| ga4-not-set | (not set) in ga4 | QUEUED 2027-01-15 |
-| ga4-direct-traffic | direct traffic in ga4 | QUEUED 2027-01-16 |
-| ga4-cross-domain-tracking | ga4 cross-domain tracking | QUEUED 2027-01-17 |
-| ga4-debugview-not-working | ga4 debugview not working | QUEUED 2027-01-18 |
-| google-ads-primary-vs-secondary-conversions | primary vs secondary conversions | QUEUED 2027-01-19 |
-| meta-standard-events | meta standard events | QUEUED 2027-01-20 |
-| meta-attribution-settings | meta attribution settings | QUEUED 2027-01-21 |
-| attribution-windows-meta-google-tiktok-ga4 | attribution window | QUEUED 2027-01-22 |
-| ga4-data-thresholding | ga4 data thresholding | QUEUED 2027-01-23 |
-| ga4-key-events-vs-google-ads-conversions | ga4 key events vs conversions | QUEUED 2027-01-24 |
-| utm-parameters-ecommerce | utm parameters | QUEUED 2027-01-25 |
-| google-ads-duplicate-conversions | duplicate conversions in google ads | QUEUED 2027-01-26 |
-| missing-gclid | missing gclid | QUEUED 2027-01-27 |
-| google-ads-cart-data | google ads cart data | QUEUED 2027-01-28 |
-| google-ads-offline-conversion-import | google ads offline conversion import | QUEUED 2027-01-29 |
-| meta-advanced-matching | meta advanced matching | QUEUED 2027-01-30 |
-| phone-number-format-enhanced-conversions | phone number format | QUEUED 2027-01-31 |
-| google-ads-no-recent-conversions | no recent conversions | QUEUED 2027-02-01 |
-| google-consent-mode-v2-basic-vs-advanced | consent mode basic vs advanced | QUEUED 2027-02-02 |
-| gtm-tag-not-firing | gtm tag not firing | QUEUED 2027-02-03 |
-| google-tag-assistant | google tag assistant | QUEUED 2027-02-04 |
-| gtm-ecommerce-data-layer | gtm ecommerce data layer | QUEUED 2027-02-05 |
-| ga4-ecommerce-events | ga4 ecommerce events | QUEUED 2027-02-06 |
-| server-side-gtm-custom-domain | server-side gtm custom domain | QUEUED 2027-02-07 |
-| server-side-gtm-clients | server-side gtm clients | QUEUED 2027-02-08 |
-| server-side-gtm-transformations | server-side gtm transformations | QUEUED 2027-02-09 |
-| gtm-container-import-problems | gtm container import | QUEUED 2027-02-10 |
-| gtm-container-audit | gtm container audit | QUEUED 2027-02-11 |
-| shopify-facebook-data-sharing | shopify facebook data sharing | QUEUED 2027-02-12 |
-| shopify-ga4-setup | shopify ga4 setup | QUEUED 2027-02-13 |
-| shopify-google-ads-conversion-tracking | shopify google ads conversion tracking | QUEUED 2027-02-14 |
-| shopify-customer-privacy-consent | shopify customer privacy | QUEUED 2027-02-15 |
-| shopify-post-purchase-upsell-tracking | post-purchase upsell tracking | QUEUED 2027-02-16 |
-| shopify-draft-orders-tracking | shopify draft orders | QUEUED 2027-02-17 |
-| subscription-order-tracking | subscription order tracking | QUEUED 2027-02-18 |
-| shopify-web-pixels-checkout-tracking | shopify web pixels | QUEUED 2027-02-19 |
-| headless-shopify-tracking | headless shopify tracking | QUEUED 2027-02-20 |
-| woocommerce-ga4-setup | woocommerce ga4 setup | QUEUED 2027-02-21 |
-| woocommerce-google-ads-conversion-tracking | woocommerce google ads conversion tracking | QUEUED 2027-02-22 |
-| woocommerce-caching-tracking-problems | woocommerce caching | QUEUED 2027-02-23 |
-| meta-pixel-helper-errors | meta pixel helper | QUEUED 2027-02-24 |
-| chatgpt-ads-conversion-tracking | chatgpt ads conversion tracking | QUEUED 2027-02-25 |
-| meta-pixel-not-working-shopify | meta pixel not working shopify | QUEUED 2027-02-26 |
-| meta-pixel-not-working-woocommerce | meta pixel not working woocommerce | QUEUED 2027-02-27 |
-| meta-capi-not-working | meta capi not working | QUEUED 2027-02-28 |
-| meta-purchase-value-wrong | meta purchase value | QUEUED 2027-03-01 |
-| meta-catalog-content-id-mismatch | meta catalog match rate | QUEUED 2027-03-02 |
-| multiple-meta-pixels | multiple meta pixels | QUEUED 2027-03-03 |
-| meta-health-wellness-restrictions | meta health and wellness restrictions | QUEUED 2027-03-04 |
-| tiktok-pixel-not-working | tiktok pixel not working | QUEUED 2027-03-05 |
-| tiktok-pixel-vs-events-api | tiktok pixel vs events api | QUEUED 2027-03-06 |
-| tiktok-ttclid-match-quality | tiktok click id | QUEUED 2027-03-07 |
-| stape-vs-elevar | stape vs elevar | QUEUED 2027-03-08 |
-| taggrs-alternative | taggrs alternative | QUEUED 2027-03-09 |
-| server-side-tracking-tools | server-side tracking tools | QUEUED 2027-03-10 |
-| cloudflare-zaraz-vs-server-side-gtm | cloudflare zaraz vs server-side gtm | QUEUED 2027-03-11 |
-| self-hosted-server-side-gtm-docker | self-hosted server-side gtm | QUEUED 2027-03-12 |
-| nextjs-server-side-tracking | next.js server-side tracking | QUEUED 2027-03-13 |
-| laravel-server-side-tracking | laravel server-side tracking | QUEUED 2027-03-14 |
-| check-server-side-tracking | check server-side tracking | QUEUED 2027-03-15 |
-| server-side-tracking-gdpr | is server-side tracking gdpr compliant | QUEUED 2027-03-16 |
-| server-side-tracking-cookies | does server-side tracking use cookies | QUEUED 2027-03-17 |
-| conversions-api-crm | conversions api for crm | QUEUED 2027-03-18 |
-| conversions-api-wordpress | conversions api wordpress | QUEUED 2027-03-19 |
-| bot-traffic-ga4-ads | bot traffic in ga4 | QUEUED 2027-03-20 |
-| server-side-tracking-agency | server-side tracking agency | QUEUED 2027-03-21 |
-| missing-purchases-thank-you-page | missing purchases thank-you page | QUEUED 2027-03-22 |
-| server-side-tracking-checklist | server-side tracking checklist | QUEUED 2027-03-23 |
-| server-side-tracking-mistakes | server-side tracking mistakes | QUEUED 2027-03-24 |
-| server-side-tracking-roi | is server-side tracking worth it | QUEUED 2027-03-25 |
-| first-party-vs-third-party-cookies | first-party vs third-party cookies | QUEUED 2027-03-26 |
-| cross-device-tracking | cross-device tracking | QUEUED 2027-03-27 |
-| black-friday-tracking-checklist | black friday tracking checklist | QUEUED 2027-03-28 |
+| conversions-api-access-token | conversions api access token, conversions api token, meta/facebook capi token, how to get conversions api token | QUEUED 2026-12-25 |
+| google-tag-gateway-vs-server-side-tagging | google tag gateway vs server side tagging/tracking/gtm | QUEUED 2026-12-26 |
+| event-match-quality | event match quality, meta capi emq, improve event match quality score | QUEUED 2026-12-27 |
+| ga4-unassigned-traffic | ga4 unassigned traffic, (not set) source, unassigned after server side tracking | QUEUED 2026-12-28 |
+| enhanced-conversions-not-working | enhanced conversions not working, needs attention, missing user-provided data | QUEUED 2027-01-04 |
+| gtm-server-side-preview | server side gtm preview, gtm preview not working, server container not receiving requests | QUEUED 2027-02-25 |
+| test-shopify-conversion-tracking | test shopify conversion tracking, check shopify tracking is working, shopify test order pixel | QUEUED 2027-01-13 |
+| meta-capi-google-tag-manager | meta capi with google tag manager | QUEUED 2027-02-21 |
+| conversions-api-cost | conversions api cost | QUEUED 2027-01-19 |
+| meta-pixel-vs-conversions-api | meta pixel vs conversions api | QUEUED 2027-02-09 |
+| server-side-tagging-vs-tracking | server-side tagging vs server-side tracking | OFF THE CALENDAR (written) |
+| meta-capi-parameters | meta capi parameters | QUEUED 2027-02-08 |
+| conversions-api-gateway | conversions api gateway | QUEUED 2027-01-20 |
+| server-side-tracking-consent-mode | server-side tracking and consent mode | QUEUED 2027-02-14 |
+| cash-on-delivery-conversion-tracking | cash on delivery tracking | QUEUED 2026-12-30 |
+| ga4-duplicate-purchases | ga4 duplicate purchases | QUEUED 2027-01-22 |
+| tiktok-events-api-errors | tiktok events api not working | QUEUED 2027-02-07 |
+| google-ads-conversion-linker | conversion linker | QUEUED 2027-02-28 |
+| gtm-destination-tags | google tag manager destination tags | OFF THE CALENDAR (written) |
+| ga4-payment-gateway-referrals | paypal referral in ga4 | QUEUED 2027-02-01 |
+| ga4-not-tracking-purchases | ga4 not tracking purchases | QUEUED 2027-01-02 |
+| ga4-not-set | (not set) in ga4 | QUEUED 2027-02-13 |
+| ga4-direct-traffic | direct traffic in ga4 | QUEUED 2027-02-11 |
+| ga4-cross-domain-tracking | ga4 cross-domain tracking | QUEUED 2027-03-04 |
+| ga4-debugview-not-working | ga4 debugview not working | QUEUED 2027-02-11 |
+| google-ads-primary-vs-secondary-conversions | primary vs secondary conversions | QUEUED 2027-02-12 |
+| meta-standard-events | meta standard events | QUEUED 2027-02-24 |
+| meta-attribution-settings | meta attribution settings | OFF THE CALENDAR (written) |
+| attribution-windows-meta-google-tiktok-ga4 | attribution window | OFF THE CALENDAR (written) |
+| ga4-data-thresholding | ga4 data thresholding | OFF THE CALENDAR (written) |
+| ga4-key-events-vs-google-ads-conversions | ga4 key events vs conversions | OFF THE CALENDAR (written) |
+| utm-parameters-ecommerce | utm parameters | OFF THE CALENDAR (written) |
+| google-ads-duplicate-conversions | duplicate conversions in google ads | QUEUED 2027-01-28 |
+| missing-gclid | missing gclid | QUEUED 2027-02-09 |
+| google-ads-cart-data | google ads cart data | QUEUED 2027-02-27 |
+| google-ads-offline-conversion-import | google ads offline conversion import | QUEUED 2027-02-26 |
+| meta-advanced-matching | meta advanced matching | OFF THE CALENDAR (written) |
+| phone-number-format-enhanced-conversions | phone number format | QUEUED 2027-02-17 |
+| google-ads-no-recent-conversions | no recent conversions | QUEUED 2027-01-27 |
+| google-consent-mode-v2-basic-vs-advanced | consent mode basic vs advanced | QUEUED 2027-01-03 |
+| gtm-tag-not-firing | gtm tag not firing | QUEUED 2027-02-10 |
+| google-tag-assistant | google tag assistant | OFF THE CALENDAR (written) |
+| gtm-ecommerce-data-layer | gtm ecommerce data layer | QUEUED 2027-03-02 |
+| ga4-ecommerce-events | ga4 ecommerce events | QUEUED 2027-03-03 |
+| server-side-gtm-custom-domain | server-side gtm custom domain | QUEUED 2027-02-10 |
+| server-side-gtm-clients | server-side gtm clients | OFF THE CALENDAR (written) |
+| server-side-gtm-transformations | server-side gtm transformations | OFF THE CALENDAR (written) |
+| gtm-container-import-problems | gtm container import | QUEUED 2027-02-22 |
+| gtm-container-audit | gtm container audit | OFF THE CALENDAR (written) |
+| shopify-facebook-data-sharing | shopify facebook data sharing | QUEUED 2027-01-18 |
+| shopify-ga4-setup | shopify ga4 setup | QUEUED 2027-02-02 |
+| shopify-google-ads-conversion-tracking | shopify google ads conversion tracking | QUEUED 2027-01-25 |
+| shopify-customer-privacy-consent | shopify customer privacy | QUEUED 2027-01-29 |
+| shopify-post-purchase-upsell-tracking | post-purchase upsell tracking | QUEUED 2027-01-31 |
+| shopify-draft-orders-tracking | shopify draft orders | QUEUED 2027-02-16 |
+| subscription-order-tracking | subscription order tracking | QUEUED 2027-01-30 |
+| shopify-web-pixels-checkout-tracking | shopify web pixels | QUEUED 2027-01-01 |
+| headless-shopify-tracking | headless shopify tracking | QUEUED 2027-03-01 |
+| woocommerce-ga4-setup | woocommerce ga4 setup | QUEUED 2027-02-03 |
+| woocommerce-google-ads-conversion-tracking | woocommerce google ads conversion tracking | QUEUED 2027-01-26 |
+| woocommerce-caching-tracking-problems | woocommerce caching | QUEUED 2027-01-21 |
+| meta-pixel-helper-errors | meta pixel helper | QUEUED 2027-02-23 |
+| chatgpt-ads-conversion-tracking | chatgpt ads conversion tracking | OFF THE CALENDAR (written) |
+| meta-pixel-not-working-shopify | meta pixel not working shopify | QUEUED 2027-01-15 |
+| meta-pixel-not-working-woocommerce | meta pixel not working woocommerce | QUEUED 2027-01-16 |
+| meta-capi-not-working | meta capi not working | QUEUED 2027-01-17 |
+| meta-purchase-value-wrong | meta purchase value | QUEUED 2027-01-24 |
+| meta-catalog-content-id-mismatch | meta catalog match rate | QUEUED 2027-02-18 |
+| multiple-meta-pixels | multiple meta pixels | QUEUED 2027-01-23 |
+| meta-health-wellness-restrictions | meta health and wellness restrictions | QUEUED 2027-02-06 |
+| tiktok-pixel-not-working | tiktok pixel not working | QUEUED 2027-02-08 |
+| tiktok-pixel-vs-events-api | tiktok pixel vs events api | OFF THE CALENDAR (written) |
+| tiktok-ttclid-match-quality | tiktok click id | QUEUED 2027-02-19 |
+| stape-vs-elevar | stape vs elevar | QUEUED 2026-12-29 |
+| taggrs-alternative | taggrs alternative | QUEUED 2027-01-14 |
+| server-side-tracking-tools | server-side tracking tools | OFF THE CALENDAR (written) |
+| cloudflare-zaraz-vs-server-side-gtm | cloudflare zaraz vs server-side gtm | QUEUED 2027-02-15 |
+| self-hosted-server-side-gtm-docker | self-hosted server-side gtm | OFF THE CALENDAR (written) |
+| nextjs-server-side-tracking | next.js server-side tracking | OFF THE CALENDAR (written) |
+| laravel-server-side-tracking | laravel server-side tracking | OFF THE CALENDAR (written) |
+| check-server-side-tracking | check server-side tracking | QUEUED 2026-12-29 |
+| server-side-tracking-gdpr | is server-side tracking gdpr compliant | QUEUED 2027-02-20 |
+| server-side-tracking-cookies | does server-side tracking use cookies | OFF THE CALENDAR (written) |
+| conversions-api-crm | conversions api for crm | OFF THE CALENDAR (written) |
+| conversions-api-wordpress | conversions api wordpress | OFF THE CALENDAR (written) |
+| bot-traffic-ga4-ads | bot traffic in ga4 | OFF THE CALENDAR (written) |
+| server-side-tracking-agency | server-side tracking agency | QUEUED 2027-02-05 |
+| missing-purchases-thank-you-page | missing purchases thank-you page | QUEUED 2026-12-31 |
+| server-side-tracking-checklist | server-side tracking checklist | OFF THE CALENDAR (written) |
+| server-side-tracking-mistakes | server-side tracking mistakes | OFF THE CALENDAR (written) |
+| server-side-tracking-roi | is server-side tracking worth it | QUEUED 2027-02-04 |
+| first-party-vs-third-party-cookies | first-party vs third-party cookies | OFF THE CALENDAR (written) |
+| cross-device-tracking | cross-device tracking | OFF THE CALENDAR (written) |
+| black-friday-tracking-checklist | black friday tracking checklist | QUEUED 2027-09-01 |
 | tagioo-vs-stape-vs-elevar | tagioo vs stape vs elevar, tagioo vs stape, tagioo vs elevar (not "stape alternative" or "stape vs elevar": those have their own posts) | QUEUED 2026-12-28 |
+| woocommerce-bank-transfer-conversion-tracking | woocommerce bank transfer conversion tracking | QUEUED 2026-12-30 |
+| elevar-pricing-breakdown | elevar pricing | QUEUED 2026-12-31 |
+| stape-pricing-requests-vs-events | stape pricing | QUEUED 2027-01-01 |
+| fix-shopify-purchase-event-checkout-extensibility | shopify purchase event not working | QUEUED 2027-01-02 |
+| tagioo-vs-pixelyoursite | tagioo vs pixelyoursite | QUEUED 2027-01-03 |
+| elevar-alternatives | elevar alternatives | QUEUED 2027-01-04 |
+| best-server-side-tracking-tools-shopify | best server-side tracking tools for shopify | QUEUED 2027-01-05 |
+| best-woocommerce-server-side-tracking-tools | woocommerce server-side tracking tools | QUEUED 2027-01-05 |
+| migrate-from-elevar-to-tagioo | migrate from elevar | QUEUED 2027-01-06 |
+| tagioo-vs-analyzify | tagioo vs analyzify | QUEUED 2027-01-06 |
+| shopify-shop-pay-apple-pay-conversion-tracking | shop pay tracking | QUEUED 2027-01-07 |
+| tagioo-vs-littledata | tagioo vs littledata | QUEUED 2027-01-07 |
+| woocommerce-block-checkout-ga4-tracking | woocommerce block checkout tracking | QUEUED 2027-01-08 |
+| tagioo-vs-tracklution | tagioo vs tracklution | QUEUED 2027-01-08 |
+| tagioo-vs-addingwell | tagioo vs addingwell | QUEUED 2027-01-09 |
+| woocommerce-local-payment-gateways-tracking | woocommerce payment gateway tracking | QUEUED 2027-01-09 |
+| tagioo-vs-conversios | tagioo vs conversios | QUEUED 2027-01-10 |
+| facebook-for-woocommerce-plugin-alternative | facebook for woocommerce alternative | QUEUED 2027-01-10 |
+| conversion-tracking-dropped-to-zero-checklist | conversion tracking dropped to zero | QUEUED 2027-01-11 |
+| shopify-native-facebook-app-vs-server-side-capi | shopify facebook app conversions api | QUEUED 2027-01-11 |
+| meta-pixel-firing-no-purchases-ads-manager | meta pixel firing but no purchases | QUEUED 2027-01-12 |
+| meta-same-event-id-error-fix | same event id received for many event instances | QUEUED 2027-01-12 |
 
 ## New article candidates (pick which to write)
 

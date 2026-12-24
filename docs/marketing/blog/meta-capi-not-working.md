@@ -5,8 +5,8 @@ description: "Meta CAPI not working? Read what Meta's server answered. This guid
 category: Troubleshooting
 art: marks | + 200 = Meta took it | - 400 = Your event has a mistake | - No answer = It never left
 keyword: meta capi not working
-published: 2027-02-28
-updated: 2027-02-28
+published: 2027-01-17
+updated: 2027-01-17
 summary: "A pixel fails in silence. The Conversions API at least writes you a letter. Open it."
 related: conversions-api-access-token, meta-capi-parameters, meta-capi-deduplication-checklist
 featured: false

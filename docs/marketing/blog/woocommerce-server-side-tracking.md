@@ -325,6 +325,8 @@ The Free plan includes 15,000 events per 30 days, with no card. Paid plans start
 
 Stuck? Email hello@tagioo.com with your store URL.
 
+> **Recommended article:** [The best WooCommerce tracking tools compared](/blog/best-woocommerce-server-side-tracking-tools)
+
 ## Sources and further reading
 
 - Google: [An introduction to server-side tagging](https://developers.google.com/tag-platform/tag-manager/server-side/intro)

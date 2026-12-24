@@ -3,10 +3,10 @@ title: "TikTok Click ID (ttclid) and Match Quality Explained"
 seoTitle: "TikTok Click ID (ttclid) and Match Quality"
 description: "The TikTok click ID, ttclid, tells TikTok which ad click led to a sale. See where it gets lost, how to pass it to your server and what else helps matching."
 category: TikTok
-art: flow | Ad click = ttclid added | *Your site = Must keep it | Purchase = TikTok finds the ad
+art: flow | Ad click = ttclid added | Your site = Must keep it | Purchase = TikTok finds the ad
 keyword: tiktok click id
-published: 2027-03-07
-updated: 2027-03-07
+published: 2027-02-19
+updated: 2027-02-19
 summary: "It's a long, ugly string at the end of your link. It's also the reason TikTok knows that the ad worked."
 related: missing-gclid, tiktok-events-api, event-match-quality
 featured: false

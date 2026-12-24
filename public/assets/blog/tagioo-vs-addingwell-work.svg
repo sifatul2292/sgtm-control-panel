@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 498" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">From sign-up to the first tracked order</title>
+<desc id="d">From sign-up to the first tracked order What you do on each side. Addingwell: Create the container (connect your domain), then Build tags and triggers (GA4, Meta, TikTok, Ads), then Connect the shop (data layer and purchase), then Test (one order). Tagioo: Install the app or plugin (connect your domain), then Import the files (tags are ready), then Enter your IDs (four platforms), then Test (one order).</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="498" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">From sign-up to the first tracked order</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">What you do on each side.</text>
+<text x="48" y="130" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">ADDINGWELL</text>
+<rect x="48" y="146" width="237" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Create the container</text>
+<text x="68" y="207" font-size="16" font-weight="400" fill="#58585e">connect your domain</text>
+<line x1="290" y1="204" x2="331" y2="204" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="337" y="146" width="237" height="116" rx="14" fill="#17171a" stroke="#17171a"/>
+<text x="357" y="182" font-size="19" font-weight="700" fill="#fff">Build tags and</text>
+<text x="357" y="207" font-size="19" font-weight="700" fill="#fff">triggers</text>
+<text x="357" y="232" font-size="16" font-weight="400" fill="#fff">GA4, Meta, TikTok, Ads</text>
+<line x1="579" y1="204" x2="620" y2="204" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="626" y="146" width="237" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="646" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Connect the shop</text>
+<text x="646" y="207" font-size="16" font-weight="400" fill="#58585e">data layer and purchase</text>
+<line x1="868" y1="204" x2="909" y2="204" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="915" y="146" width="237" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="935" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Test</text>
+<text x="935" y="207" font-size="16" font-weight="400" fill="#58585e">one order</text>
+<text x="48" y="310" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">TAGIOO</text>
+<rect x="48" y="326" width="237" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="362" font-size="19" font-weight="700" fill="#0c0c0e">Install the app or</text>
+<text x="68" y="387" font-size="19" font-weight="700" fill="#0c0c0e">plugin</text>
+<text x="68" y="412" font-size="16" font-weight="400" fill="#58585e">connect your domain</text>
+<line x1="290" y1="384" x2="331" y2="384" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="337" y="326" width="237" height="116" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="357" y="362" font-size="19" font-weight="700" fill="#fff">Import the files</text>
+<text x="357" y="387" font-size="16" font-weight="400" fill="#fff">tags are ready</text>
+<line x1="579" y1="384" x2="620" y2="384" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="626" y="326" width="237" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="646" y="362" font-size="19" font-weight="700" fill="#0c0c0e">Enter your IDs</text>
+<text x="646" y="387" font-size="16" font-weight="400" fill="#58585e">four platforms</text>
+<line x1="868" y1="384" x2="909" y2="384" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="915" y="326" width="237" height="116" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="935" y="362" font-size="19" font-weight="700" fill="#0c0c0e">Test</text>
+<text x="935" y="387" font-size="16" font-weight="400" fill="#58585e">one order</text>
+</svg>

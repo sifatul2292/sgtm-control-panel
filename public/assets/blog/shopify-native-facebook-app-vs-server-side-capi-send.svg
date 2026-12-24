@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 448" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Two ways from Shopify to Meta</title>
+<desc id="d">Two ways from Shopify to Meta Both can use the browser and a server. Shopify&#x27;s Facebook &amp; Instagram app: Your shop (customer events), then Shopify&#x27;s server (runs by itself), then Meta (Pixel and Conversions API). A server-side tracking tool: Your shop (customer events and orders), then Tracking server (you can look inside), then Meta, Google, TikTok, GA4 (one setup for all).</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="448" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Two ways from Shopify to Meta</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Both can use the browser and a server.</text>
+<text x="48" y="130" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">SHOPIFY'S FACEBOOK &amp; INSTAGRAM APP</text>
+<rect x="48" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Your shop</text>
+<text x="68" y="207" font-size="16" font-weight="400" fill="#58585e">customer events</text>
+<line x1="386.333" y1="191.5" x2="427.333" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="453.333" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Shopify's server</text>
+<text x="453.333" y="207" font-size="16" font-weight="400" fill="#58585e">runs by itself</text>
+<line x1="771.667" y1="191.5" x2="812.667" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="838.667" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Meta</text>
+<text x="838.667" y="207" font-size="16" font-weight="400" fill="#58585e">Pixel and Conversions API</text>
+<text x="48" y="285" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">A SERVER-SIDE TRACKING TOOL</text>
+<rect x="48" y="301" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="337" font-size="19" font-weight="700" fill="#0c0c0e">Your shop</text>
+<text x="68" y="362" font-size="16" font-weight="400" fill="#58585e">customer events and orders</text>
+<line x1="386.333" y1="346.5" x2="427.333" y2="346.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="301" width="333.333" height="91" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="453.333" y="337" font-size="19" font-weight="700" fill="#fff">Tracking server</text>
+<text x="453.333" y="362" font-size="16" font-weight="400" fill="#fff">you can look inside</text>
+<line x1="771.667" y1="346.5" x2="812.667" y2="346.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="301" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="838.667" y="337" font-size="19" font-weight="700" fill="#0c0c0e">Meta, Google, TikTok, GA4</text>
+<text x="838.667" y="362" font-size="16" font-weight="400" fill="#58585e">one setup for all</text>
+</svg>

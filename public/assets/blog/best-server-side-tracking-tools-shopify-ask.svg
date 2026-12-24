@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 708" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Five questions for every tracking tool</title>
+<desc id="d">Five questions for every tracking tool Send them to support before you start a trial. The answers tell you a lot. The customer closes the tab. What happens?: Good answer The order is sent from Shopify&#x27;s data, Be careful if The answer is about cookies. How do you avoid double purchases?: Good answer Same event ID in both copies, Be careful if They say it can&#x27;t happen. What happens above my limit?: Good answer A clear price or a clear pause, Be careful if You can&#x27;t find it anywhere. Can I look up one order?: Good answer Yes, in a log, Be careful if Only totals. What do you do with consent?: Good answer They read your banner, Be careful if They say you don&#x27;t need it.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="708" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Five questions for every tracking tool</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Send them to support before you start a trial. The answers tell you a lot.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">GOOD ANSWER</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">BE CAREFUL IF</text>
+<rect x="48" y="150" width="1104" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">The customer closes</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#0c0c0e">the tab. What</text>
+<text x="72" y="235.6" font-size="18" font-weight="700" fill="#0c0c0e">happens?</text>
+<text x="304" y="210.5" font-size="17" font-weight="400" fill="#0c0c0e">The order is sent from Shopify's data</text>
+<text x="736" y="210.5" font-size="17" font-weight="400" fill="#0c0c0e">The answer is about cookies</text>
+<rect x="48" y="272" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="309" font-size="18" font-weight="700" fill="#0c0c0e">How do you avoid</text>
+<text x="72" y="333.3" font-size="18" font-weight="700" fill="#0c0c0e">double purchases?</text>
+<text x="304" y="320.5" font-size="17" font-weight="400" fill="#0c0c0e">Same event ID in both copies</text>
+<text x="736" y="320.5" font-size="17" font-weight="400" fill="#0c0c0e">They say it can't happen</text>
+<rect x="48" y="370" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="407" font-size="18" font-weight="700" fill="#0c0c0e">What happens above</text>
+<text x="72" y="431.3" font-size="18" font-weight="700" fill="#0c0c0e">my limit?</text>
+<text x="304" y="418.5" font-size="17" font-weight="400" fill="#0c0c0e">A clear price or a clear pause</text>
+<text x="736" y="418.5" font-size="17" font-weight="400" fill="#0c0c0e">You can't find it anywhere</text>
+<rect x="48" y="468" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="505" font-size="18" font-weight="700" fill="#0c0c0e">Can I look up one</text>
+<text x="72" y="529.3" font-size="18" font-weight="700" fill="#0c0c0e">order?</text>
+<text x="304" y="516.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes, in a log</text>
+<text x="736" y="516.5" font-size="17" font-weight="400" fill="#0c0c0e">Only totals</text>
+<rect x="48" y="566" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="603" font-size="18" font-weight="700" fill="#0c0c0e">What do you do with</text>
+<text x="72" y="627.3" font-size="18" font-weight="700" fill="#0c0c0e">consent?</text>
+<text x="304" y="614.5" font-size="17" font-weight="400" fill="#0c0c0e">They read your banner</text>
+<text x="736" y="614.5" font-size="17" font-weight="400" fill="#0c0c0e">They say you don't need it</text>
+</svg>

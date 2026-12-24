@@ -186,7 +186,9 @@ In your Server GTM container, go to **Admin → Container settings → Manually 
 
 In the app, enter a tracking subdomain such as `track.yourstore.com`, the Container Config and your GA4 Measurement ID, plus your Meta Pixel ID and Conversions API token if you use Meta. Click **Add container and connect**.
 
-The app installs its app pixel, which sends the full funnel from `page_view` and `view_item` to `begin_checkout`, `add_payment_info` and `purchase`. It also listens to Shopify's `orders/paid` webhook, so every paid order is sent from Shopify's backend too. Both copies use the Shopify order ID as `transaction_id` and Meta's `event_id`.
+The app installs its app pixel, which sends the full funnel from `page_view` and `view_item` to `begin_checkout`, `add_payment_info` and `purchase`. It also uses Shopify's `orders/paid` webhook as a backup, so an online order can still be sent when the browser event is lost. Both copies use the Shopify order ID as `transaction_id` and Meta's `event_id`.
+
+POS sales, drafts you mark as paid in Shopify admin, and orders that Shopify labels as subscription renewals are left out of the backup, because no shopper went through your checkout.
 
 ### Step 4: Point your subdomain and import the template
 
@@ -282,7 +284,7 @@ Some gap stays normal. Not every buyer clicked an ad, and consent and attributio
 
 [Tagioo](/features) hosts a dedicated server GTM container on your own tracking subdomain, with DNS guidance and automatic SSL.
 
-The [Tagioo Shopify app](https://apps.shopify.com/tagioo-tracking) connects your store in one click: an app pixel for the browser funnel, plus Shopify's `orders/paid` webhook for every paid order. Purchases go to Meta and GA4 from your own domain, with the order ID as `event_id`.
+The [Tagioo Shopify app](https://apps.shopify.com/tagioo-tracking) connects your store in one click: an app pixel for the browser funnel, plus Shopify's `orders/paid` webhook as a backup for online orders. Purchases go to Meta and GA4 from your own domain, with the order ID as `event_id`.
 
 You also get a live event log and a **purchase gap alert** when today's tracked purchases drop well below your 7-day average.
 

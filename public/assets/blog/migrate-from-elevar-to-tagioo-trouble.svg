@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 464" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Three problems after the switch</title>
+<desc id="d">Three problems after the switch What you see, and where to look. Twice as many purchases: Likely reason Elevar&#x27;s pixel is still connected, Fix Settings, Customer events, disconnect. No purchases in one platform: Likely reason The purchase tag is still paused, Fix Publish the container again. Email flows send less: Likely reason They used Elevar&#x27;s visitor recognition, Fix Check your email tool before you cancel.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="464" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Three problems after the switch</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">What you see, and where to look.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">LIKELY REASON</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">FIX</text>
+<rect x="48" y="150" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">Twice as many</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#0c0c0e">purchases</text>
+<text x="304" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">Elevar's pixel is still connected</text>
+<text x="736" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">Settings, Customer events, disconnect</text>
+<rect x="48" y="248" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="285" font-size="18" font-weight="700" fill="#0c0c0e">No purchases in one</text>
+<text x="72" y="309.3" font-size="18" font-weight="700" fill="#0c0c0e">platform</text>
+<text x="304" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">The purchase tag is still paused</text>
+<text x="736" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">Publish the container again</text>
+<rect x="48" y="346" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="383" font-size="18" font-weight="700" fill="#0c0c0e">Email flows send less</text>
+<text x="304" y="382.5" font-size="17" font-weight="400" fill="#0c0c0e">They used Elevar's visitor recognition</text>
+<text x="736" y="382.5" font-size="17" font-weight="400" fill="#0c0c0e">Check your email tool before you cancel</text>
+</svg>

@@ -5,8 +5,8 @@ description: "Shopify customer privacy settings decide which pixels run and when
 category: Privacy
 art: marks | + Says yes = Pixels run | - Says no = Pixels wait | - No banner = Nobody was asked
 keyword: shopify customer privacy
-published: 2027-02-15
-updated: 2027-02-15
+published: 2027-01-29
+updated: 2027-01-29
 summary: "One settings page decides whether your tracking runs in Europe. Most people have never opened it."
 related: server-side-tracking-consent-mode, google-consent-mode-v2-basic-vs-advanced, shopify-server-side-tracking
 featured: false

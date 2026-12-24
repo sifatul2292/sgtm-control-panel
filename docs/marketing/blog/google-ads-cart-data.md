@@ -4,8 +4,8 @@ description: "Google Ads cart data shows which products your ads really sell. Se
 category: Google
 art: flow | Ad = shows blue shoes | Order = red shoes + socks | Cart data = tells you so
 keyword: google ads cart data
-published: 2027-01-28
-updated: 2027-01-28
+published: 2027-02-27
+updated: 2027-02-27
 summary: "You advertise the blue shoes. People click and buy the red ones. Cart data is how you find out."
 related: google-ads-server-side-tracking, enhanced-conversions-not-working, google-ads-duplicate-conversions
 featured: false

@@ -4,8 +4,8 @@ description: "GA4 key events and Google Ads conversions sound alike but do diffe
 category: Google
 art: flow | Event = add to cart | Key event = purchase in GA4 | Conversion = used in Google Ads
 keyword: ga4 key events vs conversions
-published: 2027-01-24
-updated: 2027-01-24
+published: 2099-01-01
+updated: 2099-01-01
 summary: "GA4 used to have conversions. Then it had key events. Google Ads still has conversions. Let's sort this out in five minutes."
 related: google-ads-primary-vs-secondary-conversions, google-ads-duplicate-conversions, conversion-tracking-discrepancies
 featured: false

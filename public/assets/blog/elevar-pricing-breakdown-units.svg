@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 512" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What does a busy week do to your bill?</title>
+<desc id="d">What does a busy week do to your bill? Four tools, three different meters. Prices per month, December 2026. Elevar: First paid plan $225, What counts Orders, More visitors, same orders Bill stays the same. Littledata: First paid plan $0.35 per order, no minimum, What counts Orders, More visitors, same orders Bill stays the same. Stape: First paid plan $20, What counts Requests to the server, More visitors, same orders Usage goes up. Tagioo: First paid plan $30, What counts Events, such as page views and purchases, More visitors, same orders Usage goes up.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="512" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">What does a busy week do to your bill?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Four tools, three different meters. Prices per month, December 2026.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">FIRST PAID PLAN</text>
+<text x="592" y="132" font-size="15" font-weight="700" fill="#a83400">WHAT COUNTS</text>
+<text x="880" y="132" font-size="15" font-weight="700" fill="#a83400">MORE VISITORS, SAME ORDERS</text>
+<rect x="48" y="150" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">Elevar</text>
+<text x="304" y="186.5" font-size="17" font-weight="400" fill="#0c0c0e">$225</text>
+<text x="592" y="186.5" font-size="17" font-weight="400" fill="#0c0c0e">Orders</text>
+<text x="880" y="186.5" font-size="17" font-weight="400" fill="#0c0c0e">Bill stays the same</text>
+<rect x="48" y="224" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="261" font-size="18" font-weight="700" fill="#0c0c0e">Littledata</text>
+<text x="304" y="260.5" font-size="17" font-weight="400" fill="#0c0c0e">$0.35 per order, no minimum</text>
+<text x="592" y="260.5" font-size="17" font-weight="400" fill="#0c0c0e">Orders</text>
+<text x="880" y="260.5" font-size="17" font-weight="400" fill="#0c0c0e">Bill stays the same</text>
+<rect x="48" y="298" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="335" font-size="18" font-weight="700" fill="#0c0c0e">Stape</text>
+<text x="304" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">$20</text>
+<text x="592" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">Requests to the server</text>
+<text x="880" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">Usage goes up</text>
+<rect x="48" y="372" width="1104" height="84" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="420" font-size="18" font-weight="700" fill="#fff">Tagioo</text>
+<text x="304" y="419.5" font-size="17" font-weight="400" fill="#fff">$30</text>
+<text x="592" y="408" font-size="17" font-weight="400" fill="#fff">Events, such as page views</text>
+<text x="592" y="430.95" font-size="17" font-weight="400" fill="#fff">and purchases</text>
+<text x="880" y="419.5" font-size="17" font-weight="400" fill="#fff">Usage goes up</text>
+<text x="48" y="490" font-size="13" font-weight="400" fill="#6e6e76">audiense.com, littledata.io, stape.io and tagioo.com, checked December 24, 2026.</text>
+</svg>

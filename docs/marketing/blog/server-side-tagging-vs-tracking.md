@@ -4,8 +4,8 @@ description: "Server-side tagging vs server-side tracking: tracking is the goal,
 category: Getting started
 art: marks | + Tracking = the goal | + Tagging = one way to get there | - Same thing = not quite
 keyword: server-side tagging vs server-side tracking
-published: 2027-01-04
-updated: 2027-01-04
+published: 2099-01-01
+updated: 2099-01-01
 summary: "People use both words for the same thing. They're close, but the difference matters when you compare tools and prices."
 related: server-side-tracking-explained, server-side-gtm-setup, server-side-tagging-cost
 featured: false

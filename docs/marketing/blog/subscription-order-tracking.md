@@ -3,10 +3,10 @@ title: "Subscription Order Tracking: Should Renewals Count as Purchases?"
 seoTitle: "Subscription Order Tracking: Do Renewals Count?"
 description: "Subscription order tracking gets messy when renewals arrive as new purchases. Learn what to send for the first order, renewals and trials on each platform."
 category: Ecommerce
-art: flow | First order = Purchase | *Renewals = Own event | Ads = Learn from new buyers
+art: flow | First order = Purchase | Renewals = Own event | Ads = Learn from new buyers
 keyword: subscription order tracking
-published: 2027-02-18
-updated: 2027-02-18
+published: 2027-01-30
+updated: 2027-01-30
 summary: "Month seven of a coffee subscription isn't a new customer. Your ad platform may not know that."
 related: meta-standard-events, conversion-tracking-discrepancies, server-side-tracking-explained
 featured: false
@@ -120,10 +120,15 @@ If the renewal is in GA4 or in your log as `purchase`, your setup counts renewal
 
 You should know this before you connect a subscription store.
 
-- **First orders** on [Shopify](/shopify) and [WooCommerce](/woocommerce) work like any other order: the browser sends the purchase, and on paid plans the backend order fills in if it's missing.
-- **Renewals:** Tagioo doesn't separate them today. On paid plans, it listens to paid orders. A renewal has no browser purchase, so it looks like a missed sale and can be sent to Meta and GA4 as a purchase.
+- **First orders** on [Shopify](/shopify) and [WooCommerce](/woocommerce) work like any other order: the browser sends the purchase, and on paid plans the backend sends a backup copy with the same order ID.
+- **Renewals on Shopify:** Tagioo looks at the source of each paid order. When Shopify marks it as a subscription renewal, no purchase is sent to Meta or GA4.
+- **Renewals on WooCommerce:** Tagioo doesn't separate them today. A renewal has no browser purchase, so it looks like a missed sale and can be sent as one.
 
-If renewals are a small part of your orders, you may not care. If they're a large part, write to hello@tagioo.com before you rely on the backend orders. On the Free plan, only the browser events are sent, so renewals don't appear.
+One limit on Shopify: some subscription apps create renewals that look like normal orders. Those can still be sent. So check your first renewals in **Event Logs → Conversion Inspector**.
+
+In the Day view, it tells you how many of today's orders were left out, and why.
+
+If renewals are a large part of your WooCommerce orders, write to hello@tagioo.com before you rely on the backend orders.
 
 > **Recommended article:** [Server-side tracking explained](/blog/server-side-tracking-explained)
 

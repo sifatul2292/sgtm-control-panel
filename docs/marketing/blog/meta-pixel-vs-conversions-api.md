@@ -4,8 +4,8 @@ description: "Meta Pixel vs Conversions API in plain English: what each one sees
 category: Meta
 art: marks | + Pixel = sees the browser | + Conversions API = sees the server | - Both without one ID = double sales
 keyword: meta pixel vs conversions api
-published: 2027-01-03
-updated: 2027-01-03
+published: 2027-02-09
+updated: 2027-02-09
 summary: "One watches the browser, the other listens to your server. Here's when you need one, when you need both, and the ID that ties them together."
 related: meta-conversions-api, meta-capi-deduplication-checklist, event-match-quality
 featured: false

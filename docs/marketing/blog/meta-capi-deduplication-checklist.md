@@ -212,6 +212,8 @@ Some setups handle the ID for you. Meta says its [Conversions API Gateway](https
 
 But if you combine tools, or build your own server tags, nothing is automatic. You have to share the ID yourself.
 
+> **Recommended article:** [Same event ID received for many event instances: how to fix it](/blog/meta-same-event-id-error-fix)
+
 ## How does Tagioo handle deduplication?
 
 Tagioo's Setup Assistant generates Web and Server GTM container files where the browser Pixel and the server-side Meta CAPI tag share the same `event_id`. For purchases, the `event_id` is the order ID. Upper-funnel events (ViewContent, AddToCart, InitiateCheckout) carry an ID too, so the browser and server copies can be paired.

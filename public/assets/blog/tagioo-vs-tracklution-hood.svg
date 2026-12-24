@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 464" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Who does the work when something changes?</title>
+<desc id="d">Who does the work when something changes? Three situations from normal shop life. Meta changes its API: Tracklution Tracklution updates the connection, Tagioo The tag template gets an update, you import it. You want to track a new platform: Tracklution Wait until it&#x27;s offered, Tagioo Add a tag yourself, or ask your agency. You change your agency: Tracklution Give them a login, Tagioo Give them the login and the container.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="464" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Who does the work when something changes?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Three situations from normal shop life.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">TRACKLUTION</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">TAGIOO</text>
+<rect x="48" y="150" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">Meta changes its API</text>
+<text x="304" y="186.5" font-size="17" font-weight="400" fill="#0c0c0e">Tracklution updates the connection</text>
+<text x="736" y="186.5" font-size="17" font-weight="400" fill="#0c0c0e">The tag template gets an update, you import it</text>
+<rect x="48" y="224" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="261" font-size="18" font-weight="700" fill="#0c0c0e">You want to track a</text>
+<text x="72" y="285.3" font-size="18" font-weight="700" fill="#0c0c0e">new platform</text>
+<text x="304" y="272.5" font-size="17" font-weight="400" fill="#0c0c0e">Wait until it's offered</text>
+<text x="736" y="272.5" font-size="17" font-weight="400" fill="#0c0c0e">Add a tag yourself, or ask your agency</text>
+<rect x="48" y="322" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="359" font-size="18" font-weight="700" fill="#0c0c0e">You change your</text>
+<text x="72" y="383.3" font-size="18" font-weight="700" fill="#0c0c0e">agency</text>
+<text x="304" y="370.5" font-size="17" font-weight="400" fill="#0c0c0e">Give them a login</text>
+<text x="736" y="370.5" font-size="17" font-weight="400" fill="#0c0c0e">Give them the login and the container</text>
+</svg>

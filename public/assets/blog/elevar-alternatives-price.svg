@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">First paid plan, per month</title>
+<desc id="d">First paid plan, per month Different units, so this shows the entry price, not the value. Elevar Core: $225 for 2,000 orders. Analyzify Standard: $145 for 5,000 orders. Tagioo Starter: $30 for 500,000 events. Stape Pro: $20 for 500,000 requests.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="440" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">First paid plan, per month</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Different units, so this shows the entry price, not the value.</text>
+<text x="48" y="156" font-size="18" font-weight="700" fill="#0c0c0e">Elevar Core</text>
+<rect x="330" y="124" width="554.93" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="900.93" y="157" font-size="20" font-weight="700" fill="#0c0c0e">$225 for 2,000 orders</text>
+<text x="48" y="226" font-size="18" font-weight="700" fill="#0c0c0e">Analyzify Standard</text>
+<rect x="330" y="194" width="357.622" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="703.622" y="227" font-size="20" font-weight="700" fill="#0c0c0e">$145 for 5,000 orders</text>
+<text x="48" y="296" font-size="18" font-weight="700" fill="#0c0c0e">Tagioo Starter</text>
+<rect x="330" y="264" width="73.9907" height="50" rx="8" fill="#d44200" stroke="#d44200"/>
+<text x="419.991" y="297" font-size="20" font-weight="700" fill="#0c0c0e">$30 for 500,000 events</text>
+<text x="48" y="366" font-size="18" font-weight="700" fill="#0c0c0e">Stape Pro</text>
+<rect x="330" y="334" width="49.3271" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="395.327" y="367" font-size="20" font-weight="700" fill="#0c0c0e">$20 for 500,000 requests</text>
+<text x="48" y="418" font-size="13" font-weight="400" fill="#6e6e76">Monthly billing, from the providers' pricing pages, December 24, 2026. Tracklution (yearly billing, in euros) and Littledata Flex (per order) are not shown.</text>
+</svg>

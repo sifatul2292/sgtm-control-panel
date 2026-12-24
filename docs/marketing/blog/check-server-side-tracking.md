@@ -4,8 +4,8 @@ description: "Check server-side tracking in five minutes: find the tracking doma
 category: Troubleshooting
 art: marks | + Own subdomain = Good sign | + Server purchase = Real proof | - A plugin installed = Proves nothing
 keyword: check server-side tracking
-published: 2027-03-15
-updated: 2027-03-15
+published: 2026-12-29
+updated: 2026-12-29
 summary: "Your agency says it's server-side. Your browser can tell you whether that's true."
 related: server-side-tracking-explained, test-shopify-conversion-tracking, gtm-server-side-preview
 featured: false

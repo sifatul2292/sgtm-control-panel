@@ -4,8 +4,8 @@ description: "(not set) in GA4 means Analytics got no value for that column. See
 category: Troubleshooting
 art: marks | - Landing page (not set) = no page view | - Source (not set) = no session start | + A few rows = normal
 keyword: (not set) in ga4
-published: 2027-01-15
-updated: 2027-01-15
+published: 2027-02-13
+updated: 2027-02-13
 summary: "It isn't an error. It's a gap. Find your column in the table and see if it's worth your time."
 related: ga4-unassigned-traffic, ga4-direct-traffic, ga4-not-tracking-purchases
 featured: false

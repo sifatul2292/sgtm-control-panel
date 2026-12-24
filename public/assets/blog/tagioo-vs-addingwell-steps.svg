@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 564" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">The price steps of both hosts</title>
+<desc id="d">The price steps of both hosts Per month, list prices. Requests and events are different units. Free: Addingwell 100,000 requests, Tagioo 15,000 events in 30 days. First paid step: Addingwell €90 for 1 million requests, Tagioo $30 for 500,000 events. Second step: Addingwell €120 for 5 million requests, Tagioo $50 for 2 million events. Third step: Addingwell €210 for 12 million requests, Tagioo $100 for 5 million events. Large: Addingwell Up to 100 million requests, €1,190, Tagioo On request.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="564" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">The price steps of both hosts</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Per month, list prices. Requests and events are different units.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">ADDINGWELL</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">TAGIOO</text>
+<rect x="48" y="150" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">Free</text>
+<text x="304" y="186.5" font-size="17" font-weight="400" fill="#0c0c0e">100,000 requests</text>
+<text x="736" y="186.5" font-size="17" font-weight="400" fill="#0c0c0e">15,000 events in 30 days</text>
+<rect x="48" y="224" width="1104" height="62" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="261" font-size="18" font-weight="700" fill="#fff">First paid step</text>
+<text x="304" y="260.5" font-size="17" font-weight="400" fill="#fff">€90 for 1 million requests</text>
+<text x="736" y="260.5" font-size="17" font-weight="400" fill="#fff">$30 for 500,000 events</text>
+<rect x="48" y="298" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="335" font-size="18" font-weight="700" fill="#0c0c0e">Second step</text>
+<text x="304" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">€120 for 5 million requests</text>
+<text x="736" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">$50 for 2 million events</text>
+<rect x="48" y="372" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="409" font-size="18" font-weight="700" fill="#0c0c0e">Third step</text>
+<text x="304" y="408.5" font-size="17" font-weight="400" fill="#0c0c0e">€210 for 12 million requests</text>
+<text x="736" y="408.5" font-size="17" font-weight="400" fill="#0c0c0e">$100 for 5 million events</text>
+<rect x="48" y="446" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="483" font-size="18" font-weight="700" fill="#0c0c0e">Large</text>
+<text x="304" y="482.5" font-size="17" font-weight="400" fill="#0c0c0e">Up to 100 million requests, €1,190</text>
+<text x="736" y="482.5" font-size="17" font-weight="400" fill="#0c0c0e">On request</text>
+<text x="48" y="542" font-size="13" font-weight="400" fill="#6e6e76">addingwell.com and tagioo.com, checked December 24, 2026.</text>
+</svg>

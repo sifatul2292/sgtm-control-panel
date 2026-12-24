@@ -4,8 +4,8 @@ description: "Duplicate conversions in Google Ads make your ads look twice as go
 category: Troubleshooting
 art: marks | - Two purchase tags = counted twice | - Reloaded page = counted twice | + Same order ID = counted once
 keyword: duplicate conversions in google ads
-published: 2027-01-26
-updated: 2027-01-26
+published: 2027-01-28
+updated: 2027-01-28
 summary: "A ROAS of 8 feels great. A ROAS of 4 is what you really have. Here's how to spot double counting and fix it without hurting your bids."
 related: google-ads-primary-vs-secondary-conversions, ga4-duplicate-purchases, enhanced-conversions-not-working
 featured: false

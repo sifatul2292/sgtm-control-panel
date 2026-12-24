@@ -2,10 +2,10 @@
 title: "Black Friday Tracking Checklist: Six Weeks, 20 Checks"
 description: "Black Friday tracking checklist for online stores: what to test six weeks before, when to freeze changes, what to watch on the day and what to do after."
 category: Ecommerce
-art: flow | 6 weeks before = Repair | *2 weeks before = Freeze | Friday = Watch, don't touch
+art: flow | 6 weeks before = Repair | 2 weeks before = Freeze | Friday = Watch, don't touch
 keyword: black friday tracking checklist
-published: 2027-03-28
-updated: 2027-03-28
+published: 2027-09-01
+updated: 2027-09-01
 summary: "The best day to repair your tracking is six weeks ago. The worst is Friday at 11."
 related: server-side-tracking-checklist, server-side-tracking-mistakes, conversion-tracking-discrepancies
 featured: false

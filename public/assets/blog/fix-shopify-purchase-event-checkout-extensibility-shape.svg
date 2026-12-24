@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 562" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What does your purchase line look like?</title>
+<desc id="d">What does your purchase line look like? The shape tells you where to look first. Drops to zero around August 26: Likely reason An old script stopped running, Look here first Settings, Customer events. Drops to zero on another day: Likely reason Theme change, app removed, expired token, Look here first Your change history. Falls slowly over weeks: Likely reason Fewer sales, consent, ad blockers, Look here first Compare with Shopify orders. Jumps to double: Likely reason Two tags for one platform, Look here first Apps and pixels, side by side.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="562" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">What does your purchase line look like?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">The shape tells you where to look first.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">LIKELY REASON</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">LOOK HERE FIRST</text>
+<rect x="48" y="150" width="1104" height="86" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#fff">Drops to zero around</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#fff">August 26</text>
+<text x="304" y="198.5" font-size="17" font-weight="400" fill="#fff">An old script stopped running</text>
+<text x="736" y="198.5" font-size="17" font-weight="400" fill="#fff">Settings, Customer events</text>
+<rect x="48" y="248" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="285" font-size="18" font-weight="700" fill="#0c0c0e">Drops to zero on</text>
+<text x="72" y="309.3" font-size="18" font-weight="700" fill="#0c0c0e">another day</text>
+<text x="304" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">Theme change, app removed, expired token</text>
+<text x="736" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">Your change history</text>
+<rect x="48" y="346" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="383" font-size="18" font-weight="700" fill="#0c0c0e">Falls slowly over</text>
+<text x="72" y="407.3" font-size="18" font-weight="700" fill="#0c0c0e">weeks</text>
+<text x="304" y="394.5" font-size="17" font-weight="400" fill="#0c0c0e">Fewer sales, consent, ad blockers</text>
+<text x="736" y="394.5" font-size="17" font-weight="400" fill="#0c0c0e">Compare with Shopify orders</text>
+<rect x="48" y="444" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="481" font-size="18" font-weight="700" fill="#0c0c0e">Jumps to double</text>
+<text x="304" y="480.5" font-size="17" font-weight="400" fill="#0c0c0e">Two tags for one platform</text>
+<text x="736" y="480.5" font-size="17" font-weight="400" fill="#0c0c0e">Apps and pixels, side by side</text>
+</svg>

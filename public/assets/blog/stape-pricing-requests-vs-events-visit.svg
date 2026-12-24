@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">One page view, counted in two ways</title>
+<desc id="d">One page view, counted in two ways What can reach your server when a visitor opens one product page. The browser loads gtm.js: Request? Yes, if your server delivers it, GA4 event? No. The browser loads gtag.js: Request? Yes, if your server delivers it, GA4 event? No. page_view and view_item: Request? One or two, depending on batching, GA4 event? Two. A Meta or TikTok data hit: Request? Yes, if it goes to the server on its own, GA4 event? No. Total in this example: Request? 4 requests, GA4 event? 2 events.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="660" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">One page view, counted in two ways</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">What can reach your server when a visitor opens one product page.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">REQUEST?</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">GA4 EVENT?</text>
+<rect x="48" y="150" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">The browser loads</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#0c0c0e">gtm.js</text>
+<text x="304" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes, if your server delivers it</text>
+<text x="736" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">No</text>
+<rect x="48" y="248" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="285" font-size="18" font-weight="700" fill="#0c0c0e">The browser loads</text>
+<text x="72" y="309.3" font-size="18" font-weight="700" fill="#0c0c0e">gtag.js</text>
+<text x="304" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes, if your server delivers it</text>
+<text x="736" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">No</text>
+<rect x="48" y="346" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="383" font-size="18" font-weight="700" fill="#0c0c0e">page_view and</text>
+<text x="72" y="407.3" font-size="18" font-weight="700" fill="#0c0c0e">view_item</text>
+<text x="304" y="394.5" font-size="17" font-weight="400" fill="#0c0c0e">One or two, depending on batching</text>
+<text x="736" y="394.5" font-size="17" font-weight="400" fill="#0c0c0e">Two</text>
+<rect x="48" y="444" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="481" font-size="18" font-weight="700" fill="#0c0c0e">A Meta or TikTok data</text>
+<text x="72" y="505.3" font-size="18" font-weight="700" fill="#0c0c0e">hit</text>
+<text x="304" y="492.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes, if it goes to the server on its own</text>
+<text x="736" y="492.5" font-size="17" font-weight="400" fill="#0c0c0e">No</text>
+<rect x="48" y="542" width="1104" height="62" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="579" font-size="18" font-weight="700" fill="#fff">Total in this example</text>
+<text x="304" y="578.5" font-size="17" font-weight="400" fill="#fff">4 requests</text>
+<text x="736" y="578.5" font-size="17" font-weight="400" fill="#fff">2 events</text>
+<text x="48" y="638" font-size="13" font-weight="400" fill="#6e6e76">Illustrative example, not a measurement. Your setup decides the real number.</text>
+</svg>

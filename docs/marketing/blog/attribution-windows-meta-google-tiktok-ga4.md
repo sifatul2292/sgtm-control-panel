@@ -4,8 +4,8 @@ description: "An attribution window decides how long after an ad a sale still co
 category: Comparisons
 art: flow | Click = Monday | Sale = 10 days later | Credit = depends who you ask
 keyword: attribution window
-published: 2027-01-22
-updated: 2027-01-22
+published: 2099-01-01
+updated: 2099-01-01
 summary: "One order. Three ad platforms. All of them say it was theirs. Here's how each one decides, side by side."
 related: meta-attribution-settings, conversion-tracking-discrepancies, google-ads-primary-vs-secondary-conversions
 featured: false

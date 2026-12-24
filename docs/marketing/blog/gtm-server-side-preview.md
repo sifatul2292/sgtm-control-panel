@@ -1,17 +1,17 @@
 ---
-title: "GTM Server-Side Preview Not Working? How to Debug It Step by Step (2026)"
-seoTitle: "GTM Server-Side Preview Not Working? Fix It (2026)"
+title: "GTM Server-Side Preview Not Working? How to Debug It Step by Step (2027)"
+seoTitle: "GTM Server-Side Preview Not Working? Fix It (2027)"
 description: "GTM server-side preview empty or tags not firing? Follow four checks from left to right, with real screenshots, to find where your event stops and fix it."
 category: Troubleshooting
 art: steps | Request arrives | Client claims it | Tag fires | Platform accepts it
 keyword: gtm server side preview
-published: 2026-12-30
-updated: 2026-12-30
+published: 2027-02-25
+updated: 2027-02-25
 summary: "An empty preview has a short list of causes. Four checks show you exactly where your event stops."
 related: server-side-gtm-setup, enhanced-conversions-not-working, test-shopify-conversion-tracking
 featured: false
 ---
-# GTM Server-Side Preview Not Working? How to Debug It Step by Step (2026)
+# GTM Server-Side Preview Not Working? How to Debug It Step by Step (2027)
 
 You click Preview in your server container. A new tab opens. You visit your store, click around, come back, and the window is still empty.
 

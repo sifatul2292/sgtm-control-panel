@@ -4,8 +4,8 @@ description: "Google Ads says no recent conversions or awaiting conversions? Lea
 category: Troubleshooting
 art: marks | + Awaiting = maybe just quiet | - Misconfigured = the tag is broken | + One test = you know for sure
 keyword: no recent conversions
-published: 2027-02-01
-updated: 2027-02-01
+published: 2027-01-27
+updated: 2027-01-27
 summary: "Is your tag broken, or did nobody buy? Those need very different fixes. One test tells you which it is."
 related: missing-gclid, enhanced-conversions-not-working, google-ads-duplicate-conversions
 featured: false

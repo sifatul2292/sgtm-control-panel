@@ -2,10 +2,10 @@
 title: "Conversions API for CRM: Send Good Leads Back to Meta"
 description: "Conversions API for CRM explained: send lead stages from your CRM to Meta, store the lead ID, choose the right stage and avoid mistakes in the first month."
 category: Lead generation
-art: flow | Lead form = 100 leads | *Your CRM = 12 good ones | Meta = Learns the difference
+art: flow | Lead form = 100 leads | Your CRM = 12 good ones | Meta = Learns the difference
 keyword: conversions api for crm
-published: 2027-03-18
-updated: 2027-03-18
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Meta sends you 100 leads and thinks all are wonderful. Your sales team would like a word."
 related: server-side-tracking-lead-generation, meta-capi-parameters, google-ads-offline-conversion-import
 featured: false

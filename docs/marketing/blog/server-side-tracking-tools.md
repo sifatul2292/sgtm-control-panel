@@ -5,8 +5,8 @@ description: "Server-side tracking tools compared by type: free shop apps, conta
 category: Comparisons
 art: marks | + Free app = Start here | + Container host = More control | - Everything at once = Double sales
 keyword: server-side tracking tools
-published: 2027-03-10
-updated: 2027-03-10
+published: 2099-01-01
+updated: 2099-01-01
 summary: "There are four kinds of tools. Most lists mix them all up, like a buffet with socks."
 related: stape-alternative, server-side-tagging-cost, taggrs-alternative
 featured: false

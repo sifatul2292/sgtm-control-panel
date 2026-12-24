@@ -4,8 +4,8 @@ description: "Direct traffic in GA4 often means GA4 lost the source. See the eig
 category: Troubleshooting
 art: marks | - Direct = nobody knows | + Tagged link = source is saved | + Working redirect = source is saved
 keyword: direct traffic in ga4
-published: 2027-01-16
-updated: 2027-01-16
+published: 2027-02-11
+updated: 2027-02-11
 summary: "Half your visitors typed your address by hand? Probably not. Find out which emails, apps and redirects are hiding their source."
 related: ga4-unassigned-traffic, ga4-not-set, ga4-payment-gateway-referrals
 featured: false

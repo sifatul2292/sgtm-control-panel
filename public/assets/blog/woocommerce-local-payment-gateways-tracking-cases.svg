@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 610" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What does your gateway do after the payment?</title>
+<desc id="d">What does your gateway do after the payment? Look at the order notes in WooCommerce. They show every step. Order goes to Processing: What it means Everything is normal, What to do Backend tracking works. Order goes straight to Completed: What it means Some tools only listen to Processing, What to do Test it, or change the setting. Order stays Pending, but the money is there: What it means The callback doesn&#x27;t arrive, What to do Fix the webhook URL first. Order goes to On hold: What it means The gateway waits for a check, What to do Counts when you set it to Processing.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="610" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">What does your gateway do after the payment?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Look at the order notes in WooCommerce. They show every step.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">WHAT IT MEANS</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">WHAT TO DO</text>
+<rect x="48" y="150" width="1104" height="86" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#fff">Order goes to</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#fff">Processing</text>
+<text x="304" y="198.5" font-size="17" font-weight="400" fill="#fff">Everything is normal</text>
+<text x="736" y="198.5" font-size="17" font-weight="400" fill="#fff">Backend tracking works</text>
+<rect x="48" y="248" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="285" font-size="18" font-weight="700" fill="#0c0c0e">Order goes straight to</text>
+<text x="72" y="309.3" font-size="18" font-weight="700" fill="#0c0c0e">Completed</text>
+<text x="304" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">Some tools only listen to Processing</text>
+<text x="736" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">Test it, or change the setting</text>
+<rect x="48" y="346" width="1104" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="383" font-size="18" font-weight="700" fill="#0c0c0e">Order stays Pending,</text>
+<text x="72" y="407.3" font-size="18" font-weight="700" fill="#0c0c0e">but the money is</text>
+<text x="72" y="431.6" font-size="18" font-weight="700" fill="#0c0c0e">there</text>
+<text x="304" y="406.5" font-size="17" font-weight="400" fill="#0c0c0e">The callback doesn't arrive</text>
+<text x="736" y="406.5" font-size="17" font-weight="400" fill="#0c0c0e">Fix the webhook URL first</text>
+<rect x="48" y="468" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="505" font-size="18" font-weight="700" fill="#0c0c0e">Order goes to On</text>
+<text x="72" y="529.3" font-size="18" font-weight="700" fill="#0c0c0e">hold</text>
+<text x="304" y="516.5" font-size="17" font-weight="400" fill="#0c0c0e">The gateway waits for a check</text>
+<text x="736" y="516.5" font-size="17" font-weight="400" fill="#0c0c0e">Counts when you set it to Processing</text>
+</svg>

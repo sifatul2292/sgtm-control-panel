@@ -5,8 +5,8 @@ description: "Meta Pixel not working on Shopify? Follow one test order through y
 category: Troubleshooting
 art: marks | + Test order = Shows the broken step | - Reinstall everything = Two pixels | - Wait and hope = Lost data
 keyword: meta pixel not working shopify
-published: 2027-02-26
-updated: 2027-02-26
+published: 2027-01-15
+updated: 2027-01-15
 summary: "Before you reinstall everything, send one order through your store and watch where it gets lost."
 related: meta-purchases-not-matching-shopify, shopify-facebook-data-sharing, meta-pixel-helper-errors
 featured: false

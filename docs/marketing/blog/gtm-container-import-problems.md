@@ -4,8 +4,8 @@ description: "A GTM container import can overwrite tags or link them to the wron
 category: Troubleshooting
 art: marks | + New workspace = safe | - Overwrite = deletes your tags | + Preview first = no surprises
 keyword: gtm container import
-published: 2027-02-10
-updated: 2027-02-10
+published: 2027-02-22
+updated: 2027-02-22
 summary: "Two buttons look harmless: Overwrite and Merge. One of them deletes everything you had. Read this before you click."
 related: server-side-gtm-setup, gtm-tag-not-firing, gtm-container-audit
 featured: false

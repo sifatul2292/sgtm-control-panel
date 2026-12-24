@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 612" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What do you get for your money?</title>
+<desc id="d">What do you get for your money? The two tools overlap in the middle, and only there. Purchases sent from a server: Analyzify Yes, Tagioo Yes. Your own server container: Analyzify Extra service through Stape, Tagioo Included. Attribution reports: Analyzify Included, Tagioo No. Setup by their team: Analyzify Included in the yearly plan, Tagioo Free 30-minute call, you do it together. WooCommerce: Analyzify No, Tagioo Yes.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="612" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">What do you get for your money?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">The two tools overlap in the middle, and only there.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">ANALYZIFY</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">TAGIOO</text>
+<rect x="48" y="150" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">Purchases sent from</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#0c0c0e">a server</text>
+<text x="304" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes</text>
+<text x="736" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes</text>
+<rect x="48" y="248" width="1104" height="86" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="285" font-size="18" font-weight="700" fill="#fff">Your own server</text>
+<text x="72" y="309.3" font-size="18" font-weight="700" fill="#fff">container</text>
+<text x="304" y="296.5" font-size="17" font-weight="400" fill="#fff">Extra service through Stape</text>
+<text x="736" y="296.5" font-size="17" font-weight="400" fill="#fff">Included</text>
+<rect x="48" y="346" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="383" font-size="18" font-weight="700" fill="#0c0c0e">Attribution reports</text>
+<text x="304" y="382.5" font-size="17" font-weight="400" fill="#0c0c0e">Included</text>
+<text x="736" y="382.5" font-size="17" font-weight="400" fill="#0c0c0e">No</text>
+<rect x="48" y="420" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="457" font-size="18" font-weight="700" fill="#0c0c0e">Setup by their team</text>
+<text x="304" y="456.5" font-size="17" font-weight="400" fill="#0c0c0e">Included in the yearly plan</text>
+<text x="736" y="456.5" font-size="17" font-weight="400" fill="#0c0c0e">Free 30-minute call, you do it together</text>
+<rect x="48" y="494" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="531" font-size="18" font-weight="700" fill="#0c0c0e">WooCommerce</text>
+<text x="304" y="530.5" font-size="17" font-weight="400" fill="#0c0c0e">No</text>
+<text x="736" y="530.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes</text>
+<text x="48" y="590" font-size="13" font-weight="400" fill="#6e6e76">analyzify.com and tagioo.com, checked December 24, 2026.</text>
+</svg>

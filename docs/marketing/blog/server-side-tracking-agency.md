@@ -3,10 +3,10 @@ title: "Server-Side Tracking for Agencies: How to Offer It Well"
 seoTitle: "Server-Side Tracking for Agencies: A Guide"
 description: "How to run server-side tracking as an agency: package the service, set a fair price, split the accounts, hand over cleanly and avoid endless support work."
 category: Getting started
-art: flow | Audit = Find the gap | *Setup = One fixed package | Monthly check = Calm clients
+art: flow | Audit = Find the gap | Setup = One fixed package | Monthly check = Calm clients
 keyword: server-side tracking agency
-published: 2027-03-21
-updated: 2027-03-21
+published: 2027-02-05
+updated: 2027-02-05
 summary: "Selling the setup is easy. Not getting called on Sunday for two years is the real skill."
 related: gtm-container-audit, server-side-tracking-checklist, server-side-tracking-roi
 featured: false

@@ -1,17 +1,17 @@
 ---
-title: Enhanced Conversions Not Working? Fix "Needs Attention" in Google Ads (2026)
-seoTitle: "Enhanced Conversions Not Working? How to Fix It (2026)"
+title: Enhanced Conversions Not Working? Fix "Needs Attention" in Google Ads (2027)
+seoTitle: "Enhanced Conversions Not Working? How to Fix It (2027)"
 description: "Enhanced conversions not working or showing Needs attention? Match your exact Google Ads alert to its fix, and test the customer data your tag really sends."
 category: Google
 art: steps | Read the alert | Check the purchase event | Fix the phone format | Test one order
 keyword: enhanced conversions not working
-published: 2026-12-29
-updated: 2026-12-29
+published: 2027-01-04
+updated: 2027-01-04
 summary: "Match your exact Google Ads alert to its fix: missing data, wrong format, missing address fields or terms not accepted."
 related: google-ads-server-side-tracking, gtm-server-side-preview, conversion-tracking-discrepancies
 featured: false
 ---
-# Enhanced Conversions Not Working? Fix "Needs Attention" in Google Ads (2026)
+# Enhanced Conversions Not Working? Fix "Needs Attention" in Google Ads (2027)
 
 You turned on enhanced conversions. You waited a few days. Now Google Ads says **Needs attention**.
 

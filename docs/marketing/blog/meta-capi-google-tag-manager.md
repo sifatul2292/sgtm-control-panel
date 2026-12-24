@@ -1,17 +1,17 @@
 ---
-title: "Meta CAPI with Google Tag Manager: Setup Guide (2026)"
-seoTitle: "Meta CAPI with Google Tag Manager: Setup (2026)"
+title: "Meta CAPI with Google Tag Manager: Setup Guide (2027)"
+seoTitle: "Meta CAPI with Google Tag Manager: Setup (2027)"
 description: "Set up Meta CAPI with Google Tag Manager step by step: the GA4 tag, the server container, Meta's tag, one event ID for both sides, and how to test each part."
 category: Meta
 art: flow | Web container = GA4 event | Server container = Meta tag | Meta = one Purchase
 keyword: meta capi with google tag manager
-published: 2027-01-01
-updated: 2027-01-01
+published: 2027-02-21
+updated: 2027-02-21
 summary: "Four parts, one event ID. Build the server route from your web container to Meta, then test where it breaks."
 related: server-side-gtm-setup, meta-capi-deduplication-checklist, conversions-api-access-token
 featured: false
 ---
-# Meta CAPI with Google Tag Manager: Setup Guide (2026)
+# Meta CAPI with Google Tag Manager: Setup Guide (2027)
 
 Your Meta Pixel already runs in Google Tag Manager. Now everyone tells you to add the Conversions API.
 

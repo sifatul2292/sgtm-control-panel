@@ -4,8 +4,8 @@ description: "A GTM ecommerce data layer hands product and order details to your
 category: Ecommerce
 art: flow | Store = knows the order | Data layer = passes it on | Tags = GA4, Ads, Meta
 keyword: gtm ecommerce data layer
-published: 2027-02-05
-updated: 2027-02-05
+published: 2027-03-02
+updated: 2027-03-02
 summary: "Your tags can't guess the price. The data layer tells them. Five examples to copy, and one line people always forget."
 related: ga4-ecommerce-events, gtm-tag-not-firing, woocommerce-purchase-tracking-checklist
 featured: false

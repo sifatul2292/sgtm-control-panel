@@ -4,8 +4,8 @@ description: "GA4 DebugView not working? Usually debug mode is off, a blocker is
 category: Troubleshooting
 art: marks | - Debug mode off = nothing shows | - Ad blocker on = nothing shows | + Tag Assistant connected = events appear
 keyword: ga4 debugview not working
-published: 2027-01-18
-updated: 2027-01-18
+published: 2027-02-11
+updated: 2027-02-11
 summary: "You're testing. DebugView says it's waiting for events. Seven quick checks, sorted by how often they're the cause."
 related: ga4-not-tracking-purchases, gtm-server-side-preview, ga4-duplicate-purchases
 featured: false

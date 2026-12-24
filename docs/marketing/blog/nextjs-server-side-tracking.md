@@ -3,10 +3,10 @@ title: "Next.js Server-Side Tracking: GA4 and Meta Without Double Events"
 seoTitle: "Next.js Server-Side Tracking: GA4 and Meta"
 description: "Next.js server-side tracking step by step: load GTM, track page changes, send purchases once, call Meta's Conversions API from a route and test it all."
 category: Getting started
-art: flow | Next.js app = dataLayer event | *Your server = Same event ID | GA4 and Meta = One purchase
+art: flow | Next.js app = dataLayer event | Your server = Same event ID | GA4 and Meta = One purchase
 keyword: next.js server-side tracking
-published: 2027-03-13
-updated: 2027-03-13
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Your shop renders on the server, so tracking is server-side already? Sorry. Nice try."
 related: headless-shopify-tracking, gtm-ecommerce-data-layer, meta-capi-parameters
 featured: false

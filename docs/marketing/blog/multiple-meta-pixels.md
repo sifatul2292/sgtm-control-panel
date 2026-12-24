@@ -3,10 +3,10 @@ title: "Multiple Meta Pixels on One Website: What Really Happens"
 seoTitle: "Multiple Meta Pixels on One Website: A Guide"
 description: "Multiple Meta Pixels on one website share events in a way most people don't expect. See when two make sense, what goes wrong and how trackSingle fixes it."
 category: Meta
-art: flow | One purchase = Sent once | *fbq track = Goes to all pixels | Pixel A and B = Both count it
+art: flow | One purchase = Sent once | fbq track = Goes to all pixels | Pixel A and B = Both count it
 keyword: multiple meta pixels
-published: 2027-03-03
-updated: 2027-03-03
+published: 2027-01-23
+updated: 2027-01-23
 summary: "You thought each pixel minds its own business. It doesn't."
 related: meta-standard-events, meta-capi-deduplication-checklist, meta-pixel-helper-errors
 featured: false

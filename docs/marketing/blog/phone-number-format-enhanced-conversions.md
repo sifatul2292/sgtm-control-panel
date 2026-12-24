@@ -4,8 +4,8 @@ description: "One wrong phone number format and Google, Meta or TikTok can't mat
 category: Troubleshooting
 art: marks | - 0171 2345678 = no match | + +49 171 2345678 cleaned = match | + Country code first = always
 keyword: phone number format
-published: 2027-01-31
-updated: 2027-01-31
+published: 2027-02-17
+updated: 2027-02-17
 summary: "Google wants a plus sign. Meta doesn't. A missing country code matches nobody. Here's one table that keeps it straight."
 related: enhanced-conversions-not-working, event-match-quality, meta-advanced-matching
 featured: false

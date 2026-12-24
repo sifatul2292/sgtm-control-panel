@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 510" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Littledata Flex next to Tagioo Starter</title>
+<desc id="d">Littledata Flex next to Tagioo Starter Price per month. Flex grows with every order, Starter with your events. Flex, 50 orders: $17.50. Tagioo Starter: $30. Flex, 100 orders: $35. Flex, 300 orders: $105. Flex, 500 orders: $175.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="510" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Littledata Flex next to Tagioo Starter</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Price per month. Flex grows with every order, Starter with your events.</text>
+<text x="48" y="156" font-size="18" font-weight="700" fill="#0c0c0e">Flex, 50 orders</text>
+<rect x="330" y="124" width="66" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="412" y="157" font-size="20" font-weight="700" fill="#0c0c0e">$17.50</text>
+<text x="48" y="226" font-size="18" font-weight="700" fill="#0c0c0e">Tagioo Starter</text>
+<rect x="330" y="194" width="113.143" height="50" rx="8" fill="#d44200" stroke="#d44200"/>
+<text x="459.143" y="227" font-size="20" font-weight="700" fill="#0c0c0e">$30</text>
+<text x="48" y="296" font-size="18" font-weight="700" fill="#0c0c0e">Flex, 100 orders</text>
+<rect x="330" y="264" width="132" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="478" y="297" font-size="20" font-weight="700" fill="#0c0c0e">$35</text>
+<text x="48" y="366" font-size="18" font-weight="700" fill="#0c0c0e">Flex, 300 orders</text>
+<rect x="330" y="334" width="396" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="742" y="367" font-size="20" font-weight="700" fill="#0c0c0e">$105</text>
+<text x="48" y="436" font-size="18" font-weight="700" fill="#0c0c0e">Flex, 500 orders</text>
+<rect x="330" y="404" width="660" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="1006" y="437" font-size="20" font-weight="700" fill="#0c0c0e">$175</text>
+<text x="48" y="488" font-size="13" font-weight="400" fill="#6e6e76">Illustrative. Starter includes 500,000 events a month. Littledata prices from littledata.io, December 24, 2026.</text>
+</svg>

@@ -4,8 +4,8 @@ description: "WooCommerce caching can delay, freeze or drop your tracking. See w
 category: Troubleshooting
 art: marks | - Delay JavaScript = Waits for a click | - Cached checkout = Old order data | + Excluded scripts = Tracking runs
 keyword: woocommerce caching
-published: 2027-02-23
-updated: 2027-02-23
+published: 2027-01-21
+updated: 2027-01-21
 summary: "Your speed score went from 54 to 96. Your conversions went the other way."
 related: ga4-not-tracking-purchases, woocommerce-purchase-tracking-checklist, gtm-tag-not-firing
 featured: false

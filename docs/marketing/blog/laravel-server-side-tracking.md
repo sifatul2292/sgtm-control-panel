@@ -3,10 +3,10 @@ title: "Laravel Server-Side Tracking: Send Orders to Meta and GA4"
 seoTitle: "Laravel Server-Side Tracking for Shops"
 description: "Laravel server-side tracking for shops: push the data layer in Blade, send paid orders to Meta from a queue, avoid double purchases and test each step."
 category: Getting started
-art: flow | Order is paid = Laravel event | *Queue = Sends in the background | Meta and GA4 = One purchase
+art: flow | Order is paid = Laravel event | Queue = Sends in the background | Meta and GA4 = One purchase
 keyword: laravel server-side tracking
-published: 2027-03-14
-updated: 2027-03-14
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Your customer waits at the checkout while your code chats with Facebook. Let's not do that."
 related: gtm-ecommerce-data-layer, meta-capi-parameters, nextjs-server-side-tracking
 featured: false

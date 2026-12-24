@@ -4,8 +4,8 @@ description: "Meta advanced matching sends hashed emails and phone numbers with 
 category: Meta
 art: flow | Email = anna@example.com | Hash = 9f3c... | Meta = finds the account
 keyword: meta advanced matching
-published: 2027-01-30
-updated: 2027-01-30
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Meta sees a sale but doesn't know who bought. Advanced matching gives it a hint. Turn it on, then check that it works."
 related: event-match-quality, meta-capi-parameters, meta-pixel-vs-conversions-api
 featured: false

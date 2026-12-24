@@ -4,8 +4,8 @@ description: "Google Consent Mode basic vs advanced: basic blocks tags until a y
 category: Privacy
 art: marks | + Basic = nothing before a yes | + Advanced = signals without cookies | - No banner = neither works
 keyword: consent mode basic vs advanced
-published: 2027-02-02
-updated: 2027-02-02
+published: 2027-01-03
+updated: 2027-01-03
 summary: "One sends nothing after a no. The other sends a little. The choice affects your data and your legal position, so make it on purpose."
 related: server-side-tracking-consent-mode, first-party-tracking, ga4-server-side-tracking
 featured: false

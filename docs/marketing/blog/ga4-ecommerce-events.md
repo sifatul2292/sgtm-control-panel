@@ -4,8 +4,8 @@ description: "All GA4 ecommerce events in one table: when each one fires, what i
 category: Google
 art: steps | 1 = view_item | 2 = add_to_cart | 3 = purchase
 keyword: ga4 ecommerce events
-published: 2027-02-06
-updated: 2027-02-06
+published: 2027-03-03
+updated: 2027-03-03
 summary: "Google lists 14 ecommerce events. You can start with five. Here's which ones matter and what they tell you."
 related: gtm-ecommerce-data-layer, meta-standard-events, ga4-not-tracking-purchases
 featured: false

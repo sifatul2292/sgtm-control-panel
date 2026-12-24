@@ -4,8 +4,8 @@ description: "Server-side GTM transformations change, add or remove event data b
 category: Google
 art: marks | + Augment = fix a value | + Exclude = remove an email | - Allow = blocks all the rest
 keyword: server-side gtm transformations
-published: 2027-02-09
-updated: 2027-02-09
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Fix a value once, and every tag gets the right one. Remove an email once, and no tag can leak it."
 related: server-side-gtm-clients, gtm-server-side-preview, server-side-tracking-consent-mode
 featured: false

@@ -1,6 +1,11 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
-Living status doc. Update after meaningful progress. Last updated: 2026-12-24.
+Living status doc. Update after meaningful progress. Last updated: 2026-12-25.
+- 2026-12-25 New blog calendar and 22 new posts (owner approved the plan and one swap on 2026-12-24) — ON GITHUB, NOT DEPLOYED YET. Calendar: `docs/marketing/blog-schedule.md` (replaces the dates in `content-plan-100-days.md`). Wave 1 is 2026-12-30 to 2027-01-12, two posts a day.
+  - All waiting posts have new dates. 26 are off the calendar with the date 2099-01-01 (files stay). `black-friday-tracking-checklist` moved to 2027-09-01.
+  - Deploy before 2026-12-29 New York time with `docs/deploy-2026-12-25/blog-wave1.sh` (after commit and push). It refuses to run if a post that is already live would get a future date. Rehearsed on copies of both possible server states, day by day to 2027-01-13. It also carries the edits of 2026-12-24 to seven older posts.
+  - Corrected in older waiting posts: Tagioo doesn't wait and compare before every backup purchase (WooCommerce sends a second copy with the same order ID; on Shopify the comparison depends on `ORDER_RECOVERY_DEDUP_TENANTS`). Titles that said 2026 and now publish in 2027. Stray asterisks in 22 cover drawings.
+  - Next: Wave 2 (from 2027-01-13) has written posts only on one slot a day; the NEW rows in the schedule still have to be written. Look at Search Console after Wave 1 first.
 - 2026-12-24 New comparison post `tagioo-vs-stape-vs-elevar` (from the owner's draft) — ON GITHUB, NOT DEPLOYED YET. Date 2026-12-28 (owner's choice), shared with `ga4-unassigned-traffic`. Deploy before that day with `docs/deploy-2026-12-24/comparison-post.sh`; the daily publisher then puts it live. Prices and limits were checked on stape.io, audiense.com and the app stores on 2026-12-24: check them again on publish day.
   - New: 3 diagrams, cover, links from `stape-alternative` and `stape-vs-elevar` (hidden until the post is live), rows in the brief and the keyword table, and the video script in `docs/marketing/youtube-tagioo-vs-stape-vs-elevar.md` (not recorded).
   - Changed from the draft: Elevar was bought by Buxton in 2024, not acquired in 2026; "only one with a WooCommerce plugin and hosting" removed (Stape has both); the Shopify backup purchase names the orders it skips; Tagioo has no app store reviews yet.

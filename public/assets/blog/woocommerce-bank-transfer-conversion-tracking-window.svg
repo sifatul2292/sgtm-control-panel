@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 416" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Same order ID, two copies: does it count once?</title>
+<desc id="d">Same order ID, two copies: does it count once? Meta merges matching copies within 48 hours of the first one. Paid the same day: Backend copy arrives A few hours after the pixel, What can happen in Meta Merged into one purchase. Paid the next day: Backend copy arrives About 24 hours later, What can happen in Meta Merged into one purchase. Paid after four days: Backend copy arrives Outside the 48 hours, What can happen in Meta Can count as a second purchase.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="416" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Same order ID, two copies: does it count once?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Meta merges matching copies within 48 hours of the first one.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">BACKEND COPY ARRIVES</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">WHAT CAN HAPPEN IN META</text>
+<rect x="48" y="150" width="1104" height="62" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#fff">Paid the same day</text>
+<text x="304" y="186.5" font-size="17" font-weight="400" fill="#fff">A few hours after the pixel</text>
+<text x="736" y="186.5" font-size="17" font-weight="400" fill="#fff">Merged into one purchase</text>
+<rect x="48" y="224" width="1104" height="62" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="261" font-size="18" font-weight="700" fill="#fff">Paid the next day</text>
+<text x="304" y="260.5" font-size="17" font-weight="400" fill="#fff">About 24 hours later</text>
+<text x="736" y="260.5" font-size="17" font-weight="400" fill="#fff">Merged into one purchase</text>
+<rect x="48" y="298" width="1104" height="62" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="72" y="335" font-size="18" font-weight="700" fill="#0c0c0e">Paid after four days</text>
+<text x="304" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">Outside the 48 hours</text>
+<text x="736" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">Can count as a second purchase</text>
+<text x="48" y="394" font-size="13" font-weight="400" fill="#6e6e76">Based on Meta for Developers, deduplicating Pixel and server events.</text>
+</svg>

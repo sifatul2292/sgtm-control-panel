@@ -4,8 +4,8 @@ description: "Google Tag Manager destination tags replace the old Google tag. Se
 category: Google
 art: flow | Before = GTM loads a Google tag | Now = GTM talks to Google directly | Check = your server address
 keyword: google tag manager destination tags
-published: 2027-01-12
-updated: 2027-01-12
+published: 2099-01-01
+updated: 2099-01-01
 summary: "GTM asks you to optimize your container. Check three settings before you click. One of them can cut off your server container."
 related: google-ads-conversion-linker, server-side-gtm-setup, gtm-server-side-preview
 featured: false

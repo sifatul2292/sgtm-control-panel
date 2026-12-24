@@ -4,8 +4,8 @@ description: "The Conversion Linker tag in Google Tag Manager is now marked Lega
 category: Google
 art: marks | + Server container = keep it | + Old web setup = keep it for now | - Upgraded web container = safe to remove
 keyword: conversion linker
-published: 2027-01-11
-updated: 2027-01-11
+published: 2027-02-28
+updated: 2027-02-28
 summary: "You open GTM and one of your Google Ads tags says Legacy. Don't delete it yet. Check these three things first."
 related: google-ads-server-side-tracking, gtm-destination-tags, enhanced-conversions-not-working
 featured: false

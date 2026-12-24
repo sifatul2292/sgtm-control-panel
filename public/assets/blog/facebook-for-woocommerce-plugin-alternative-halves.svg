@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 416" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Who sends what after the switch?</title>
+<desc id="d">Who sends what after the switch? One owner for each job. Clean split: Official plugin Catalog only, New tool Pixel and Conversions API. Also clean: Official plugin Removed, New tool Tracking, plus a feed plugin. Risky: Official plugin Catalog, Pixel and API, New tool Pixel and API.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="416" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Who sends what after the switch?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">One owner for each job.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">OFFICIAL PLUGIN</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">NEW TOOL</text>
+<rect x="48" y="150" width="1104" height="62" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#fff">Clean split</text>
+<text x="304" y="186.5" font-size="17" font-weight="400" fill="#fff">Catalog only</text>
+<text x="736" y="186.5" font-size="17" font-weight="400" fill="#fff">Pixel and Conversions API</text>
+<rect x="48" y="224" width="1104" height="62" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="261" font-size="18" font-weight="700" fill="#0c0c0e">Also clean</text>
+<text x="304" y="260.5" font-size="17" font-weight="400" fill="#0c0c0e">Removed</text>
+<text x="736" y="260.5" font-size="17" font-weight="400" fill="#0c0c0e">Tracking, plus a feed plugin</text>
+<rect x="48" y="298" width="1104" height="62" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="72" y="335" font-size="18" font-weight="700" fill="#0c0c0e">Risky</text>
+<text x="304" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">Catalog, Pixel and API</text>
+<text x="736" y="334.5" font-size="17" font-weight="400" fill="#0c0c0e">Pixel and API</text>
+</svg>

@@ -4,8 +4,8 @@ description: "GA4 data thresholding hides rows when only a few people are behind
 category: Troubleshooting
 art: marks | - 3 people in a row = hidden | + 300 people in a row = shown | + Longer date range = more rows
 keyword: ga4 data thresholding
-published: 2027-01-23
-updated: 2027-01-23
+published: 2099-01-01
+updated: 2099-01-01
 summary: "A small triangle, a missing row and a total that doesn't add up. GA4 is hiding data on purpose. Here's what you can do about it."
 related: ga4-not-set, ga4-unassigned-traffic, conversion-tracking-discrepancies
 featured: false

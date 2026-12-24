@@ -5,8 +5,8 @@ description: "First-party vs third-party cookies in plain words: who sets them, 
 category: Privacy
 art: marks | + First-party = Your own domain | - Third-party = Someone else's domain | + Consent = Needed for both
 keyword: first-party vs third-party cookies
-published: 2027-03-26
-updated: 2027-03-26
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Third-party cookies were supposed to die in 2022. And 2023. And 2024. Then Chrome changed its mind."
 related: server-side-tracking-cookies, first-party-tracking, safari-itp-ios-tracking
 featured: false

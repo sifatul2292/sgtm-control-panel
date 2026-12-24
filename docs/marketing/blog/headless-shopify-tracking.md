@@ -3,10 +3,10 @@ title: "Headless Shopify Tracking: How to Follow a Visitor Into Checkout"
 seoTitle: "Headless Shopify Tracking: From Store to Checkout"
 description: "Headless Shopify tracking breaks where your storefront ends and the checkout begins. Learn who sends each event, what gets lost and how to test it."
 category: Ecommerce
-art: flow | Your storefront = Your own code | *Checkout = Shopify's pixels | One visitor = Same IDs
+art: flow | Your storefront = Your own code | Checkout = Shopify's pixels | One visitor = Same IDs
 keyword: headless shopify tracking
-published: 2027-02-20
-updated: 2027-02-20
+published: 2027-03-01
+updated: 2027-03-01
 summary: "You built a beautiful storefront. Your tracking stands in front of the checkout and has lost its ticket."
 related: shopify-web-pixels-checkout-tracking, ga4-cross-domain-tracking, server-side-gtm-custom-domain
 featured: false

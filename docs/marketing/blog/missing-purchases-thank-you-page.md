@@ -3,10 +3,10 @@ title: "Missing Purchases: When the Thank-You Page Never Loads"
 seoTitle: "Missing Purchases and the Thank-You Page"
 description: "Missing purchases often start on the thank-you page: the customer pays and never returns. See who leaves, how to measure the gap and how to close it."
 category: Ecommerce
-art: flow | Customer pays = Order is real | *Closes the tab = No thank-you page | Pixel = Never hears of it
+art: flow | Customer pays = Order is real | Closes the tab = No thank-you page | Pixel = Never hears of it
 keyword: missing purchases thank-you page
-published: 2027-03-22
-updated: 2027-03-22
+published: 2026-12-31
+updated: 2026-12-31
 summary: "The customer paid, closed the tab and made dinner. Your pixel is still waiting at the door."
 related: ga4-not-tracking-purchases, woocommerce-purchase-tracking-checklist, cash-on-delivery-conversion-tracking
 featured: false
@@ -125,9 +125,11 @@ This is one of the things we built Tagioo for. On **paid plans**:
 
 - **WooCommerce:** the browser reports the order on the thank-you page. The shop's backend reports it when the payment is complete or the order is in "Processing".
 - **Shopify:** the app's pixel reports the order in the checkout. Shopify also tells us when an order is paid.
-- Tagioo waits some minutes, and compares the order numbers. If the browser's purchase has already arrived, the backup isn't sent.
+- Both copies carry the same order ID, so Meta and TikTok can merge them. GA4 gets the same transaction ID.
 
-**What it doesn't solve:** on Shopify, orders without a visit, such as subscription renewals, orders from your shop's cash register or manually paid drafts, look like missed sales too. If you have many of them, write to hello@tagioo.com first, so your numbers don't become too high.
+**What about orders without a visit?** On Shopify, Tagioo leaves out orders from your shop's cash register, drafts that you mark as paid, and orders that Shopify labels as subscription renewals. Nobody missed a thank-you page there.
+
+**What it doesn't solve:** some subscription apps create renewals that look like normal orders, and on WooCommerce renewals aren't separated yet. If you have many of them, write to hello@tagioo.com first, so your numbers don't become too high.
 
 Place a PayPal order and close the tab before you return. Then look into **Event Logs** after a few minutes. [Compare the plans](/pricing).
 

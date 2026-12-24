@@ -4,8 +4,8 @@ description: "GTM tag not firing? Open preview mode and read one screen: it tell
 category: Troubleshooting
 art: marks | - Not published = nobody gets it | - Wrong trigger = never fires | + Preview mode = shows you why
 keyword: gtm tag not firing
-published: 2027-02-03
-updated: 2027-02-03
+published: 2027-02-10
+updated: 2027-02-10
 summary: "Tag Manager already knows why your tag stayed quiet. You just have to click in the right place."
 related: gtm-server-side-preview, google-tag-assistant, gtm-container-import-problems
 featured: false

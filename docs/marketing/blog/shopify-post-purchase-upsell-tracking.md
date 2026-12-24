@@ -3,10 +3,10 @@ title: "Shopify Post-Purchase Upsell Tracking: Where the Extra Revenue Goes"
 seoTitle: "Shopify Post-Purchase Upsell Tracking Explained"
 description: "Shopify post-purchase upsell tracking has a blind spot: the pixel fires before the offer is accepted. See what is missing and three ways to handle it."
 category: Ecommerce
-art: flow | Order = $50 tracked | *Upsell = $20 not in pixel | Total = $70 in Shopify
+art: flow | Order = $50 tracked | Upsell = $20 not in pixel | Total = $70 in Shopify
 keyword: post-purchase upsell tracking
-published: 2027-02-16
-updated: 2027-02-16
+published: 2027-01-31
+updated: 2027-01-31
 summary: "The customer says yes to your upsell. Your pixel left the room a second earlier."
 related: shopify-web-pixels-checkout-tracking, meta-purchases-not-matching-shopify, shopify-server-side-tracking
 featured: false
@@ -119,7 +119,7 @@ If tracking matters a lot to you, a cart offer is the easy choice. If the extra 
 
 Honest answer: Tagioo doesn't add the accepted upsell to the purchase event today.
 
-The [Tagioo app for Shopify](/shopify) sends the purchase when Shopify's pixel reports it. On paid plans, it also listens to the paid order from Shopify's backend and fills in when the browser copy is missing. When the browser copy arrived, the backend copy is skipped, so the order counts once and with the original value.
+The [Tagioo app for Shopify](/shopify) sends the purchase when Shopify's pixel reports it. On paid plans, it also reads the paid order from Shopify's backend and sends a backup copy, in case the browser copy is missing. Both copies share the order ID, so Meta can count the order once.
 
 Not using Tagioo yet? [Shopify server-side tracking](/blog/shopify-server-side-tracking) explains the idea. What you do get:
 

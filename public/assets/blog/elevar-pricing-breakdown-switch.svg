@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 364" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">When does the next Elevar plan pay off?</title>
+<desc id="d">When does the next Elevar plan pay off? The order count per month where two plans cost the same. Base or Core?: 400 orders, Below that, Base is cheaper, but it only has two destinations. Core or Advanced?: 2,850 orders, 850 extra orders on Core cost $425. That&#x27;s the whole difference. Advanced or Premium?: 14,000 orders, 4,000 extra orders on Advanced cost $600.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="364" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">When does the next Elevar plan pay off?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">The order count per month where two plans cost the same.</text>
+<rect x="48" y="112" width="352" height="196" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="74" y="154" font-size="20" font-weight="700" fill="#0c0c0e">Base or Core?</text>
+<text x="74" y="214" font-size="44" font-weight="800" fill="#0c0c0e">400 orders</text>
+<text x="74" y="252" font-size="17" font-weight="400" fill="#58585e">Below that, Base is cheaper, but it</text>
+<text x="74" y="274.95" font-size="17" font-weight="400" fill="#58585e">only has two destinations.</text>
+<rect x="424" y="112" width="352" height="196" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="450" y="154" font-size="20" font-weight="700" fill="#fff">Core or Advanced?</text>
+<text x="450" y="214" font-size="44" font-weight="800" fill="#fff">2,850 orders</text>
+<text x="450" y="252" font-size="17" font-weight="400" fill="#fff">850 extra orders on Core cost $425.</text>
+<text x="450" y="274.95" font-size="17" font-weight="400" fill="#fff">That's the whole difference.</text>
+<rect x="800" y="112" width="352" height="196" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="826" y="154" font-size="20" font-weight="700" fill="#0c0c0e">Advanced or Premium?</text>
+<text x="826" y="214" font-size="44" font-weight="800" fill="#0c0c0e">14,000 orders</text>
+<text x="826" y="252" font-size="17" font-weight="400" fill="#58585e">4,000 extra orders on Advanced cost</text>
+<text x="826" y="274.95" font-size="17" font-weight="400" fill="#58585e">$600.</text>
+<text x="48" y="342" font-size="13" font-weight="400" fill="#6e6e76">Calculated from the prices on audiense.com, December 24, 2026.</text>
+</svg>

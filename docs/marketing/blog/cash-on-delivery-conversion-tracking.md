@@ -4,8 +4,8 @@ description: "Cash on delivery tracking for stores with refused parcels: when to
 category: Ecommerce
 art: flow | Order placed = Purchase | Confirmed = by phone | Delivered = OrderDelivered
 keyword: cash on delivery tracking
-published: 2027-01-08
-updated: 2027-01-08
+published: 2026-12-30
+updated: 2026-12-30
 summary: "Ads Manager shows a great week. Then a third of the parcels come back. Here's how to track COD orders so your ads learn from real buyers."
 related: woocommerce-purchase-tracking-checklist, conversion-tracking-discrepancies, meta-conversions-api
 featured: false

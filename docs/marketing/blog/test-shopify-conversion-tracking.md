@@ -1,17 +1,17 @@
 ---
-title: "How to Test Shopify Conversion Tracking With One Order (2026)"
-seoTitle: "How to Test Shopify Conversion Tracking (2026)"
+title: "How to Test Shopify Conversion Tracking With One Order (2027)"
+seoTitle: "How to Test Shopify Conversion Tracking (2027)"
 description: "Learn how to test Shopify conversion tracking with one test order. Follow it to Meta, TikTok, GA4 and Google Ads, and see what to fix if a step fails."
 category: Ecommerce
 art: flow | Shopify order = value 659 | track.yourstore.com = one purchase | Meta, TikTok, Google = value 659
 keyword: test shopify conversion tracking
-published: 2026-12-31
-updated: 2026-12-24
+published: 2027-01-13
+updated: 2027-01-13
 summary: "Place one order, then follow its number through Meta, TikTok, GA4 and Google Ads. Real screenshots at every stop."
 related: meta-purchases-not-matching-shopify, shopify-server-side-tracking, gtm-server-side-preview
 featured: false
 ---
-# How to Test Shopify Conversion Tracking With One Order (2026)
+# How to Test Shopify Conversion Tracking With One Order (2027)
 
 You installed the apps. The pixel helper shows a green check. So your tracking works, right?
 

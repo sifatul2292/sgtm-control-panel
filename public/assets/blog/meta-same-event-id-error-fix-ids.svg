@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 488" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Three add-to-cart clicks, three ways to number them</title>
+<desc id="d">Three add-to-cart clicks, three ways to number them The ID must be shared inside a pair, and only there. Right: browser and server share it: Click 1 atc-81f3, Click 2 atc-c20a, Click 3 atc-9e57. Wrong: one ID for everything: Click 1 addtocart, Click 2 addtocart, Click 3 addtocart. Wrong: a new ID for each copy: Click 1 Browser a1, server b1, Click 2 Browser a2, server b2, Click 3 Browser a3, server b3.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="488" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Three add-to-cart clicks, three ways to number them</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">The ID must be shared inside a pair, and only there.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">CLICK 1</text>
+<text x="592" y="132" font-size="15" font-weight="700" fill="#a83400">CLICK 2</text>
+<text x="880" y="132" font-size="15" font-weight="700" fill="#a83400">CLICK 3</text>
+<rect x="48" y="150" width="1104" height="86" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#fff">Right: browser and</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#fff">server share it</text>
+<text x="304" y="198.5" font-size="17" font-weight="400" fill="#fff">atc-81f3</text>
+<text x="592" y="198.5" font-size="17" font-weight="400" fill="#fff">atc-c20a</text>
+<text x="880" y="198.5" font-size="17" font-weight="400" fill="#fff">atc-9e57</text>
+<rect x="48" y="248" width="1104" height="86" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="72" y="285" font-size="18" font-weight="700" fill="#0c0c0e">Wrong: one ID for</text>
+<text x="72" y="309.3" font-size="18" font-weight="700" fill="#0c0c0e">everything</text>
+<text x="304" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">addtocart</text>
+<text x="592" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">addtocart</text>
+<text x="880" y="296.5" font-size="17" font-weight="400" fill="#0c0c0e">addtocart</text>
+<rect x="48" y="346" width="1104" height="86" rx="14" fill="#dfdfe4" stroke="#dfdfe4"/>
+<text x="72" y="383" font-size="18" font-weight="700" fill="#0c0c0e">Wrong: a new ID for</text>
+<text x="72" y="407.3" font-size="18" font-weight="700" fill="#0c0c0e">each copy</text>
+<text x="304" y="394.5" font-size="17" font-weight="400" fill="#0c0c0e">Browser a1, server b1</text>
+<text x="592" y="394.5" font-size="17" font-weight="400" fill="#0c0c0e">Browser a2, server b2</text>
+<text x="880" y="394.5" font-size="17" font-weight="400" fill="#0c0c0e">Browser a3, server b3</text>
+</svg>

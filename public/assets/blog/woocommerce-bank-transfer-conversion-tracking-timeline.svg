@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 448" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">One bank transfer, two moments</title>
+<desc id="d">One bank transfer, two moments The browser sees the first one. Only your shop knows about the second. Monday, in the browser: Customer orders (chooses bank transfer), then Thank-you page (shows your bank details), then Pixel fires (no money yet). Friday, in your shop: Money arrives (you check the account), then Order set to Processing (you change the status), then Backend can report it (the sale is real).</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="448" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">One bank transfer, two moments</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">The browser sees the first one. Only your shop knows about the second.</text>
+<text x="48" y="130" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">MONDAY, IN THE BROWSER</text>
+<rect x="48" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Customer orders</text>
+<text x="68" y="207" font-size="16" font-weight="400" fill="#58585e">chooses bank transfer</text>
+<line x1="386.333" y1="191.5" x2="427.333" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="146" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="453.333" y="182" font-size="19" font-weight="700" fill="#0c0c0e">Thank-you page</text>
+<text x="453.333" y="207" font-size="16" font-weight="400" fill="#58585e">shows your bank details</text>
+<line x1="771.667" y1="191.5" x2="812.667" y2="191.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="146" width="333.333" height="91" rx="14" fill="#17171a" stroke="#17171a"/>
+<text x="838.667" y="182" font-size="19" font-weight="700" fill="#fff">Pixel fires</text>
+<text x="838.667" y="207" font-size="16" font-weight="400" fill="#fff">no money yet</text>
+<text x="48" y="285" font-size="15" font-weight="700" fill="#a83400" letter-spacing="1.5">FRIDAY, IN YOUR SHOP</text>
+<rect x="48" y="301" width="333.333" height="91" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="68" y="337" font-size="19" font-weight="700" fill="#0c0c0e">Money arrives</text>
+<text x="68" y="362" font-size="16" font-weight="400" fill="#58585e">you check the account</text>
+<line x1="386.333" y1="346.5" x2="427.333" y2="346.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="433.333" y="301" width="333.333" height="91" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="453.333" y="337" font-size="19" font-weight="700" fill="#fff">Order set to Processing</text>
+<text x="453.333" y="362" font-size="16" font-weight="400" fill="#fff">you change the status</text>
+<line x1="771.667" y1="346.5" x2="812.667" y2="346.5" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="818.667" y="301" width="333.333" height="91" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="838.667" y="337" font-size="19" font-weight="700" fill="#fff">Backend can report it</text>
+<text x="838.667" y="362" font-size="16" font-weight="400" fill="#fff">the sale is real</text>
+</svg>

@@ -5,8 +5,8 @@ description: "Shopify draft orders can inflate your ad results or go missing, de
 category: Ecommerce
 art: marks | + Invoice paid online = Tracked like an order | - Marked as paid = No browser | - Test drafts = Pollute reports
 keyword: shopify draft orders
-published: 2027-02-17
-updated: 2027-02-17
+published: 2027-02-16
+updated: 2027-02-16
 summary: "Some draft orders look like ad sales. Others leave no trace. It depends on one click."
 related: shopify-web-pixels-checkout-tracking, meta-purchases-not-matching-shopify, conversion-tracking-discrepancies
 featured: false
@@ -114,14 +114,16 @@ You want credit for those. Three practical ways:
 
 ## How do you set this up with Tagioo?
 
-You should know how Tagioo treats drafts today, so here it is without decoration.
+Tagioo treats the two kinds of drafts differently, so here it is without decoration.
 
 - **Paid by invoice link:** the app pixel sends the purchase from the checkout, like any other order.
-- **Marked as paid:** on paid plans, Tagioo listens to Shopify's paid orders. It doesn't yet separate drafts from normal orders. So a draft that you mark as paid can arrive in Meta and GA4 as a purchase.
+- **Marked as paid:** on paid plans, Tagioo also listens to Shopify's paid orders. If you completed the draft yourself in Shopify admin, no purchase is sent to Meta or GA4.
 
-If you do a lot of wholesale through drafts, add a value condition to the purchase triggers in your server container, or write to hello@tagioo.com and we'll look at your case together.
+Two cases are still sent. A wholesale customer who pays through the invoice link counts as a normal purchase, because they used your checkout. And a draft that another app completes can look like a normal order.
 
-You can check what was sent for each order in **Event Logs**.
+If you do a lot of wholesale through invoice links, add a value condition to the purchase triggers in your server container, or write to hello@tagioo.com and we'll look at your case together.
+
+You can check it yourself. **Event Logs → Conversion Inspector** shows the purchases that were sent. In the Day view, it also tells you how many of today's orders were left out, and why.
 
 ## Sources and further reading
 

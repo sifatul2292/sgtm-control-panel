@@ -1,5 +1,7 @@
 # 100-day blog plan (2027-01-01 to 2027-04-10)
 
+**Dates replaced on 2026-12-24.** The owner approved a new order. Use [blog-schedule.md](blog-schedule.md) for every publish date. This file stays as the topic list.
+
 Owner's decision (2026-12-24): 100 posts, one a day, each better than what rivals have on the topic.
 87 written and checked (2027-01-01 to 2027-03-28); 13 wait for a real test. Written in checked batches. Each topic answers its own search. Skip or merge a topic if its draft would repeat another post.
 

@@ -5,8 +5,8 @@ description: "Shopify Facebook data sharing no longer has Standard, Enhanced or 
 category: Ecommerce
 art: marks | - Standard = Pixel only, still possible | - Maximum = Option removed | + Connect a Pixel = Pixel and server
 keyword: shopify facebook data sharing
-published: 2027-02-12
-updated: 2027-02-12
+published: 2027-01-18
+updated: 2027-01-18
 summary: "Most guides still tell you to choose Maximum. You can't find it, because it's gone."
 related: meta-purchases-not-matching-shopify, shopify-server-side-tracking, meta-conversions-api
 featured: false

@@ -4,8 +4,8 @@ description: "A GTM container audit finds old tags, double tracking and forgotte
 category: Google
 art: marks | - 14 unused tags = pause them | - Ex-agency has access = remove | + Clear names = easy next time
 keyword: gtm container audit
-published: 2027-02-11
-updated: 2027-02-11
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Old agency tags, a Pixel from 2021 and someone called Kevin with publish rights. Time to clean up."
 related: gtm-container-import-problems, gtm-tag-not-firing, conversion-tracking-discrepancies
 featured: false

@@ -3,10 +3,10 @@ title: "Conversions API for WordPress: Setup Without WooCommerce"
 seoTitle: "Conversions API for WordPress: 3 Ways to Set Up"
 description: "Conversions API for WordPress sites without a shop: compare Meta's free plugin, Tag Manager with a server and form plugins, then test your first lead."
 category: Meta
-art: flow | Contact form = Lead | *WordPress = Sends from the server | Meta = Browser and server
+art: flow | Contact form = Lead | WordPress = Sends from the server | Meta = Browser and server
 keyword: conversions api wordpress
-published: 2027-03-19
-updated: 2027-03-19
+published: 2099-01-01
+updated: 2099-01-01
 summary: "You have no shop, just a form. That form is your cash register, so track it like one."
 related: meta-capi-woocommerce, server-side-tracking-lead-generation, meta-capi-google-tag-manager
 featured: false

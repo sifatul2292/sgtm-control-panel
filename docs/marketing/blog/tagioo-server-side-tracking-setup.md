@@ -6,7 +6,7 @@ category: Getting started
 art: steps | Add your domain | Import two files | Connect your store | Place a test order
 keyword: tagioo setup
 published: 2026-10-12
-updated: 2026-12-04
+updated: 2026-12-24
 summary: From a new Tagioo account to a published, verified setup: domain, templates, store connection and your first test order.
 related: server-side-gtm-setup, woocommerce-server-side-tracking, shopify-server-side-tracking
 featured: false
@@ -198,7 +198,9 @@ Optionally, the **Custom Loader** serves `gtm.js` and `gtag.js` from your own do
 3. **Connect your container.** Click **Connect** next to the container for this store, or add one from the app's form.
 4. **Finish setup.** Add the CNAME record the app shows and click **Check DNS**, then download the server container template from the app and import it into your Server GTM container.
 
-The app installs a Shopify app pixel that sends the standard funnel events through `purchase`. It also sends every paid order from Shopify's `orders/paid` webhook, so a purchase still arrives when the browser event is lost. Both copies use the Shopify order ID as `transaction_id` and `event_id`, so each purchase counts once.
+The app installs a Shopify app pixel that sends the standard funnel events through `purchase`. It also uses Shopify's `orders/paid` webhook as a backup, so an online purchase can still arrive when the browser event is lost.
+
+POS sales, drafts you mark as paid and orders that Shopify labels as subscription renewals are left out of the backup. Both copies use the Shopify order ID as `transaction_id` and `event_id`, so each purchase counts once.
 
 One warning: on Shopify you only need the **server** file. Don't import `web.json` or add another pixel that sends the same events, or purchases will count twice.
 

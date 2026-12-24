@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 634" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Who covers which job?</title>
+<desc id="d">Who covers which job? Four jobs that a growing WooCommerce shop has. Send products to Google Shopping: Conversios Yes, Tagioo No, use a feed plugin. See purchases in GA4, Meta and Google Ads: Conversios Yes, Tagioo Yes. Count orders when the customer doesn&#x27;t come back: Conversios Pro, Tagioo Paid plans. Own server container with your own tags: Conversios Part of the server-side Pro plan, Tagioo Included on every plan.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="634" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Who covers which job?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Four jobs that a growing WooCommerce shop has.</text>
+<text x="304" y="132" font-size="15" font-weight="700" fill="#a83400">CONVERSIOS</text>
+<text x="736" y="132" font-size="15" font-weight="700" fill="#a83400">TAGIOO</text>
+<rect x="48" y="150" width="1104" height="86" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="187" font-size="18" font-weight="700" fill="#0c0c0e">Send products to</text>
+<text x="72" y="211.3" font-size="18" font-weight="700" fill="#0c0c0e">Google Shopping</text>
+<text x="304" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes</text>
+<text x="736" y="198.5" font-size="17" font-weight="400" fill="#0c0c0e">No, use a feed plugin</text>
+<rect x="48" y="248" width="1104" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="285" font-size="18" font-weight="700" fill="#0c0c0e">See purchases in</text>
+<text x="72" y="309.3" font-size="18" font-weight="700" fill="#0c0c0e">GA4, Meta and</text>
+<text x="72" y="333.6" font-size="18" font-weight="700" fill="#0c0c0e">Google Ads</text>
+<text x="304" y="308.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes</text>
+<text x="736" y="308.5" font-size="17" font-weight="400" fill="#0c0c0e">Yes</text>
+<rect x="48" y="370" width="1104" height="110" rx="14" fill="#fff" stroke="#e4e4e8"/>
+<text x="72" y="407" font-size="18" font-weight="700" fill="#0c0c0e">Count orders when</text>
+<text x="72" y="431.3" font-size="18" font-weight="700" fill="#0c0c0e">the customer doesn't</text>
+<text x="72" y="455.6" font-size="18" font-weight="700" fill="#0c0c0e">come back</text>
+<text x="304" y="430.5" font-size="17" font-weight="400" fill="#0c0c0e">Pro</text>
+<text x="736" y="430.5" font-size="17" font-weight="400" fill="#0c0c0e">Paid plans</text>
+<rect x="48" y="492" width="1104" height="86" rx="14" fill="#d44200" stroke="#d44200"/>
+<text x="72" y="529" font-size="18" font-weight="700" fill="#fff">Own server container</text>
+<text x="72" y="553.3" font-size="18" font-weight="700" fill="#fff">with your own tags</text>
+<text x="304" y="540.5" font-size="17" font-weight="400" fill="#fff">Part of the server-side Pro plan</text>
+<text x="736" y="540.5" font-size="17" font-weight="400" fill="#fff">Included on every plan</text>
+<text x="48" y="612" font-size="13" font-weight="400" fill="#6e6e76">wordpress.org and tagioo.com, checked December 24, 2026.</text>
+</svg>

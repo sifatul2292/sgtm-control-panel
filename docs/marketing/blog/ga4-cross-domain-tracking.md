@@ -4,8 +4,8 @@ description: "GA4 cross-domain tracking keeps one shopper as one person when you
 category: Google
 art: flow | shop.com = visitor 123 | _gl = carries the ID | checkout.com = still visitor 123
 keyword: ga4 cross-domain tracking
-published: 2027-01-17
-updated: 2027-01-17
+published: 2027-03-04
+updated: 2027-03-04
 summary: "Your store is on one domain and your checkout on another. Without one small setting, every buyer looks like two people."
 related: ga4-payment-gateway-referrals, ga4-direct-traffic, server-side-gtm-setup
 featured: false

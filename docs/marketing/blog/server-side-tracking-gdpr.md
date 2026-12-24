@@ -5,8 +5,8 @@ description: "Is server-side tracking GDPR compliant? It can be, but a server do
 category: Privacy
 art: marks | + Consent = Still needed | + Your server = Can share less | - Hiding it = Not a loophole
 keyword: is server-side tracking gdpr compliant
-published: 2027-03-16
-updated: 2027-03-16
+published: 2027-02-20
+updated: 2027-02-20
 summary: "Moving the data to a server doesn't move the law. It's surprisingly quick at following you."
 related: server-side-tracking-consent-mode, google-consent-mode-v2-basic-vs-advanced, first-party-tracking
 featured: false

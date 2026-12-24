@@ -3,10 +3,10 @@ title: "Self-Hosted Server-Side GTM With Docker: A Practical Guide"
 seoTitle: "Self-Hosted Server-Side GTM With Docker"
 description: "Self-hosted server-side GTM with Docker: run the tagging and preview servers, add HTTPS, health checks and restarts, and see what the work really costs."
 category: Getting started
-art: flow | Your store = track.yourstore.com | *Docker = Tagging server | Second container = Preview server
+art: flow | Your store = track.yourstore.com | Docker = Tagging server | Second container = Preview server
 keyword: self-hosted server-side gtm
-published: 2027-03-12
-updated: 2027-03-12
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Starting the container takes one command. Keeping it alive takes the other 364 days."
 related: server-side-gtm-setup, server-side-tagging-cost, server-side-gtm-custom-domain
 featured: false

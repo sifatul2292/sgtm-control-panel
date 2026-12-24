@@ -4,8 +4,8 @@ description: "TikTok Pixel not working? Use Pixel Helper and Test Events to find
 category: TikTok
 art: marks | + Pixel Helper = Checks the browser | + Test Events = Checks TikTok | - Waiting = Fixes nothing
 keyword: tiktok pixel not working
-published: 2027-03-05
-updated: 2027-03-05
+published: 2027-02-08
+updated: 2027-02-08
 summary: "TikTok got 40,000 views from your video and zero events from your store. One of them is lying."
 related: tiktok-events-api, tiktok-events-api-errors, tiktok-pixel-vs-events-api
 featured: false

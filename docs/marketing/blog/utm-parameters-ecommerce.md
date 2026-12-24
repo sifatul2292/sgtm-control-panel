@@ -4,8 +4,8 @@ description: "UTM parameters show which email, post or ad brought a sale. Copy a
 category: Ecommerce
 art: flow | Link = utm_source=instagram | Visit = GA4 reads it | Sale = you know the source
 keyword: utm parameters
-published: 2027-01-25
-updated: 2027-01-25
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Facebook, facebook, FB and fb_ads. Four names, one channel, one messy report. Fix it with a small table you can copy."
 related: ga4-direct-traffic, ga4-unassigned-traffic, missing-gclid
 featured: false

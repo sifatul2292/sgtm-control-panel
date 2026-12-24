@@ -5,8 +5,8 @@ description: "Meta CAPI parameters for online stores: what to hash, what to leav
 category: Meta
 art: marks | + em, ph = hash them | + fbp, fbc = leave as they are | - Phone without country code = no match
 keyword: meta capi parameters
-published: 2027-01-05
-updated: 2027-01-05
+published: 2027-02-08
+updated: 2027-02-08
 summary: "Which fields are required, which ones to hash, and how to build the click ID. With a full example purchase you can compare against yours."
 related: event-match-quality, meta-conversions-api, meta-capi-deduplication-checklist
 featured: false

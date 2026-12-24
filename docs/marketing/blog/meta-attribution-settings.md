@@ -4,8 +4,8 @@ description: "Meta attribution settings changed in 2026. Clicks now mean link cl
 category: Meta
 art: marks | + Link click = click-through | + Like or save = engage-through | + Saw the ad = view-through
 keyword: meta attribution settings
-published: 2027-01-21
-updated: 2027-01-21
+published: 2099-01-01
+updated: 2099-01-01
 summary: "Your Meta results dropped, but your store's orders didn't. A change in what counts as a click may be the whole story."
 related: attribution-windows-meta-google-tiktok-ga4, conversion-tracking-discrepancies, meta-purchases-not-matching-shopify
 featured: false

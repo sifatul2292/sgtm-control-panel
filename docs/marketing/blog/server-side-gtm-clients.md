@@ -4,8 +4,8 @@ description: "Server-side GTM clients receive requests and turn them into events
 category: Google
 art: flow | Client = opens the letter | Trigger = decides who needs it | Tag = sends it on
 keyword: server-side gtm clients
-published: 2027-02-08
-updated: 2027-02-08
+published: 2099-01-01
+updated: 2099-01-01
 summary: "There's one new word in a server container: client. It isn't your customer. Learn it in five minutes, and the rest makes sense."
 related: server-side-gtm-setup, gtm-server-side-preview, server-side-gtm-transformations
 featured: false

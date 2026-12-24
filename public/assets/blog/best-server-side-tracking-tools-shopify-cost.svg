@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 510" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Monthly cost at 1,500 orders</title>
+<desc id="d">Monthly cost at 1,500 orders Cheapest matching plan with monthly billing. Setup and extra services not included. Elevar Core: $225. Littledata Scale: $199. Analyzify Standard: $145. Tagioo Starter: $30. Stape Pro: $20, tags not included.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="510" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Monthly cost at 1,500 orders</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Cheapest matching plan with monthly billing. Setup and extra services not included.</text>
+<text x="48" y="156" font-size="18" font-weight="700" fill="#0c0c0e">Elevar Core</text>
+<rect x="330" y="124" width="578.87" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="924.87" y="157" font-size="20" font-weight="700" fill="#0c0c0e">$225</text>
+<text x="48" y="226" font-size="18" font-weight="700" fill="#0c0c0e">Littledata Scale</text>
+<rect x="330" y="194" width="511.978" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="857.978" y="227" font-size="20" font-weight="700" fill="#0c0c0e">$199</text>
+<text x="48" y="296" font-size="18" font-weight="700" fill="#0c0c0e">Analyzify Standard</text>
+<rect x="330" y="264" width="373.05" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="719.05" y="297" font-size="20" font-weight="700" fill="#0c0c0e">$145</text>
+<text x="48" y="366" font-size="18" font-weight="700" fill="#0c0c0e">Tagioo Starter</text>
+<rect x="330" y="334" width="77.1827" height="50" rx="8" fill="#d44200" stroke="#d44200"/>
+<text x="423.183" y="367" font-size="20" font-weight="700" fill="#0c0c0e">$30</text>
+<text x="48" y="436" font-size="18" font-weight="700" fill="#0c0c0e">Stape Pro</text>
+<rect x="330" y="404" width="51.4551" height="50" rx="8" fill="#b6b6bd" stroke="#b6b6bd"/>
+<text x="397.455" y="437" font-size="20" font-weight="700" fill="#0c0c0e">$20, tags not included</text>
+<text x="48" y="488" font-size="13" font-weight="400" fill="#6e6e76">Illustrative. Assumes 200 events or requests per order for Tagioo and Stape. Prices of December 24, 2026.</text>
+</svg>

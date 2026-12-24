@@ -5,8 +5,8 @@ description: "Meta health and wellness restrictions can hide your purchase event
 category: Meta
 art: marks | - Purchase event = May be blocked | - Hiding it = Breaks Meta's terms | + Check your category = First step
 keyword: meta health and wellness restrictions
-published: 2027-03-04
-updated: 2027-03-04
+published: 2027-02-06
+updated: 2027-02-06
 summary: "You sell vitamins. Meta sees a health company. Your purchase event paid the price."
 related: meta-standard-events, server-side-tracking-explained, meta-attribution-settings
 featured: false

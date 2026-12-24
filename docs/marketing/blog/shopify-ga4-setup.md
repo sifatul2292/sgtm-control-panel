@@ -3,10 +3,10 @@ title: "Shopify GA4 Setup: Connect Google Analytics the Right Way"
 seoTitle: "Shopify GA4 Setup: Connect It the Right Way"
 description: "Shopify GA4 setup in 20 minutes: create the property, connect it with the Google & YouTube app, test one order and avoid the double purchases many stores have."
 category: Ecommerce
-art: flow | Shopify = Your store | *Google app = Sends events | GA4 = Your reports
+art: flow | Shopify = Your store | Google app = Sends events | GA4 = Your reports
 keyword: shopify ga4 setup
-published: 2027-02-13
-updated: 2027-02-13
+published: 2027-02-02
+updated: 2027-02-02
 summary: "The setup takes 20 minutes. Finding out that you did it twice takes three months."
 related: ga4-duplicate-purchases, ga4-ecommerce-events, shopify-server-side-tracking
 featured: false
