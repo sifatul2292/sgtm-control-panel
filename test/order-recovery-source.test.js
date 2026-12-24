@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+// SERVER_JS lets the deploy script run these tests on the merged live file.
+const source = readFileSync(process.env.SERVER_JS || new URL('../server.js', import.meta.url), 'utf8');
 const slice = (name, prefix = 'function') => {
   // Last match: the GTM template strings earlier in the file define their own firstValue.
   const start = source.lastIndexOf(`${prefix} ${name}(`);
@@ -23,6 +24,7 @@ function intake({ dedup }) {
     sanitizeId: (value) => String(value || ''),
     normalizeContainerId: (value) => String(value || ''),
     parseMoney: (value) => (value === '' || value === undefined ? null : Number(value)),
+    withDbLock: (fn) => fn(),
     readDatabase: async () => ({ available: true, data }),
     writeDatabase: async () => {},
     trackingForContainer: () => ({ domain: 'https://track.example.com', measurementId: 'G-X' }),
@@ -36,9 +38,9 @@ function intake({ dedup }) {
   });
   vm.runInContext([
     statusSet, slice('firstValue'), slice('orderDate'), slice('normalizeOrderPayload'), slice('isPaidOrderStatus'),
-    slice('orderRecoverySourceSkipReason'), slice('addOrderWebhookLocked', 'async function')
+    slice('orderRecoverySourceSkipReason'), slice('addOrderWebhook', 'async function'), slice('addOrderWebhookLocked', 'async function')
   ].join('\n'), ctx);
-  return { data, sent, add: vm.runInContext('addOrderWebhookLocked', ctx) };
+  return { data, sent, add: vm.runInContext('addOrderWebhook', ctx) };
 }
 
 // Shape sent by the Shopify app's sendOrderToTagioo.
@@ -57,8 +59,7 @@ const cases = [
   ['subscription renewal', { source_name: 'subscription_contract_checkout_one' }, 'subscription_renewal'],
   ['subscription renewal, value before October 2025', { source_name: 'subscription_contract' }, 'subscription_renewal'],
   ['draft marked as paid by staff', { source_name: 'shopify_draft_order' }, 'draft_marked_paid'],
-  ['POS order', { source_name: 'pos' }, 'pos_order'],
-  ['another platform that happens to use the same word', { source: 'webhook', source_name: 'pos' }, '']
+  ['POS order', { source_name: 'pos' }, 'pos_order']
 ];
 
 for (const [name, extra, reason] of cases) {
@@ -79,6 +80,13 @@ for (const [name, extra, reason] of cases) {
   });
 }
 
+test('another platform that happens to use the same word is still sent', async () => {
+  const run = intake({ dedup: false });
+  await run.add(shopifyOrder('1', { source: 'webhook', source_name: 'pos' }));
+  assert.equal(run.data.orders[0].recoverySkipReason, undefined);
+  assert.deepEqual(run.sent, ['sgtm:1', 'meta:1']);
+});
+
 test('a repeated webhook keeps the skip and sends nothing', async () => {
   const run = intake({ dedup: false });
   await run.add(shopifyOrder('7', { source_name: 'pos' }));
@@ -87,4 +95,9 @@ test('a repeated webhook keeps the skip and sends nothing', async () => {
   assert.equal(run.data.orders.length, 1);
   assert.equal(run.data.orders[0].recoverySkipReason, 'pos_order');
   assert.deepEqual(run.sent, []);
+  // A retry of an older order must not mark the newest one.
+  await run.add(shopifyOrder('8', { source_name: 'web' }));
+  await run.add(shopifyOrder('7', { source_name: 'pos' }));
+  assert.equal(run.data.orders[1].recoverySkipReason, undefined);
+  assert.deepEqual(run.sent, ['sgtm:8', 'meta:8']);
 });

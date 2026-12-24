@@ -6517,7 +6517,7 @@ async function addOrderWebhookLocked(body) {
   // below (tenants outside ORDER_RECOVERY_DEDUP_TENANTS, or no event store).
   const sourceSkipReason = forwardable ? orderRecoverySourceSkipReason(order) : "";
   if (sourceSkipReason) {
-    const stored = data.orders[data.orders.length - 1];
+    const stored = data.orders[index === -1 ? data.orders.length - 1 : index];
     stored.recoverySkippedAt = acceptedAt;
     stored.recoverySkipReason = sourceSkipReason;
     console.log(`[orders] purchase recovery skipped for ${order.id} (${order.tenantId}): ${sourceSkipReason}, source_name=${JSON.stringify(order.sourceName)}`);
