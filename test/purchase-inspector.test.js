@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-const source = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+// APP_JS lets the deploy script run these tests on the merged live file.
+const source = readFileSync(process.env.APP_JS || new URL('../public/app.js', import.meta.url), 'utf8');
 const functions = source.slice(source.indexOf('function normalizeEventName('), source.indexOf('function queryEventName('))
   + source.slice(source.indexOf('function queryEventName('), source.indexOf('\n}\n', source.indexOf('function queryEventName(')) + 3)
   + source.slice(source.indexOf('function mapServerEventRow('), source.indexOf('function renderEventLogStats('))

@@ -2,8 +2,8 @@
 # Tagioo panel deploy, 2026-12-24: skip Shopify orders that were never a browser sale.
 # Run ON THE VPS as root:  bash panel.sh check | go | rollback
 # Changes only server.js, public/app.js and the app.js version in public/index.html, then
-# restarts the panel. Live server.js has its own Shopify retry code, so it gets exact edits
-# that must each match once; app.js is merged. Never touches nginx, Docker, .env, data/, the blog or the sGTM containers.
+# restarts the panel. Live server.js and app.js have code this branch lacks (Shopify retries,
+# the "Sent from" column), so both get exact edits that must each match once. Never touches nginx, Docker, .env, data/, the blog or the sGTM containers.
 set -u
 APP=${APP:-/var/www/tagioo}
 BRANCH=${BRANCH:-origin/fix/shopify-founding-emails}
@@ -18,11 +18,23 @@ cd "$APP" || die "no folder $APP"
 mkdir -p "$WORK/stage/public" && chmod 700 "$WORK" || die "cannot write $WORK"
 
 cat > "$WORK/edit.cjs" <<'JS'
-const fs = require("fs"), [mine, live] = process.argv.slice(2);
+const fs = require("fs"), [mine, live, file] = process.argv.slice(2);
 const m = fs.readFileSync(mine, "utf8"); let s = fs.readFileSync(live, "utf8");
 const cut = (from, to) => { const i = m.indexOf(from), j = m.indexOf(to, i); if (i < 0 || j < 0) throw Error("missing in new code: " + from); return m.slice(i, j); };
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw Error(n + " matches for: " + a); s = s.replace(a, () => b); };
 if (s.includes("orderRecoverySourceSkipReason")) throw Error("already applied");
+if (file === "public/app.js") {
+  const head = "function renderPurchaseInspector(data) {\n";
+  once(head, cut("// Paid Shopify orders the server left out", head) + head);
+  const badge = '  els.purchaseInspectorBadge.className = "badge";\n';
+  once(badge, cut("  // Orders skipped on purpose are not", badge) + badge);
+  once("rows.length >= realOrders) ?", "rows.length >= realOrders - skipped.count) ?");
+  const empty = '<div class="empty-log">No purchase, registration or trial requests matched.</div>';
+  once("els.purchaseInspector.innerHTML = '" + empty + "';", "els.purchaseInspector.innerHTML = `${skippedNote}" + empty + "`;");
+  once("  els.purchaseInspector.innerHTML = `\n", "  els.purchaseInspector.innerHTML = `${skippedNote}\n");
+  fs.writeFileSync(live, s);
+  process.exit(0);
+}
 once('    source: String(body.source || "webhook"),\n', cut('    source: String(body.source || "webhook"),\n', "    // Customer identifiers"));
 once("  const shouldForward =\n    (index === -1 || retryableShopify) &&\n", "  const forwardable =\n    (index === -1 || retryableShopify) &&\n");
 once("    tracking.domain;\n  if (shouldForward && !retryableShopify) {\n",
@@ -37,10 +49,9 @@ build(){
   cp package.json "$WORK/stage/package.json"   # node --check needs "type": "module"
   echo "deploying $(git log --oneline -1 "$BRANCH")"
   for f in server.js public/app.js; do
-    git show "$BASE:$f" > "$WORK/base.tmp" && git show "$BRANCH:$f" > "$WORK/new.tmp" || die "cannot read $f"
+    git show "$BRANCH:$f" > "$WORK/new.tmp" || die "cannot read $f"
     cp "$f" "$WORK/stage/$f"
-    if [ $f = server.js ]; then node "$WORK/edit.cjs" "$WORK/new.tmp" "$WORK/stage/$f" || die "server.js edits"
-    else git merge-file -q "$WORK/stage/$f" "$WORK/base.tmp" "$WORK/new.tmp" || die "live edits overlap ours in $f"; fi
+    node "$WORK/edit.cjs" "$WORK/new.tmp" "$WORK/stage/$f" "$f" || die "$f edits"
     node --check "$WORK/stage/$f" || die "syntax error in $f"
     # Exactly our lines must change, nothing else.
     want=$(git diff --numstat "$BASE" "$BRANCH" -- "$f" | cut -f1,2 | tr '\t' ' ')
@@ -54,7 +65,8 @@ build(){
     fs.writeFileSync(out,h.replace(re,"/app.js?v="+v));console.log("app.js version "+m[0][1]+" -> "+v)' public/index.html "$WORK/stage/public/index.html" || die "index.html"
   # vm-only tests: they never start the server or read .env.
   git show "$BRANCH:test/order-recovery-source.test.js" > "$WORK/stage/source.test.js"
-  SERVER_JS="$WORK/stage/server.js" node --test "$WORK/stage/source.test.js" > "$WORK/test.log" 2>&1; rc=$?
+  git show "$BRANCH:test/purchase-inspector.test.js" > "$WORK/stage/inspector.test.js"
+  SERVER_JS="$WORK/stage/server.js" APP_JS="$WORK/stage/public/app.js" node --test "$WORK/stage/source.test.js" "$WORK/stage/inspector.test.js" > "$WORK/test.log" 2>&1; rc=$?
   grep -E "(tests|pass|fail) [0-9]+$" "$WORK/test.log"; [ $rc = 0 ] || die "decision tests failed, see $WORK/test.log"
   echo "CHECK OK, nothing live changed"
 }
