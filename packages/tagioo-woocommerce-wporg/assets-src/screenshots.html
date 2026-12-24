@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- WordPress.org screenshots 1-5. Open with #1 … #5. The files in screens/ are real captures of a
+     demo store (WordPress Playground) and of a local Tagioo dashboard fed with that store's orders. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Inter; src: url(inter-latin-var.woff2) format("woff2"); font-weight: 100 900; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  body { font-family: Inter, -apple-system, sans-serif; color: #1b191f; -webkit-font-smoothing: antialiased; background: #f7f3ef; }
+  section { display: none; position: absolute; inset: 0; padding: 44px 56px; background: radial-gradient(#e6ddd4 1px, transparent 1px) 0 0 / 20px 20px, #f7f3ef; }
+  h1 { margin: 0; font-size: 34px; line-height: 1.2; font-weight: 750; letter-spacing: -.022em; }
+  h1 b { color: #d9430a; font-weight: inherit; }
+  .sub { margin: 8px 0 0; font-size: 18px; line-height: 1.4; color: #5d5864; }
+  .shot { position: absolute; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #ddd3c9; box-shadow: 0 14px 40px rgba(60, 35, 20, .13); }
+  .shot img { display: block; width: 100%; }
+  .tag { position: absolute; font-size: 15px; font-weight: 650; color: #4a4550; }
+  .num { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 50%; background: #d9430a; color: #fff; font-size: 15px; font-weight: 700; }
+
+  /* 1: how a purchase travels */
+  .lane { position: absolute; left: 56px; right: 56px; height: 270px; border-radius: 16px; background: #fff; border: 1px solid #ddd3c9; }
+  .lane h2 { position: absolute; left: 28px; top: 22px; margin: 0; font-size: 20px; font-weight: 700; }
+  .lane h2 small { margin-left: 10px; font-size: 16px; font-weight: 500; color: #6a6571; }
+  .on { background: #1b191f; border-color: #1b191f; color: #fff; }
+  .on h2 small { color: #b9b4c1; }
+  .box { position: absolute; display: grid; place-content: center; text-align: center; border-radius: 12px; border: 1.5px solid #d8cfc6; background: #faf7f4; font-size: 18px; font-weight: 650; }
+  .box small { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 500; color: #6a6571; }
+  .on .box { background: #2a2730; border-color: #45404e; } .on .box small { color: #b9b4c1; }
+  .on .hot { background: #d9430a; border-color: #ff7a45; } .on .hot small { color: #fff; }
+  .stop { background: #fdeceb; border-color: #d8504a; color: #a42620; } .stop small { color: #a42620; }
+  .off { color: #8a8491; border-style: dashed; background: transparent; }
+  .lane svg { position: absolute; inset: 0; }
+
+  /* 3: checkout + dataLayer */
+  .code { position: absolute; background: #1b191f; border-radius: 12px; color: #ece9f0; box-shadow: 0 14px 40px rgba(60, 35, 20, .18); }
+  .code header { padding: 15px 22px; font-size: 15px; font-weight: 650; border-bottom: 1px solid #38343f; color: #cfcad7; }
+  .code pre { margin: 0; padding: 14px 22px; font: 14.5px/1.5 ui-monospace, Menlo, monospace; }
+  .k { color: #ff9a6c; } .s { color: #a5dba0; } .n { color: #8ecbff; } .c { color: #918b9b; }
+  .chips { position: absolute; left: 56px; right: 56px; bottom: 50px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; text-align: center; }
+  .chips span { padding: 7px 12px; border-radius: 8px; background: #fff; border: 1px solid #ddd3c9; font: 600 14.5px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+
+<section id="s1">
+  <h1>Purchases still reach Meta, GA4 and TikTok<br><b>when the browser pixel is blocked</b></h1>
+  <div class="lane" style="top:158px">
+    <h2>Browser pixel only <small>the purchase is lost</small></h2>
+    <svg width="1168" height="270" fill="none" stroke-width="2.5">
+      <path d="M248 158H330" stroke="#8a8491"/><path d="M322 151l9 7-9 7" stroke="#8a8491"/>
+      <path d="M560 158H760M760 92V224M760 92H820M760 158H820M760 224H820" stroke="#c9c0b8" stroke-dasharray="6 6"/>
+    </svg>
+    <div class="box" style="left:28px;top:112px;width:220px;height:92px">Shopper's browser<small>Order placed</small></div>
+    <div class="box stop" style="left:334px;top:112px;width:226px;height:92px">Blocked<small>Ad blocker or closed tab</small></div>
+    <div class="box off" style="left:824px;top:66px;width:316px;height:52px">Meta</div>
+    <div class="box off" style="left:824px;top:132px;width:316px;height:52px">GA4</div>
+    <div class="box off" style="left:824px;top:198px;width:316px;height:52px">TikTok</div>
+  </div>
+  <div class="lane on" style="top:452px;height:290px">
+    <h2>With Tagioo <small>your server sends the purchase</small></h2>
+    <svg width="1168" height="290" fill="none" stroke-width="2.5" stroke="#ff7a45">
+      <path d="M248 168H330"/><path d="M322 161l9 7-9 7"/>
+      <path d="M560 168H760M760 102V234M760 102H818M760 168H818M760 234H818"/>
+      <path d="M811 95l9 7-9 7M811 161l9 7-9 7M811 227l9 7-9 7"/>
+    </svg>
+    <div class="box" style="left:28px;top:122px;width:220px;height:92px">Your WordPress<small>Order paid or Processing</small></div>
+    <div class="box hot" style="left:334px;top:122px;width:226px;height:92px">Your server GTM<small>On your own subdomain</small></div>
+    <div class="box" style="left:824px;top:76px;width:316px;height:52px">Meta Conversions API</div>
+    <div class="box" style="left:824px;top:142px;width:316px;height:52px">GA4</div>
+    <div class="box" style="left:824px;top:208px;width:316px;height:52px">TikTok Events API</div>
+  </div>
+</section>
+
+<section id="s2">
+  <h1>Set it up in <b>WooCommerce → Tagioo</b></h1>
+  <p class="sub">Paste your IDs, save, and place a test order.</p>
+  <div class="tag" style="left:56px;top:142px"><span class="num">1</span>Your GTM container</div>
+  <div class="shot" style="left:56px;top:182px;width:1168px"><img src="screens/settings-gtm.png" alt=""></div>
+  <div class="tag" style="left:56px;top:340px"><span class="num">2</span>Your sGTM domain and GA4 IDs</div>
+  <div class="shot" style="left:56px;top:380px;width:1168px"><img src="screens/settings-sgtm.png" alt=""></div>
+</section>
+
+<section id="s3">
+  <h1>A complete <b>GA4 ecommerce dataLayer</b></h1>
+  <p class="sub">On the classic pages and on the Cart and Checkout Blocks.</p>
+  <div class="tag" style="left:56px;top:142px">Checkout Block</div>
+  <div class="shot" style="left:56px;top:170px;width:640px;height:456px"><img src="screens/checkout.png" alt=""></div>
+  <div class="code" style="left:724px;top:170px;width:500px;height:456px">
+    <header>dataLayer on this page</header>
+<pre>{
+  <span class="k">event</span>: <span class="s">"begin_checkout"</span>,
+  <span class="k">ecommerce</span>: {
+    <span class="k">currency</span>: <span class="s">"USD"</span>,
+    <span class="k">value</span>: <span class="n">123</span>,
+    <span class="k">items</span>: [
+      { <span class="k">item_id</span>: <span class="s">"DEMO-1"</span>,
+        <span class="k">item_name</span>: <span class="s">"Canvas Weekender Bag"</span>,
+        <span class="k">item_category</span>: <span class="s">"Everyday"</span>,
+        <span class="k">price</span>: <span class="n">89</span>, <span class="k">quantity</span>: <span class="n">1</span> },
+      { <span class="k">item_id</span>: <span class="s">"DEMO-2"</span>,
+        <span class="k">item_name</span>: <span class="s">"Ceramic Pour-Over Set"</span>,
+        <span class="k">item_category</span>: <span class="s">"Everyday"</span>,
+        <span class="k">price</span>: <span class="n">34</span>, <span class="k">quantity</span>: <span class="n">1</span> }
+    ]
+  }
+}</pre>
+  </div>
+  <div class="chips"><span>view_item_list</span><span>search</span><span>view_item</span><span>add_to_cart</span><span>remove_from_cart</span><span>view_cart</span><span>begin_checkout</span><span>add_shipping_info</span><span>add_payment_info</span><span>purchase</span></div>
+</section>
+
+<section id="s4">
+  <h1>Cookie consent with <b>Google Consent Mode v2</b></h1>
+  <p class="sub">Show the Tagioo banner, or use the consent plugin you already have.</p>
+  <div class="tag" style="left:56px;top:142px">What shoppers see</div>
+  <div class="shot" style="left:56px;top:170px;width:1168px;height:356px"><img src="screens/consent-banner.png" alt="" style="margin-top:-465px"></div>
+  <div class="tag" style="left:56px;top:552px">What you choose in WooCommerce → Tagioo</div>
+  <div class="shot" style="left:56px;top:580px;width:1168px;background:#f0f0f1"><img src="screens/settings-consent.png" alt=""></div>
+</section>
+
+<section id="s5">
+  <h1>Orders by ID: <b>each paid order sent once</b></h1>
+  <p class="sub">The optional Tagioo dashboard lists every purchase your store sent, by order number. Demo store shown.</p>
+  <div class="shot" style="left:56px;top:176px;width:1168px;border:0"><img src="screens/inspector.png" alt=""></div>
+</section>
+
+<script>document.getElementById('s' + (location.hash.slice(1) || 1)).style.display = 'block';</script>
+</body>
+</html>

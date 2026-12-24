@@ -100,6 +100,87 @@ add_action('admin_menu', function () {
     add_submenu_page('woocommerce', 'Tagioo Settings', 'Tagioo', 'manage_options', 'tagioo-settings', 'tagioo_settings_page');
 });
 
+// ---------------------------------------------------------------------------
+// Review notice. Shown only on WooCommerce → Tagioo, never elsewhere in
+// wp-admin, with the same neutral wording for every store (WordPress.org
+// guidelines 9 and 11). Times are Unix timestamps.
+// ---------------------------------------------------------------------------
+define('TAGIOO_INSTALLED_AT',          'tagioo_installed_at');
+define('TAGIOO_FIRST_SERVER_PURCHASE', 'tagioo_first_server_purchase_at');
+define('TAGIOO_REVIEW_DISMISSED_AT',   'tagioo_review_notice_dismissed_at');
+define('TAGIOO_REVIEW_DONE',           'tagioo_review_notice_done');
+
+function tagioo_record_install(): void {
+    if (!get_option(TAGIOO_INSTALLED_AT)) add_option(TAGIOO_INSTALLED_AT, (string) time());
+}
+register_activation_hook(__FILE__, 'tagioo_record_install');
+// Stores that update from an older version never run the activation hook.
+add_action('admin_init', 'tagioo_record_install');
+
+// Whether any order has been accepted by the store's server container. Orders
+// sent before this version have the order flag but no recorded time.
+function tagioo_has_server_purchase(): bool {
+    if (get_option(TAGIOO_FIRST_SERVER_PURCHASE)) return true;
+    // Settings page only, one row.
+    return (bool) wc_get_orders([
+        'limit'      => 1,
+        'return'     => 'ids',
+        'meta_key'   => TAGIOO_META_SS_FIRED, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+        'meta_value' => '1',                  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+    ]);
+}
+
+function tagioo_review_notice_due(?int $now = null): bool {
+    $now = $now ?? time();
+    if (get_option(TAGIOO_REVIEW_DONE)) return false;
+    $dismissed = (int) get_option(TAGIOO_REVIEW_DISMISSED_AT, 0);
+    if ($dismissed && $now - $dismissed < 90 * DAY_IN_SECONDS) return false;
+    if (get_option(TAGIOO_FIRST_SERVER_PURCHASE)) return true;
+    $installed = (int) get_option(TAGIOO_INSTALLED_AT, 0);
+    return $installed && $now - $installed >= 7 * DAY_IN_SECONDS && tagioo_has_server_purchase();
+}
+
+function tagioo_review_notice(): void {
+    if (!current_user_can('manage_woocommerce') || !tagioo_review_notice_due()) return;
+    $url = static fn(string $choice): string => wp_nonce_url(
+        admin_url('admin-post.php?action=tagioo_review_notice&choice=' . $choice),
+        'tagioo_review_notice'
+    );
+    ?>
+    <div class="notice notice-info">
+        <p>Thanks for using Tagioo Server-Side Tracking for WooCommerce.</p>
+        <p>If you have a minute, we'd appreciate an honest review on WordPress.org. It helps other store owners find the plugin.</p>
+        <p>
+            <a class="button button-primary" href="<?php echo esc_url($url('review')); ?>" target="_blank" rel="noopener">Leave a review</a>
+            <a class="button" href="<?php echo esc_url($url('later')); ?>">Maybe later</a>
+            <a class="button" href="<?php echo esc_url($url('dismiss')); ?>">Dismiss</a>
+            <a style="margin-left:8px;line-height:30px" href="https://wordpress.org/support/plugin/tagioo-for-woocommerce/" target="_blank" rel="noopener">Need help with setup? Open a support ticket</a>
+        </p>
+    </div>
+    <?php
+}
+
+// Saves the choice. "Leave a review" opens in a new tab and continues to WordPress.org.
+add_action('admin_post_tagioo_review_notice', function () {
+    if (!current_user_can('manage_woocommerce')) {
+        wp_die('Sorry, you are not allowed to do that.', '', ['response' => 403]);
+    }
+    check_admin_referer('tagioo_review_notice');
+    $choice = isset($_GET['choice']) ? sanitize_key(wp_unslash($_GET['choice'])) : '';
+    if ($choice === 'later') {
+        update_option(TAGIOO_REVIEW_DISMISSED_AT, (string) time());
+    } elseif ($choice === 'review' || $choice === 'dismiss') {
+        update_option(TAGIOO_REVIEW_DONE, '1');
+    }
+    if ($choice === 'review') {
+        // Fixed address outside the site, so wp_safe_redirect() would refuse it.
+        wp_redirect('https://wordpress.org/support/plugin/tagioo-for-woocommerce/reviews/#new-post'); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
+        exit;
+    }
+    wp_safe_redirect(admin_url('admin.php?page=tagioo-settings'));
+    exit;
+});
+
 add_action('admin_init', function () {
     register_setting('tagioo_group', TAGIOO_OPTION, ['sanitize_callback' => 'tagioo_sanitize_settings']);
 });
@@ -137,6 +218,7 @@ function tagioo_settings_page(): void {
     ?>
     <div class="wrap">
         <h1>Tagioo — Server-Side Tracking</h1>
+        <?php tagioo_review_notice(); ?>
         <p style="max-width:700px;color:#555">Loads Google Tag Manager, pushes GA4 ecommerce events with <code>user_data</code>,
         and sends a server-side GA4 purchase hit to your server-side GTM container on every paid order — so purchases are recorded even when the browser pixel is blocked.</p>
 
@@ -1360,6 +1442,7 @@ add_action('tagioo_server_purchase', function (int $order_id, int $attempt = 1) 
     if ($code >= 200 && $code < 300) {
         $order->update_meta_data(TAGIOO_META_SS_FIRED, '1');
         $order->save();
+        if (!get_option(TAGIOO_FIRST_SERVER_PURCHASE)) add_option(TAGIOO_FIRST_SERVER_PURCHASE, (string) time());
         tagioo_release_server_purchase($order_id);
         return;
     }

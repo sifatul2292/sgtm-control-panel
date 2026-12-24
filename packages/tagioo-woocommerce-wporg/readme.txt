@@ -1,6 +1,6 @@
 === Tagioo Server-Side Tracking for WooCommerce ===
 Contributors: sifatul92
-Tags: woocommerce, server-side tracking, google tag manager, ga4, conversions api
+Tags: woocommerce, server side tracking, conversions api, facebook pixel, ga4
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
@@ -8,25 +8,37 @@ Stable tag: 2.7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Send WooCommerce purchases to GA4, Meta and TikTok from your own server with server-side GTM, plus a complete GA4 ecommerce dataLayer.
+WooCommerce server-side tracking for Meta Conversions API, GA4 & TikTok. Recover paid orders ad blockers hide, with a GA4 dataLayer.
 
 == Description ==
 
-Ad blockers, Safari's tracking limits and closed browser tabs stop many purchases from ever reaching GA4, Meta or TikTok. **Tagioo Server-Side Tracking for WooCommerce sends every paid order from your WordPress server to your own server-side Google Tag Manager (sGTM) container**, so the sale is recorded even when the browser pixel never fires.
+**Your store got the order. Meta, GA4 or TikTok never heard about it.**
+
+Ad blockers, Safari's tracking limits and closed browser tabs all stop WooCommerce purchases from reaching your ad and analytics platforms. The sale is real, but your reports miss it and your ads learn from incomplete data.
+
+**Tagioo Server-Side Tracking for WooCommerce sends every paid order from your WordPress server to your own server-side Google Tag Manager (sGTM) container**, so the sale is recorded even when the browser pixel never fires. Your container then passes it on to the Meta Conversions API, GA4 and the TikTok Events API.
 
 It also gives your Google Tag Manager web container a complete GA4 ecommerce dataLayer, so you don't need a separate GTM plugin.
 
-= What it does =
+= Why server-side tracking for WooCommerce =
 
-* **Server-side purchase hit.** When an order is paid (or reaches Processing, for cash on delivery and bank transfer), the plugin sends a GA4 purchase event from your server to your sGTM container. It runs in the background, so checkout is never slowed down, and it tries again if your sGTM server is briefly unavailable.
+* **Recover missed purchases.** The order is sent by your server, not the shopper's browser, so an ad blocker or a closed tab can't stop it.
+* **Better Meta and TikTok matching.** Each purchase carries the billing email, phone, name and address plus the Meta and TikTok click and browser IDs saved at checkout, which helps the platforms connect the sale to the right ad.
+* **Deduplication via order ID.** The browser and server purchase share the WooCommerce order ID, so Meta and TikTok can keep one and drop the other.
+* **Cash on delivery and bank transfer covered.** These orders are sent when they reach Processing, with no online payment needed.
+
+= Key features =
+
+* **Server-side purchase hit.** When an order is paid or reaches Processing, the plugin sends a GA4 purchase event from your server to your sGTM container. It runs in the background, so checkout is never slowed down, and it tries again if your sGTM server is briefly unavailable.
 * **GA4 ecommerce dataLayer.** Pushes `view_item`, `view_item_list`, `search`, `add_to_cart`, `remove_from_cart`, `view_cart`, `begin_checkout`, `add_shipping_info`, `add_payment_info` and `purchase` with items, value and currency. Works with the classic checkout and the Cart and Checkout Blocks, including AJAX add to cart and quantity changes.
-* **Customer data for better matching.** Purchase events include the billing email, phone number (in international format), name and address, so your server tags can hash them and send them to Meta and TikTok. Logged-in shoppers' details are added to earlier events too.
-* **No double counting.** Browser and server events share an `event_id` (the WooCommerce order ID for purchases), which Meta and TikTok use to deduplicate them.
+* **Customer data for matching.** Purchase events include the billing details, with the phone number in international format, so your server tags can hash them and send them to Meta and TikTok. Logged-in shoppers' details are added to earlier events too.
 * **Longer-lasting Meta identifiers.** Turns the `fbclid` from an ad click into the `_fbc` cookie on the landing page, keeps `_fbp` and `_fbc` as first-party cookies set by your server, and saves them on the order.
 * **Google Tag Manager snippet.** Adds your GTM container to every page. Turn it off if your theme or another plugin already loads GTM.
 * **Cookie consent (optional).** Show Tagioo's Accept / Reject banner with Google Consent Mode v2, or read the shopper's choice from CookieYes, Complianz, Cookiebot, OneTrust or the WP Consent API. The choice is sent with the server-side purchase hit so your sGTM tags can respect it.
 * **Custom Loader (optional).** Loads `gtm.js` from your sGTM domain instead of googletagmanager.com, for servers set up to serve it (Tagioo-hosted servers are).
-* Compatible with WooCommerce High-Performance Order Storage (HPOS).
+* **HPOS ready.** Compatible with WooCommerce High-Performance Order Storage.
+
+Every feature in the plugin is free. Nothing is locked behind a licence or account, and it works with any server-side GTM container, not only Tagioo's.
 
 = What you need =
 
@@ -35,7 +47,17 @@ It also gives your Google Tag Manager web container a complete GA4 ecommerce dat
 * A server-side GTM container on your own subdomain, such as `sgtm.yourstore.com`, with a GA4 client and the server tags you want (for example GA4, Meta Conversions API and TikTok Events API). You can host it yourself or use [Tagioo](https://tagioo.com), which sets up both containers for you.
 * Your GA4 Measurement ID and a GA4 Measurement Protocol API secret.
 
-Every feature in the plugin is free. Nothing is locked behind a licence or account, and it works with any server-side GTM container, not only Tagioo's.
+= 10-minute setup =
+
+With your two GTM containers ready, connecting the store takes about 10 minutes:
+
+1. Install and activate the plugin, then open **WooCommerce → Tagioo**.
+2. Enter your GTM container ID.
+3. Enter your sGTM domain, GA4 Measurement ID and API secret.
+4. Choose a cookie consent option and click **Save Settings**.
+5. Place a test order and look for the purchase in GA4 Realtime.
+
+The Installation tab explains each step in detail.
 
 == External services ==
 
@@ -102,13 +124,37 @@ The server-side purchase hit is sent by WP-Cron, which runs when your site gets 
 
 No. The plugin works with any server-side GTM container you control. Tagioo is one way to host one.
 
+= Does it work with HPOS (High-Performance Order Storage)? =
+
+Yes. The plugin declares HPOS compatibility and reads and saves order data only through WooCommerce's own order functions.
+
+= Does it work with the Cart and Checkout Blocks? =
+
+Yes. Events fire on both the classic shortcode cart and checkout and on the Cart and Checkout Blocks, and the server-side purchase works the same way for both.
+
+= Will a caching plugin stop the server-side purchase? =
+
+No. The purchase is sent by a background task on your server when the order is paid, not by a page in the shopper's browser. The task uses WP-Cron, so on a quiet or heavily cached store a real server cron job makes it arrive sooner.
+
+Page caching can affect ad click IDs: the plugin saves `fbclid` and `ttclid` when WordPress builds the landing page, and a page served from cache skips that. For the best matching, set your caching plugin not to cache URLs that contain `fbclid` or `ttclid`.
+
+= What about cash on delivery and bank transfer orders? =
+
+They are covered. A cash on delivery order is sent when it reaches Processing, which WooCommerce normally does as soon as it is placed. A bank transfer order stays On hold until you confirm the payment, and is sent when you move it to Processing.
+
+= Is it GDPR friendly? Does it support Consent Mode? =
+
+It gives you the tools, but how you use them is up to you. You can show Tagioo's Accept / Reject banner with Google Consent Mode v2 (denied until the shopper accepts) or read the choice from CookieYes, Complianz, Cookiebot, OneTrust or the WP Consent API.
+
+Consent is off by default, so turn it on if your store needs it. The server-side purchase is still sent to your own sGTM container after a refusal, marked with the shopper's choice, and your container decides what to forward. Tagioo's Meta and TikTok server tags skip purchases marked as denied. If you use other tags, set them up to respect the `consent_marketing` value, or skip the hit with the filter described below. No plugin makes a store compliant by itself, so check with your legal adviser.
+
 = Will purchases be counted twice? =
 
 No. The browser purchase event and the server-side hit share the same `event_id` (the WooCommerce order ID), which Meta and TikTok use to keep only one of them. Make sure your browser pixel tags in GTM pass the `event_id` from the dataLayer. Both hits also carry the same GA4 `transaction_id`.
 
-= Does it work with the Checkout Block? =
+= Does it send to Meta and TikTok directly? =
 
-Yes. Events fire on both the classic shortcode checkout and the Cart and Checkout Blocks.
+No. The plugin sends the purchase to your own server-side GTM container, and the tags in that container send it to the Meta Conversions API, the TikTok Events API, GA4 or anywhere else you choose. You need those tags in your container for the data to arrive.
 
 = Can I change or skip the server-side hit? =
 
@@ -120,14 +166,17 @@ The plugin tries each purchase up to five times, waiting a little longer each ti
 
 == Screenshots ==
 
-1. Settings: GTM container, Custom Loader and cookie consent options.
-2. Server-side GTM settings and the ecommerce events to send to the dataLayer.
-3. The optional Tagioo cookie consent banner on a WooCommerce store.
+1. Purchases still reach Meta, GA4 and TikTok when the browser pixel is blocked.
+2. Setup in WooCommerce: add your GTM container, sGTM domain and GA4 IDs.
+3. A complete GA4 ecommerce dataLayer, including Cart and Checkout Blocks.
+4. Cookie consent with Google Consent Mode v2, or your existing consent plugin.
+5. Orders by ID in the optional Tagioo dashboard: check that each paid order was sent once.
 
 == Changelog ==
 
 = 2.7.4 =
 * The server-side purchase now carries the shopper's own Google Analytics client ID and session ID, saved at checkout, so GA4 can connect the order to the visit that led to it instead of listing it as Unassigned. Orders without those cookies are sent as before.
+* Added a review notice on the Tagioo settings page only.
 
 = 2.7.3 =
 * Phone numbers typed with the country code but without "+" are no longer given the code twice in countries with short numbers, such as Singapore, Hong Kong, Qatar or Norway.
