@@ -153,6 +153,8 @@ Tagioo sits between the two, and we'll keep it short.
 
 What the others do better: Stape has far more extras. Elevar has more ready-made connections and years of experience with large Shopify brands.
 
+> **Recommended article:** [Tagioo vs Stape vs Elevar: all three side by side](/blog/tagioo-vs-stape-vs-elevar)
+
 If you're a smaller store on [Shopify](/shopify) or [WooCommerce](/woocommerce), [compare the plans](/pricing) and test Tagioo with one real order.
 
 ## Sources and further reading

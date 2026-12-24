@@ -127,6 +127,7 @@ Status key: **LIVE** = published · **QUEUED** = written and scheduled (date sho
 | first-party-vs-third-party-cookies | first-party vs third-party cookies | QUEUED 2027-03-26 |
 | cross-device-tracking | cross-device tracking | QUEUED 2027-03-27 |
 | black-friday-tracking-checklist | black friday tracking checklist | QUEUED 2027-03-28 |
+| tagioo-vs-stape-vs-elevar | tagioo vs stape vs elevar, tagioo vs stape, tagioo vs elevar (not "stape alternative" or "stape vs elevar": those have their own posts) | QUEUED 2026-12-28 |
 
 ## New article candidates (pick which to write)
 

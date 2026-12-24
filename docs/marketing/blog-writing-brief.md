@@ -142,7 +142,7 @@ A final section titled exactly `## Frequently asked questions` with `### Questio
 
 - Shopify removed the Standard / Enhanced / Maximum data sharing levels for Meta on 2026-11-11.
 - Meta Pixel Helper is now called Meta Ads Data Advisor.
-- Elevar belongs to Audiense and also appears as "Audiense Online (Elevar)".
+- Elevar belongs to Audiense and also appears as "Audiense Online (Elevar)". Buxton bought it in 2024; 2026 was only the move to the Audiense name. Don't write "acquired in 2026".
 - Tagioo's purchase gap alert compares today with the 7-day average. Dashboard only, no email, not orders against purchases.
 - Tagioo's Shopify app sends the product ID (not the variant ID), and treats renewals, manually paid drafts and POS orders as missed sales.
 - Don't put quotation marks inside an image caption: the build stops with "Cannot parse this Markdown line".
@@ -193,4 +193,5 @@ server-side-tracking-consent-mode, cash-on-delivery-conversion-tracking, ga4-dup
 tiktok-events-api-errors, google-ads-conversion-linker, gtm-destination-tags,
 ga4-payment-gateway-referrals, ga4-not-tracking-purchases, ga4-not-set,
 ga4-direct-traffic, ga4-cross-domain-tracking, ga4-debugview-not-working,
-google-ads-primary-vs-secondary-conversions, meta-standard-events
+google-ads-primary-vs-secondary-conversions, meta-standard-events,
+tagioo-vs-stape-vs-elevar

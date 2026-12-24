@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 726" font-family="Inter,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Which one should you look at first?</title>
+<desc id="d">Three questions, stop at the first yes. One: do you need Klaviyo, affiliate or other destinations, and have $225 or more a month? Look at Elevar. Two: do you or a developer like building tags in Tag Manager? Look at Stape. Three: do you run a Shopify or WooCommerce store that wants ready-made tags and help? Look at Tagioo. None of these: start with the free apps of your shop system.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58585e"/></marker></defs>
+<rect width="1200" height="726" fill="#f3f3f5"/>
+<text x="48" y="56" font-size="24" font-weight="700" fill="#0c0c0e">Which one should you look at first?</text>
+<text x="48" y="86" font-size="16" font-weight="400" fill="#58585e">Three questions. Stop at the first yes.</text>
+<rect x="48" y="116" width="560" height="112" rx="14" fill="#fff" stroke="#17171a" stroke-width="2"/>
+<circle cx="92" cy="172" r="20" fill="#17171a"/>
+<text x="92" y="178" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="130" y="166" font-size="20" font-weight="600" fill="#0c0c0e">Do you need Klaviyo, affiliate or other</text>
+<text x="130" y="194" font-size="20" font-weight="600" fill="#0c0c0e">destinations, and have $225+ a month?</text>
+<line x1="612" y1="172" x2="742" y2="172" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="676" y="160" font-size="15" font-weight="700" fill="#58585e" text-anchor="middle">YES</text>
+<rect x="750" y="116" width="402" height="112" rx="14" fill="#e9e9ed" stroke="none"/>
+<text x="778" y="168" font-size="24" font-weight="700" fill="#0c0c0e">Elevar</text>
+<text x="778" y="198" font-size="17" font-weight="400" fill="#58585e">Shopify-first, priced by orders</text>
+<line x1="328" y1="230" x2="328" y2="268" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="344" y="254" font-size="15" font-weight="700" fill="#58585e">NO</text>
+<rect x="48" y="274" width="560" height="112" rx="14" fill="#fff" stroke="#17171a" stroke-width="2"/>
+<circle cx="92" cy="330" r="20" fill="#17171a"/>
+<text x="92" y="336" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="130" y="324" font-size="20" font-weight="600" fill="#0c0c0e">Do you (or a developer) like</text>
+<text x="130" y="352" font-size="20" font-weight="600" fill="#0c0c0e">building tags in Tag Manager?</text>
+<line x1="612" y1="330" x2="742" y2="330" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="676" y="318" font-size="15" font-weight="700" fill="#58585e" text-anchor="middle">YES</text>
+<rect x="750" y="274" width="402" height="112" rx="14" fill="#e9e9ed" stroke="none"/>
+<text x="778" y="326" font-size="24" font-weight="700" fill="#0c0c0e">Stape</text>
+<text x="778" y="356" font-size="17" font-weight="400" fill="#58585e">Lowest entry price, most add-ons</text>
+<line x1="328" y1="388" x2="328" y2="426" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="344" y="412" font-size="15" font-weight="700" fill="#58585e">NO</text>
+<rect x="48" y="432" width="560" height="112" rx="14" fill="#fff" stroke="#17171a" stroke-width="2"/>
+<circle cx="92" cy="488" r="20" fill="#17171a"/>
+<text x="92" y="494" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="130" y="482" font-size="20" font-weight="600" fill="#0c0c0e">Shopify or WooCommerce store that</text>
+<text x="130" y="510" font-size="20" font-weight="600" fill="#0c0c0e">wants ready-made tags and help?</text>
+<line x1="612" y1="488" x2="742" y2="488" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="676" y="476" font-size="15" font-weight="700" fill="#58585e" text-anchor="middle">YES</text>
+<rect x="750" y="432" width="402" height="112" rx="14" fill="#d44200" stroke="none"/>
+<text x="778" y="484" font-size="24" font-weight="700" fill="#fff">Tagioo</text>
+<text x="778" y="514" font-size="17" font-weight="400" fill="#fff">Generated files, live order log</text>
+<line x1="328" y1="546" x2="328" y2="584" stroke="#58585e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="344" y="570" font-size="15" font-weight="700" fill="#58585e">NO</text>
+<rect x="48" y="590" width="560" height="76" rx="14" fill="#e9e9ed" stroke="none"/>
+<text x="76" y="624" font-size="18" font-weight="700" fill="#0c0c0e">None of these?</text>
+<text x="76" y="648" font-size="16" font-weight="400" fill="#58585e">Start with the free apps of your shop system.</text>
+<text x="48" y="702" font-size="13" font-weight="400" fill="#6e6e76">A starting point, not a verdict. Test on a free plan before you pay. Prices as of December 2026.</text>
+</svg>
