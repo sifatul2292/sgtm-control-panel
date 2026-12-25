@@ -1,7 +1,7 @@
 // Founding-offer banner shown above the header on every marketing page.
-// /founding carries its own copy (founding.html + founding.css/js); this module
-// injects the same bar into all other pages at render time, so generated blog
-// posts and hand-written pages stay untouched. TAGIOO_FOUNDING_BAR=off hides it.
+// This module injects it at render time, so generated blog posts and hand-written
+// pages stay untouched. A page opts out with data-no-founding-bar on <body>
+// (/founding is the offer itself). TAGIOO_FOUNDING_BAR=off hides it everywhere.
 
 const BAR_CSS = `
 .fo-bar{position:fixed;z-index:101;inset:0 0 auto 0;height:40px;background:#0b0d12;border-bottom:1px solid #1c1f27;color:#fff;font-family:inherit}
@@ -32,10 +32,10 @@ export function foundingBarEnabled(env = process.env) {
   return String(env.TAGIOO_FOUNDING_BAR || "on").toLowerCase() !== "off";
 }
 
-// Adds the banner right after <body>. Pages that already have one (/founding)
-// or have no <body> tag are returned unchanged.
+// Adds the banner right after <body>. Pages that opt out, already have one or have
+// no <body> tag are returned unchanged.
 export function withFoundingBar(html, enabled = true) {
-  if (!enabled || html.includes('class="fo-bar"')) return html;
+  if (!enabled || html.includes('class="fo-bar"') || /<body\b[^>]*\sdata-no-founding-bar\b/i.test(html)) return html;
   let done = false;
   const out = html.replace(/<body\b([^>]*)>/i, (_, attrs) => {
     done = true;

@@ -1,0 +1,390 @@
+// /founding: explainer video, inline signup, Paddle checkout on the same page and the
+// confirmation card. Also loaded by /founding/booked for its tracking.
+//
+// Every funnel event gets one UUID. The same ID goes to window.dataLayer (GTM sends the
+// Meta Pixel copy) and to the server (Conversions API copy), so Meta counts one event.
+// Customer details never go into the dataLayer: the GTM container forwards every push
+// to GA4. The server adds the hashed email, user ID, _fbp and _fbc to its own copy.
+(function () {
+  var PAGE = document.body.getAttribute("data-founding-page") || "/founding";
+  var FIRST_MONTH = 3;
+  var dl = window.dataLayer = window.dataLayer || [];
+  var emailHash = "";
+  function $(id) { return document.getElementById(id); }
+
+  // ── Storage: private windows can block it, the page must still work ──
+  function load(store, key) { try { return JSON.parse(window[store].getItem(key) || "null"); } catch (_) { return null; } }
+  function save(store, key, value) { try { if (value === null) window[store].removeItem(key); else window[store].setItem(key, JSON.stringify(value)); } catch (_) {} }
+
+  // ── Events ────────────────────────────────────────────
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, function (c) {
+      return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16);
+    });
+  }
+  function push(payload) {
+    if (window.tagiooInternal) return;
+    dl.push(payload);
+  }
+  function post(url, body) {
+    return fetch(url, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  }
+  // name: Meta event. event: dataLayer event. The founding_* names are new on purpose:
+  // GA4-style names such as view_item would make the server container send Meta a
+  // second copy without the shared ID.
+  var DATALAYER = { PageView: "founding_page_view", ViewContent: "founding_view_content", Contact: "founding_contact", Schedule: "founding_schedule" };
+  function track(name, extra, id) {
+    id = id || uuid();
+    if (window.tagiooInternal) return id;
+    if (DATALAYER[name]) push(Object.assign({ event: DATALAYER[name], event_id: id }, extra));
+    post("/api/public/founding/event", { event: name, event_id: id, page: PAGE, em: emailHash }).catch(function () {});
+    return id;
+  }
+  // tagioo_capi_direct tells the server container that Tagioo's backend already sends
+  // the Conversions API copy; it is cleared so it can't stick to later events.
+  function pushCommerce(event, id, plan, direct, transactionId) {
+    push({ ecommerce: null });
+    var ecommerce = { currency: "USD", value: FIRST_MONTH, items: [{ item_id: plan, item_name: "Tagioo " + plan, price: FIRST_MONTH, quantity: 1 }] };
+    if (transactionId) ecommerce.transaction_id = transactionId;
+    var payload = { event: event, event_id: id, plan: plan, content_name: plan, ecommerce: ecommerce };
+    if (direct) payload.tagioo_capi_direct = "1";
+    push(payload);
+    push({ tagioo_capi_direct: undefined });
+  }
+  function hashEmail(value) {
+    value = String(value || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || !window.crypto || !crypto.subtle) return Promise.resolve("");
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)).then(function (buffer) {
+      emailHash = [].map.call(new Uint8Array(buffer), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+      return emailHash;
+    }).catch(function () { return ""; });
+  }
+
+  track("PageView", { page: PAGE }, (window.__tagiooPageEventId || {}).v);
+
+  // One Schedule per booking: a click on the booking button counts, and Calendly's
+  // redirect to /founding/booked counts only when no click came first.
+  function trackSchedule() {
+    var last = load("localStorage", "tagioo-schedule");
+    if (last && Date.now() - last.at < 48 * 3600000) return;
+    save("localStorage", "tagioo-schedule", { at: Date.now() });
+    track("Schedule", { content_name: "Founding Offer" });
+  }
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("[data-track]");
+    if (!link) return;
+    if (link.getAttribute("data-track") === "Schedule") trackSchedule();
+    else track("Contact", { content_name: "Founding Offer" });
+  });
+
+  if (PAGE === "/founding/booked") {
+    hashEmail(window.tagiooBookedEmail).then(trackSchedule);
+    return;
+  }
+
+  // ── ViewContent: first video play or half the page scrolled ──
+  var viewed = false;
+  function viewContent(trigger) {
+    if (viewed) return;
+    viewed = true;
+    window.removeEventListener("scroll", onScroll);
+    track("ViewContent", { content_name: "Founding Offer", trigger: trigger });
+  }
+  function onScroll() {
+    var room = document.documentElement.scrollHeight - window.innerHeight;
+    if (room > 0 && window.scrollY / room >= 0.5) viewContent("scroll_50");
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  function videoPlayed(box, provider) {
+    var key = box.getAttribute("data-video");
+    if (box.getAttribute("data-played")) return;
+    box.setAttribute("data-played", "1");
+    push({ event: "founding_video_play", event_id: uuid(), video_name: key, video_provider: provider });
+    if (key === "explainer") viewContent("video_play");
+  }
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("[data-youtube]");
+    if (!link || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    var box = link.parentNode, frame = document.createElement("iframe");
+    frame.src = "https://www.youtube-nocookie.com/embed/" + link.getAttribute("data-youtube") + "?autoplay=1&rel=0&playsinline=1";
+    frame.title = link.getAttribute("aria-label");
+    frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+    frame.allowFullscreen = true;
+    link.replaceWith(frame);
+    videoPlayed(box, "youtube");
+  });
+  [].forEach.call(document.querySelectorAll(".fo-video video"), function (video) {
+    var cover = video.parentNode.querySelector("[data-play]");
+    // The player's own bar would cover the picture, so it appears with the first play.
+    if (cover) {
+      video.controls = false;
+      cover.addEventListener("click", function () { video.play(); video.focus(); });
+    }
+    video.addEventListener("play", function () {
+      if (cover) cover.hidden = true;
+      video.controls = true;
+      videoPlayed(video.parentNode, "file");
+    });
+  });
+
+  // ── Form ──────────────────────────────────────────────
+  var card = $("claim-form"), form = $("claimForm"), submit = $("claimSubmit"), errorBox = $("claimError");
+  var email = $("claimEmail"), password = $("claimPassword");
+  var account = null;   // { email, plan, platform, paid } once the account exists
+  var busy = false;
+
+  function choice(name) { return (form.querySelector("input[name='" + name + "']:checked") || {}).value || ""; }
+  function pick(name, value) {
+    var input = value && form.querySelector("input[name='" + name + "'][value='" + value + "']");
+    if (input) input.checked = true;
+  }
+  function syncPlan() {
+    var input = form.querySelector("input[name='plan']:checked");
+    [].forEach.call(form.querySelectorAll("[data-plan-monthly]"), function (el) { el.textContent = input.getAttribute("data-monthly"); });
+  }
+  function syncPlatform() { document.documentElement.setAttribute("data-mode", choice("storePlatform")); }
+  function label() { return account ? "Pay $3 for my first month" : "Create account & pay $3"; }
+  function setBusy(text) {
+    busy = Boolean(text);
+    submit.disabled = busy;
+    submit.textContent = text || label();
+  }
+  // input: the field that is wrong. The message goes under it, because on a phone the
+  // keyboard covers the space above the button.
+  function showError(text, link, linkText, input) {
+    if (input) input.closest(".fo-field").appendChild(errorBox);
+    else submit.parentNode.insertBefore(errorBox, submit);
+    errorBox.textContent = text || "";
+    if (text && link) {
+      var a = document.createElement("a");
+      a.href = link;
+      a.textContent = linkText;
+      errorBox.appendChild(document.createTextNode(" "));
+      errorBox.appendChild(a);
+    }
+    errorBox.hidden = !text;
+  }
+
+  var params = new URLSearchParams(location.search);
+  pick("plan", ["Starter", "Pro", "Enterprise"].filter(function (p) { return p.toLowerCase() === String(params.get("plan")).toLowerCase(); })[0]);
+  pick("storePlatform", ["shopify", "woocommerce"].filter(function (p) { return p === String(params.get("platform")).toLowerCase(); })[0]);
+  syncPlan();
+  syncPlatform();
+  form.addEventListener("change", function (event) {
+    if (event.target.name === "plan") syncPlan();
+    if (event.target.name === "storePlatform") syncPlatform();
+  });
+  form.addEventListener("focusin", function () { loadPaddle().catch(function () {}); }, { once: true });
+  email.addEventListener("change", function () { hashEmail(email.value); });
+  $("claimShow").addEventListener("click", function () {
+    var show = password.type === "password";
+    password.type = show ? "text" : "password";
+    this.textContent = show ? "Hide" : "Show";
+    this.setAttribute("aria-pressed", String(show));
+  });
+  // Buttons that jump to the form put the cursor in it, except on phones, where the
+  // keyboard would cover the plans.
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("a[href='#claim-form']");
+    if (!link || account || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    setTimeout(function () { email.focus({ preventScroll: true }); }, 600);
+  });
+
+  // The account exists: hide the fields, keep the plans, leave one thing to do.
+  function showPayStep() {
+    card.setAttribute("data-state", "pay");
+    $("claimFields").hidden = true;
+    $("claimAccount").hidden = false;
+    $("claimAccount").textContent = "Your account is ready" + (account.email ? " (" + account.email + ")" : "") + ". Pay $3 to start your first month.";
+    setBusy("");
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (busy) return;
+    showError("");
+    if (account) { resume(true); return; }
+    var bad = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? [email, "Enter a valid email address."]
+      : password.value.length < 8 ? [password, "Use a password with at least 8 characters."] : null;
+    [email, password].forEach(function (input) { input.setAttribute("aria-invalid", String(Boolean(bad) && bad[0] === input)); });
+    if (bad) { showError(bad[1], "", "", bad[0]); bad[0].focus(); return; }
+
+    var plan = choice("plan"), platform = choice("storePlatform");
+    setBusy("Creating your account…");
+    loadPaddle().catch(function () {});
+    hashEmail(email.value);
+    post("/api/public/founding/signup", { email: email.value.trim(), password: password.value, plan: plan, platform: platform, event_id: uuid(), company: $("claimCompany").value })
+      .then(function (response) { return response.json().then(function (data) { return { status: response.status, data: data }; }); })
+      .then(function (result) {
+        var data = result.data;
+        if (result.status !== 201) {
+          if (data.code === "signed_in") { account = { email: "", plan: plan, platform: platform }; resume(true); return; }
+          setBusy("");
+          showError(data.error || "Something went wrong. Please try again.", data.url, data.code === "account_exists" ? "Sign in" : "Continue");
+          return;
+        }
+        account = { email: email.value.trim(), plan: plan, platform: platform, paid: false };
+        password.value = "";
+        save("localStorage", "tagioo-founding", account);
+        // The server sent CompleteRegistration to Meta under this ID.
+        var signup = { event: "sign_up", event_id: data.eventId, plan: plan };
+        if (data.capiDirect) signup.tagioo_capi_direct = "1";
+        push(signup);
+        push({ tagioo_capi_direct: undefined });
+        showPayStep();
+        openCheckout(data);
+      })
+      .catch(function () {
+        setBusy("");
+        showError("We couldn't reach Tagioo. Check your connection and try again.");
+      });
+  });
+
+  // Fresh checkout details for an account that exists. open: show Paddle right away.
+  function resume(open) {
+    var plan = choice("plan");
+    if (open) setBusy("Opening secure checkout…");
+    return post("/api/public/founding/checkout", open ? { plan: plan } : {})
+      .then(function (response) { return response.json().then(function (data) { return { status: response.status, data: data }; }); })
+      .then(function (result) {
+        var data = result.data;
+        if (result.status === 401) {
+          var had = account && account.email;
+          account = null;
+          save("localStorage", "tagioo-founding", null);
+          card.setAttribute("data-state", "signup");
+          $("claimFields").hidden = false;
+          $("claimAccount").hidden = true;
+          setBusy("");
+          if (open) showError("You were signed out.", "/login", "Sign in to finish");
+          else if (had) email.value = had;
+          return;
+        }
+        if (result.status !== 200) {
+          setBusy("");
+          if (open) showError(data.error || "Something went wrong. Please try again.", data.url, "Open my account");
+          return;
+        }
+        account = { email: data.email || (account && account.email) || "", plan: data.active ? data.plan : plan, platform: data.platform || (account && account.platform) || "", paid: Boolean(data.active) };
+        save("localStorage", "tagioo-founding", account);
+        pick("storePlatform", account.platform);
+        syncPlatform();
+        if (data.active) { showDone(true); return; }
+        if (!open && data.checkout) { pick("plan", data.checkout.plan); syncPlan(); }
+        showPayStep();
+        if (open) openCheckout(data);
+      })
+      .catch(function () {
+        setBusy("");
+        if (open) showError("We couldn't reach Tagioo. Check your connection and try again.");
+      });
+  }
+
+  // ── Paddle ────────────────────────────────────────────
+  var paddleScript = null, paddleReady = false, current = null, completed = false;
+  function loadPaddle() {
+    if (!paddleScript) {
+      paddleScript = new Promise(function (resolve, reject) {
+        var script = document.createElement("script");
+        script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+        script.async = true;
+        script.onload = function () { if (window.Paddle) resolve(); else reject(new Error("Paddle missing")); };
+        script.onerror = function () { paddleScript = null; script.remove(); reject(new Error("Paddle blocked")); };
+        document.head.appendChild(script);
+      });
+    }
+    return paddleScript;
+  }
+
+  function openCheckout(data) {
+    // $3 isn't available for this account: /checkout states the price that is.
+    if (!data.checkout) { window.location.href = "/checkout"; return; }
+    current = { checkout: data.checkout, direct: data.capiDirect };
+    setBusy("Opening secure checkout…");
+    loadPaddle().then(function () {
+      var c = current.checkout;
+      if (!paddleReady) {
+        if (c.env === "sandbox" && Paddle.Environment) Paddle.Environment.set("sandbox");
+        Paddle.Initialize({ token: c.clientToken, eventCallback: onPaddle });
+        paddleReady = true;
+      }
+      Paddle.Checkout.open({
+        items: [{ priceId: c.priceId, quantity: 1 }],
+        discountId: c.discountId,
+        customer: { email: account.email },
+        settings: { displayMode: "overlay", allowDiscountRemoval: false },
+        customData: { tenantId: c.tenantId, planName: c.plan, invoiceNo: c.invoiceNo }
+      });
+    }).catch(function () {
+      setBusy("");
+      showError("The payment window didn't load. An ad blocker may be stopping it.", "/checkout", "Open the checkout page");
+    });
+  }
+
+  function onPaddle(event) {
+    var c = current && current.checkout;
+    if (!event || !c || completed) return;
+    if (event.name === "checkout.loaded") {
+      setBusy("");
+      var key = "tagioo-ic:" + c.invoiceNo + ":" + c.plan;
+      if (load("sessionStorage", key)) return;
+      save("sessionStorage", key, 1);
+      pushCommerce("begin_checkout", track("InitiateCheckout"), c.plan, current.direct);
+    }
+    if (event.name === "checkout.closed") setBusy("");
+    if (event.name === "checkout.completed") {
+      completed = true;
+      // The signed Paddle webhook sends the server copy under the same transaction ID.
+      var transactionId = String((event.data && event.data.transaction_id) || "");
+      if (transactionId) pushCommerce("purchase", transactionId, c.plan, current.direct, transactionId);
+      account.plan = c.plan;
+      account.paid = true;
+      save("localStorage", "tagioo-founding", account);
+      // Tells /checkout that this invoice is paid, in case the dashboard is opened
+      // before the webhook lands.
+      try { sessionStorage.setItem("tagioo-paddle-paid:" + c.invoiceNo, "1"); } catch (_) {}
+      showDone(false);
+      setTimeout(function () { try { Paddle.Checkout.close(); } catch (_) {} $("claimDoneTitle").focus({ preventScroll: true }); card.scrollIntoView({ block: "center" }); }, 1500);
+    }
+  }
+
+  // ── Confirmation ──────────────────────────────────────
+  function showDone(active) {
+    card.setAttribute("data-state", "done");
+    $("claimMain").hidden = true;
+    $("claimDone").hidden = false;
+    card.setAttribute("aria-labelledby", "claimDoneTitle");
+    $("claimDone").querySelector("[data-done-plan]").textContent = account.plan;
+    [].forEach.call(document.querySelectorAll("a[href='#claim-form']"), function (link) { link.textContent = "Set up my tracking"; });
+    if (!active) waitForPlan(Date.now());
+  }
+  function waitForPlan(started) {
+    var status = $("claimStatus");
+    status.hidden = false;
+    status.textContent = "Turning on your plan. This usually takes a few seconds.";
+    (function poll() {
+      fetch("/api/customer/payment-status", { credentials: "same-origin" })
+        .then(function (response) { return response.ok ? response.json() : {}; })
+        .catch(function () { return {}; })
+        .then(function (result) {
+          if (result.active) { status.textContent = "Your plan is active."; return; }
+          if (Date.now() - started > 120000) {
+            status.textContent = "Your payment went through, but turning on your plan is taking longer than usual. Please don't pay again. Message us if it isn't ready in a few minutes.";
+            return;
+          }
+          setTimeout(poll, 3000);
+        });
+    })();
+  }
+
+  // Back on the page with an account made here: continue where it stopped.
+  account = load("localStorage", "tagioo-founding");
+  if (account) {
+    hashEmail(account.email);
+    if (account.paid) showDone(false);
+    else resume(false);
+  }
+})();

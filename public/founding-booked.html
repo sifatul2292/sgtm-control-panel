@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/tagioo-icon-64.png?v=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Your setup call is booked | Tagioo</title>
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/site-base.css?v=1" />
+    <link rel="stylesheet" href="/assets/home.css?v=11" />
+    <link rel="stylesheet" href="/assets/founding.css?v=23" />
+    <!-- Calendly adds the guest's name and email to this address: take them out before any tag can read it -->
+    <script>(function(w){var q=new URLSearchParams(location.search);w.tagiooBookedEmail=(q.get('invitee_email')||'').trim().toLowerCase();['invitee_email','invitee_full_name','invitee_first_name','invitee_last_name','invitee_uuid','text_reminder_number'].concat(Array.from(q.keys()).filter(function(k){return/^answer_\d+$/.test(k);})).forEach(function(k){q.delete(k);});var s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:''));})(window);</script>
+    <!-- One PageView ID for the Meta Pixel, GA4 (both read it in GTM) and the Conversions API copy -->
+    <script>(function(w,c){var v;if(c&&c.randomUUID)v=c.randomUUID();else if(c&&c.getRandomValues)v='10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(x){return(x^c.getRandomValues(new Uint8Array(1))[0]&15>>x/4).toString(16);});if(v)w.__tagiooPageEventId={k:location.href,v:v};})(window,window.crypto);</script>
+    <!-- Tagioo boot + Google Tag Manager -->
+    <script>(function(w,d,L,i){var q=new URLSearchParams(L.search),dm=/(^|\.)tagioo\.com$/.test(L.hostname)?';domain=.tagioo.com':'',sc=L.protocol=='https:'?';Secure':'';
+    function ck(n){var m=d.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?m[1]:'';}
+    function set(n,v,s,h){d.cookie=n+'='+v+';path=/;max-age='+s+';SameSite=Lax'+(h?'':dm)+sc;}
+    if(q.get('internal')=='1')set('tg_internal','1',31536000,1);if(q.get('internal')=='0')set('tg_internal','',0,1);
+    if(ck('tg_internal')=='1'){w.tagiooInternal=true;return;}
+    var t=Date.now(),id=q.get('fbclid');if(id&&ck('_fbc').split('.').slice(3).join('.')!=id)set('_fbc','fb.1.'+t+'.'+id,7776000);
+    if(!ck('_fbp'))set('_fbp','fb.1.'+t+'.'+(1e9+Math.floor(Math.random()*9e9)),7776000);
+    if(!/^[0-9a-f]{32}$/.test(ck('tg_vid'))&&w.crypto&&crypto.getRandomValues){var a=crypto.getRandomValues(new Uint8Array(16)),v='';for(var k=0;k<16;k++)v+=(a[k]<16?'0':'')+a[k].toString(16);set('tg_vid',v,7776000,1);}
+    w.dataLayer=w.dataLayer||[];w.dataLayer.push({'gtm.start':t,event:'gtm.js'});var j=d.createElement('script');j.async=true;
+    j.src='https://www.googletagmanager.com/gtm.js?id='+i;var g=0,go=function(){if(!g){g=1;d.head.appendChild(j);}};if(w.requestAnimationFrame)w.requestAnimationFrame(function(){w.setTimeout(go,0);});w.setTimeout(go,1500);
+    })(window,document,location,'GTM-MCR3FD4W');</script>
+    <!-- End Google Tag Manager -->
+  </head>
+  <body data-no-founding-bar data-founding-page="/founding/booked">
+<script>(function(d){try{if(localStorage.getItem("tg_theme")=="dark")d.dataset.theme="dark"}catch(e){}})(document.documentElement)</script>
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MCR3FD4W" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <div class="shell fo-shell">
+    <header class="bar fo-top"><a class="logo" href="/founding" aria-label="Tagioo founding offer"><span class="on-light"><picture><source srcset="/assets/tagioo-logo-284.avif?v=1" type="image/avif"><source srcset="/assets/tagioo-logo-284.webp?v=1" type="image/webp"><img src="/assets/tagioo-logo-284.png?v=1" alt="Tagioo" width="142" height="42"></picture></span><span class="on-dark"><picture><source srcset="/assets/tagioo-logo-light-284.avif?v=1" type="image/avif"><source srcset="/assets/tagioo-logo-light-284.webp?v=1" type="image/webp"><img src="/assets/tagioo-logo-light-284.png?v=1" alt="Tagioo" width="142" height="42" loading=lazy></picture></span></a></header>
+    <main id="main-content">
+      <section class="card fo-claim fo-booked">
+        <span class="fo-done-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+        <h1>Your setup call is booked</h1>
+        <p>Calendly has emailed you the time and the meeting link. On the call we set up your tracking together and check it with a test order.</p>
+        <h2>Have these ready</h2>
+        <ul class="ticks"><li>Your Shopify or WordPress admin login</li><li>Access to your domain's DNS settings</li><li>Your Google Tag Manager account, and your Meta, Google Ads or TikTok account</li></ul>
+        <a class="btn btn-fill" href="/">Open my dashboard</a>
+        <p class="fo-help"><!-- tagioo:founding-link whatsapp --></p>
+      </section>
+    </main>
+    </div>
+    <script src="/assets/founding-checkout.js?v=3" defer></script>
+    <script src="/assets/geo.js?v=1" defer></script>
+  </body>
+</html>

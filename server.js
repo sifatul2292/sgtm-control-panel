@@ -27,6 +27,7 @@ import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
 import { attachEventHistory, archiveEventHistory } from "./history-archive.js";
 import { applyMarketingContent } from "./marketing-content.js";
+import { FOUNDING_PLANS, FOUNDING_PLATFORMS, funnelEventId, gtmLoaderBase, isSameOriginPost, nameFromEmail, parseFunnelEvent, withFirstPartyGtm } from "./founding-funnel.js";
 
 const gzipAsync = promisify(gzip);
 const brotliAsync = promisify(brotliCompress);
@@ -236,7 +237,10 @@ const config = {
     Pro: process.env.PADDLE_FOUNDING_PRICE_ID_PRO || "",
     Enterprise: process.env.PADDLE_FOUNDING_PRICE_ID_ENTERPRISE || ""
   },
-  foundingOfferLimit: Number(process.env.FOUNDING_OFFER_LIMIT || 25)
+  foundingOfferLimit: Number(process.env.FOUNDING_OFFER_LIMIT || 25),
+  // Tagioo's own pages load Google Tag Manager from here (first-party) when set,
+  // e.g. https://server.tagioo.com/tagioo-loader. Blank → googletagmanager.com.
+  gtmLoaderBase: gtmLoaderBase(process.env.TAGIOO_GTM_LOADER_URL)
 };
 
 // Fail before serving requests if an operator supplied a malformed key. Existing
@@ -366,6 +370,7 @@ const mimeTypes = {
   ".png": "image/png",
   ".avif": "image/avif",
   ".webp": "image/webp",
+  ".mp4": "video/mp4",
   ".woff2": "font/woff2"
 };
 
@@ -1938,6 +1943,7 @@ if (eventData.value !== undefined && eventData.value !== null && eventData.value
   event.custom_data.value = eventData.value;
 }
 addRaw(event.custom_data, 'order_id', firstValue(eventData.transaction_id, eventData.order_id));
+addRaw(event.custom_data, 'content_name', eventData.content_name);
 if (getType(eventData.items) === 'array') {
   let numItems = 0;
   const contentIds = [];
@@ -3929,7 +3935,7 @@ function gtmHead(seed = "") {
   // Callers already JSON-stringify their values; this is the belt-and-braces layer.
   const safeSeed = String(seed).replace(/</g, "\\u003c");
   return `${seed ? `<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push(${safeSeed});</script>
-    ` : ""}${TAGIOO_BOOT_SCRIPT}`;
+    ` : ""}${withFirstPartyGtm(TAGIOO_BOOT_SCRIPT, config.gtmLoaderBase)}`;
 }
 
 function gtmNoscript() {
@@ -6945,7 +6951,7 @@ let warnedMissingTagiooCapiToken = false;
 async function sendTagiooOwnMetaEvent(event, label) {
   if (event[TAGIOO_INTERNAL_EVENT]) return;
   if (TAGIOO_OWN_TRACKING.metaViaGtm) {
-    const names = { Lead: "generate_lead", CompleteRegistration: "sign_up", InitiateCheckout: "begin_checkout", AddPaymentInfo: "add_payment_info", StartTrial: "start_trial", Subscribe: "subscribe", Purchase: "purchase" };
+    const names = { Lead: "generate_lead", CompleteRegistration: "sign_up", InitiateCheckout: "begin_checkout", AddPaymentInfo: "add_payment_info", StartTrial: "start_trial", Subscribe: "subscribe", Purchase: "purchase", PageView: "page_view", ViewContent: "view_item", Contact: "contact", Schedule: "schedule" };
     const name = names[event.event_name];
     if (!name) return;
     const ud = event.user_data || {};
@@ -6959,6 +6965,7 @@ async function sendTagiooOwnMetaEvent(event, label) {
     if (custom.currency) eventParams.cu = custom.currency;
     if (custom.value !== undefined) eventParams["epn.value"] = String(custom.value);
     if (custom.order_id) eventParams["ep.transaction_id"] = custom.order_id;
+    if (custom.content_name) eventParams["ep.content_name"] = custom.content_name;
     await forwardTagiooOwnEvent(`tagioo_meta_${name}`, {
       seed: event.event_id, eventParams, pageLocation: event.event_source_url,
       visitor: { ip: ud.client_ip_address, ua: ud.client_user_agent, fbp: ud.fbp, fbc: ud.fbc }
@@ -7095,7 +7102,7 @@ async function sendTagiooSignupToMetaCapi(values, eventId, visitor, tenantId = "
 // stored when they signed up. Shares eventId with the gtag hit so Meta dedupes
 // to one Purchase.
 async function sendTagiooPurchaseToMetaCapi(tenant, payment, eventId) {
-  const { firstName, lastName } = tagiooNameParts(tenant?.fullName);
+  const { firstName, lastName } = tagiooNameParts(tenant?.nameFromEmail ? "" : tenant?.fullName);
 
   const userData = {};
   const em = sha256Match("em", tenant?.email); if (em) userData.em = [em];
@@ -7136,7 +7143,7 @@ async function sendTagiooPurchaseToMetaCapi(tenant, payment, eventId) {
 // AddPaymentInfo:   the buyer submitted a bKash/Nagad transaction ID — the real moment of
 //                   purchase intent, since owner confirmation after it is bookkeeping.
 function tagiooBuyerUserData(tenant) {
-  const { firstName, lastName } = tagiooNameParts(tenant?.fullName);
+  const { firstName, lastName } = tagiooNameParts(tenant?.nameFromEmail ? "" : tenant?.fullName);
   const userData = {};
   const em = sha256Match("em", tenant?.email); if (em) userData.em = [em];
   const ph = sha256Match("ph", tenant?.phone, tenant?.country); if (ph) userData.ph = [ph];
@@ -7164,6 +7171,33 @@ async function sendTagiooFunnelEventToMetaCapi(eventName, tenant, { eventId, pla
   }, visitor || storedTagiooVisitor(tenant));
   if (!Object.keys(event.user_data).length) return;
   await sendTagiooOwnMetaEvent(event, eventName);
+}
+
+// Server copy of a /founding page event (checked by parseFunnelEvent). `tenant` is
+// the signed-in visitor's workspace once the inline signup created one; it adds the
+// hashed email and user ID. The browser pushed the same event_id to the dataLayer.
+async function sendTagiooFoundingEventToMetaCapi(funnelEvent, visitor, tenant = null) {
+  const userData = tenant ? tagiooBuyerUserData(tenant) : {};
+  if (!userData.em && funnelEvent.emailHash) userData.em = [funnelEvent.emailHash];
+  const event = applyTagiooVisitorContext({
+    event_name: funnelEvent.name,
+    event_time: Math.floor(Date.now() / 1000),
+    action_source: "website",
+    event_id: funnelEvent.eventId,
+    user_data: userData,
+    ...(funnelEvent.name === "InitiateCheckout"
+      ? { custom_data: { currency: "USD", value: FOUNDING_FIRST_MONTH_USD, content_name: String(tenant?.pendingPlan || "") } }
+      : funnelEvent.contentName ? { custom_data: { content_name: funnelEvent.contentName } } : {})
+  }, visitor);
+  if (!Object.keys(event.user_data).length) return;
+  await sendTagiooOwnMetaEvent(event, funnelEvent.name);
+}
+
+// Visitor signals for a request made by a page's script: the event happened on the
+// page, not on the API address.
+function tagiooPageVisitorContext(req, page) {
+  const visitor = tagiooVisitorContext(req);
+  return visitor ? { ...visitor, url: new URL(page, visitor.url).href } : visitor;
 }
 
 // Fire one mid-funnel step to BOTH tagioo's own GA4 (via the gtag forward) and Meta CAPI,
@@ -8174,6 +8208,7 @@ async function updateCustomerProfile(session, input) {
   const tenant = (data.tenants || []).find((t) => t.id === account.tenantId);
   if (tenant) {
     tenant.fullName = fullName;
+    if (tenant.nameFromEmail) tenant.nameFromEmail = false;
     tenant.email = email;
     tenant.phone = phone;
     tenant.updatedAt = account.updatedAt;
@@ -8274,11 +8309,16 @@ async function emailVerificationCode(toEmail, fullName, code) {
   });
 }
 
-async function addCustomerSignup(input, visitor = null) {
-  return withDbLock(() => addCustomerSignupLocked(input, visitor));
+// `options` comes from server code only, never from the submitted form:
+// foundingCheckout  the inline /founding form. The account opens before the email is
+//                   confirmed, and a Shopify store pays its first month by card here;
+//                   connecting the Shopify app later moves the plan to Shopify
+//                   billing (shopifyHandoverFor).
+async function addCustomerSignup(input, visitor = null, options = {}) {
+  return withDbLock(() => addCustomerSignupLocked(input, visitor, options));
 }
 
-async function addCustomerSignupLocked(input, visitor) {
+async function addCustomerSignupLocked(input, visitor, options = {}) {
   const loaded = await readDatabase();
   if (!loaded.available) return { ok: false, errors: [loaded.detail || loaded.message || "Database unavailable."] };
 
@@ -8336,12 +8376,19 @@ async function addCustomerSignupLocked(input, visitor) {
   const storePlatform = SIGNUP_STORE_PLATFORMS.includes(String(input.storePlatform || "")) ? input.storePlatform : "";
   if (storePlatform) tenant.signupPlatform = storePlatform;
   // Shopify stores are billed only through Shopify App Pricing (requirement 1.2.1).
-  if (storePlatform === "shopify") {
+  const shopifyBilled = storePlatform === "shopify" && !options.foundingCheckout;
+  if (options.foundingCheckout) {
+    // Until this is cleared (first payment or an emailed code) the workspace can
+    // only be paid for, not used on the Free plan.
+    tenant.emailUnverified = true;
+    tenant.nameFromEmail = true;
+  }
+  if (shopifyBilled) {
     tenant.shopifyBillingRequired = true;
     tenant.shopifyShop = normalizeShopDomain(input.shopifyShop);
     if (tenant.shopifyShop) tenant.shopifyShops = [tenant.shopifyShop];
   }
-  const chosenPlan = storePlatform === "shopify" ? "" : String(input.plan || "").trim();
+  const chosenPlan = shopifyBilled ? "" : String(input.plan || "").trim();
   if (["Starter", "Pro", "Enterprise"].includes(chosenPlan)) {
     const staged = await selectCustomerPlanLocked(
       { plan: chosenPlan, billingCycle: input.billingCycle || "monthly" },
@@ -8465,6 +8512,63 @@ function paddleCheckoutConfigFor(tenant, data = null) {
   };
 }
 
+// What the /founding page needs to open Paddle's $3 checkout in place. Null when this
+// workspace can't get $3 today (offer full or already used, Paddle or the no-trial
+// founding price not configured): the page then sends the visitor to /checkout,
+// which states the real price, instead of opening a more expensive overlay.
+function foundingCheckoutFor(tenant, data) {
+  const checkout = paddleCheckoutConfigFor(tenant, data);
+  if (!checkout.enabled || !checkout.foundingDiscountId || checkout.priceId !== config.paddleFoundingPriceIds[checkout.planName]) return null;
+  return {
+    env: checkout.env,
+    clientToken: checkout.clientToken,
+    priceId: checkout.priceId,
+    discountId: checkout.foundingDiscountId,
+    plan: checkout.planName,
+    tenantId: checkout.tenantId,
+    invoiceNo: checkout.invoiceNo,
+    firstMonthUsd: FOUNDING_FIRST_MONTH_USD,
+    monthlyUsd: checkout.usdAmount
+  };
+}
+
+// Emails a code to a workspace opened on /founding that wants to go on without
+// paying. The code is entered on /verify, like a normal signup.
+function startEmailConfirmation(tenant) {
+  pendingSignupStore.sweep();
+  const token = randomBytes(32).toString("hex");
+  const code = makeVerificationCode();
+  pendingSignupStore.put(token, {
+    values: { fullName: tenant.fullName, confirmTenantId: tenant.id },
+    email: tenant.email,
+    code,
+    expires: Date.now() + SIGNUP_VERIFY_TTL_MS,
+    attempts: 0,
+    resendAt: Date.now() + 30 * 1000
+  });
+  emailVerificationCode(tenant.email, "", code).catch(() => {});
+  return token;
+}
+
+// The workspace a pending code belongs to, only for that workspace's own session.
+function confirmingTenantId(pending, session) {
+  const tenantId = String(pending?.values?.confirmTenantId || "");
+  return tenantId && session?.role === "customer" && session.tenantId === tenantId ? tenantId : "";
+}
+
+async function markEmailVerified(tenantId, email) {
+  return withDbLock(async () => {
+    const loaded = await readDatabase();
+    if (!loaded.available) return false;
+    const tenant = (loaded.data.tenants || []).find((item) => item.id === tenantId);
+    if (!tenant || String(tenant.email || "").toLowerCase() !== String(email || "").toLowerCase()) return false;
+    tenant.emailUnverified = false;
+    tenant.updatedAt = new Date().toISOString();
+    await writeDatabase(loaded.data);
+    return true;
+  });
+}
+
 function billingCurrencyForTenant(tenant) {
   if (requiresShopifyBilling(tenant) || ["paddle", "shopify"].includes(tenant?.paymentProvider)) return "USD";
   if (paddleCatalogReady() && (tenant?.plan === "Free" || currencyForCountry(tenant?.country) === "USD")) return "USD";
@@ -8535,6 +8639,7 @@ async function releaseUnpaidSignupToFree(tenantId) {
 function unpaidSignupReleasable(tenant, data) {
   // Defensive: a live paid plan mislabeled pending_payment is repaired by
   // enforcePaidRenewals — never downgrade it here.
+  if (tenant?.emailUnverified) return false;
   return checkoutRequired(tenant, data) && !(tenant.plan !== "Free" && tenant.paymentStatus === "paid");
 }
 
@@ -8807,6 +8912,9 @@ async function selectCustomerPlanLocked(input, session, existingDatabase = null)
 
   // Free plan chosen while not on a paid plan: apply right away, no payment needed.
   if (planName === "Free") {
+    if (current.emailUnverified) {
+      return { ok: false, status: 403, errors: ["Confirm your email address to use the Free plan."] };
+    }
     const profile = resourceProfileForPlan("Free");
     const preserveCycle = current.plan === "Free" && current.cycleStart && current.cycleEnd;
     const cycleStart = preserveCycle ? current.cycleStart : now.toISOString();
@@ -9229,6 +9337,8 @@ async function activatePaddleTenantLocked({ tenantId, planName, amount, currency
     paddleScheduledChange: null,
     paidAt: isTrial ? (tenant.paidAt || "") : now.toISOString(),
     trialEndsAt: isTrial ? renewalDate : "",
+    // A card payment is enough to use a workspace opened on /founding.
+    ...(tenant.emailUnverified ? { emailUnverified: false } : {}),
     renewalDate,
     renewalReminder: 99,
     overdueAt: "",
@@ -9260,21 +9370,31 @@ async function activatePaddleTenantLocked({ tenantId, planName, amount, currency
       orderId: paddleSubscriptionId, when: occurredAt, visitor
     }).catch(() => {});
   } else {
-    const purchaseEventId = `purchase_${payment.id}`;
+    // Paddle's transaction ID is the event ID and order ID everywhere: the /founding
+    // page pushes the same purchase from Paddle.js under it, so Meta and GA4 count
+    // one. The founding first month is reported as the $3 price, without the tax or
+    // currency conversion that the receipt (payment.amount) includes.
+    const purchaseEventId = paddleTransactionId;
+    const foundingFirstMonth = !tenant.foundingOffer && Boolean(data.tenants[tenantIndex].foundingOffer);
+    const purchase = {
+      ...payment,
+      id: paddleTransactionId,
+      ...(foundingFirstMonth ? { amount: FOUNDING_FIRST_MONTH_USD, currency: "USD" } : {})
+    };
     const purchaseVisitor = storedTagiooVisitor(tenant);
     forwardTagiooOwnEvent("purchase", {
-      seed: payment.id,
+      seed: purchase.id,
       visitor: purchaseVisitor,
       eventParams: {
-        cu: payment.currency,
-        "ep.transaction_id": String(payment.id),
-        "epn.value": String(payment.amount),
-        "ep.plan": payment.plan,
-        "ep.tenant_id": payment.tenantId,
+        cu: purchase.currency,
+        "ep.transaction_id": String(purchase.id),
+        "epn.value": String(purchase.amount),
+        "ep.plan": purchase.plan,
+        "ep.tenant_id": purchase.tenantId,
         "ep.event_id": purchaseEventId
       }
     }).catch(() => {});
-    sendTagiooPurchaseToMetaCapi(tenant, payment, purchaseEventId).catch(() => {});
+    sendTagiooPurchaseToMetaCapi(tenant, purchase, purchaseEventId).catch(() => {});
   }
 
   let container = null;
@@ -14236,12 +14356,35 @@ async function serveStatic(req, res) {
       return;
     }
 
-    sendEncoded(req, res, 200, {
+    const headers = {
       "content-type": asset.mime,
       "cache-control": cacheControl,
       "etag": asset.etag,
       "last-modified": asset.lastModified
-    }, asset);
+    };
+
+    // iPhones only play video from a server that answers byte-range requests.
+    if (asset.mime.startsWith("video/")) {
+      headers["accept-ranges"] = "bytes";
+      const size = asset.content.length;
+      const range = String(req.headers.range || "").match(/^bytes=(\d*)-(\d*)$/);
+      const ifRange = req.headers["if-range"];
+      if (range && (range[1] || range[2]) && (!ifRange || ifRange === asset.etag)) {
+        const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+        if (start > end) {
+          res.writeHead(416, { "content-range": `bytes */${size}` });
+          res.end();
+          return;
+        }
+        res.writeHead(206, { ...headers, "content-range": `bytes ${start}-${end}/${size}`, "content-length": end - start + 1 });
+        res.end(req.method === "HEAD" ? undefined : asset.content.subarray(start, end + 1));
+        return;
+      }
+      headers["content-length"] = size;
+    }
+
+    sendEncoded(req, res, 200, headers, asset);
   } catch {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     res.end("Not found");
@@ -14257,8 +14400,8 @@ const INLINE_STYLESHEET_RE = /<link\s+rel="stylesheet"\s+href="(\/(?:assets\/[\w
 const marketingPageCache = new Map();
 
 async function fileSignature(path) {
-  const fileStat = await stat(path);
-  return `${path}:${fileStat.mtimeMs}-${fileStat.size}`;
+  const fileStat = await stat(path).catch(() => null);
+  return fileStat ? `${path}:${fileStat.mtimeMs}-${fileStat.size}` : `${path}:missing`;
 }
 
 async function loadMarketingPage(filename, region = "intl") {
@@ -14287,10 +14430,24 @@ async function loadMarketingPage(filename, region = "intl") {
     try { marketingContent = JSON.parse(await readFile(MARKETING_CONTENT_PATH, "utf8")); } catch (error) {
       console.warn(`[marketing] content/marketing.json unreadable: ${error.message}`);
     }
+    if (html.includes("<!-- tagioo:founding-avatar") && !marketingContent.founding?.FOUNDER_AVATAR) {
+      for (const name of ["sif-avatar.webp", "sif-avatar.jpg"]) {
+        const photoPath = join(publicDir, "assets", name);
+        const signature = await fileSignature(photoPath);
+        // A missing file is watched too, so the photo shows up as soon as it is added.
+        sigs.push(signature);
+        deps.push(photoPath);
+        const photo = await stat(photoPath).catch(() => null);
+        if (!photo) continue;
+        marketingContent.founding = { ...marketingContent.founding, FOUNDER_AVATAR: `/assets/${name}?v=${Math.floor(photo.mtimeMs)}` };
+        break;
+      }
+    }
     rendered = applyMarketingContent(html, marketingContent);
   }
   rendered = renderMarketingRegion(rendered, region);
   rendered = withFoundingBar(rendered, foundingBarEnabled());
+  rendered = withFirstPartyGtm(rendered, config.gtmLoaderBase);
   const content = Buffer.from(rendered.replace(INLINE_STYLESHEET_RE, (_, href) => `<style>${styles.get(href)}</style>`), "utf8");
   const entry = {
     sig: sigs.join("|"),
@@ -14613,6 +14770,109 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // Calendly's redirect after a setup call is booked.
+    if (pathname === "/founding/booked") {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      await servePublicPage(req, res, "founding-booked.html");
+      return;
+    }
+
+    // Server copies of the page's Meta events. Always answers 204: tracking must
+    // never show an error to a visitor.
+    if (pathname === "/api/public/founding/event" && req.method === "POST") {
+      const done = () => { res.writeHead(204, { "cache-control": "no-store" }); res.end(); };
+      if (!isSameOriginPost(req.headers) || !checkRateLimit(req, "founding-event", 300, 10 * 60 * 1000)) { done(); return; }
+      const funnelEvent = parseFunnelEvent(await readJson(req, 2048).catch(() => null));
+      if (!funnelEvent) { done(); return; }
+      const session = getSession(req);
+      let tenant = null;
+      if (session?.role === "customer") {
+        const loaded = await readDatabaseCached();
+        tenant = loaded.available ? (loaded.data.tenants || []).find((item) => item.id === session.tenantId) || null : null;
+      }
+      if (!funnelEvent.needsAccount || tenant?.pendingPlan) {
+        sendTagiooFoundingEventToMetaCapi(funnelEvent, tagiooPageVisitorContext(req, funnelEvent.page), tenant).catch(() => {});
+      }
+      done();
+      return;
+    }
+
+    // Inline signup on /founding: creates the account, signs the visitor in and
+    // returns what Paddle.js needs, so the $3 checkout opens on the same page.
+    if (pathname === "/api/public/founding/signup" && req.method === "POST") {
+      if (!isSameOriginPost(req.headers)) { jsonResponse(res, 403, { error: "Open tagioo.com/founding to sign up." }); return; }
+      if (getSession(req)?.role === "customer") { jsonResponse(res, 409, { code: "signed_in", error: "You're already signed in." }); return; }
+      // A merchant sent here by the Tagioo Shopify app pays in Shopify admin only.
+      if (readShopifyHandoffCookie(parseCookies(req.headers.cookie).tg_shopify, signSession)) {
+        jsonResponse(res, 409, { code: "shopify_app", url: "/signup", error: "Your store came from the Tagioo Shopify app, so your plan is billed by Shopify." });
+        return;
+      }
+      if (!checkRateLimit(req, "founding-signup", 10, 60 * 60 * 1000)) { jsonResponse(res, 429, { error: "Too many attempts. Please try again in an hour, or message us." }); return; }
+      const body = await readJson(req, 4096).catch(() => ({}));
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const plan = FOUNDING_PLANS.includes(body.plan) ? body.plan : "Pro";
+      const storePlatform = String(body.platform || "");
+      // "company" is a hidden field that only form-filling bots complete.
+      if (body.company || email.length > 254 || password.length > 200 || !FOUNDING_PLATFORMS.includes(storePlatform)) {
+        jsonResponse(res, 400, { error: "Check your details and try again." });
+        return;
+      }
+      if (!paddleCatalogReady()) {
+        jsonResponse(res, 503, { code: "checkout_unavailable", url: `/signup?plan=${plan}&cycle=monthly`, error: "Card checkout isn't available right now." });
+        return;
+      }
+      // Same country rule as POST /signup.
+      const forcedCurrency = parseCookies(req.headers.cookie).tg_currency;
+      const detected = detectCountryCode(req);
+      const country = forcedCurrency === "BDT" ? "BD" : forcedCurrency === "USD" && detected === "BD" ? "OTHER" : detected || "OTHER";
+      const values = { fullName: nameFromEmail(email), email, password, confirmPassword: password, plan, billingCycle: "monthly", storePlatform, country };
+      const check = await validateSignupInput(values);
+      const visitor = tagiooPageVisitorContext(req, "/founding");
+      const result = check.ok ? await addCustomerSignup(values, visitor, { foundingCheckout: true }) : check;
+      if (!result.ok) {
+        const exists = (result.errors || []).some((message) => /already exists/i.test(message));
+        jsonResponse(res, exists ? 409 : 400, exists
+          ? { code: "account_exists", url: "/login", error: "You already have a Tagioo account with this email." }
+          : { error: (result.errors || ["Signup failed."]).join(" ") });
+        return;
+      }
+      invalidateOwnerDashboardCache();
+      const eventId = funnelEventId(body.event_id) || `signup_${result.account.id}`;
+      sendTagiooSignupToMetaCapi({ email, country }, eventId, visitor, result.account.tenantId).catch(() => {});
+      const loaded = await readDatabase();
+      const tenant = (loaded.data?.tenants || []).find((item) => item.id === result.account.tenantId);
+      const account = { username: result.account.username, role: "customer", tenantId: result.account.tenantId, accountId: result.account.id };
+      res.setHeader("set-cookie", `sgtm_session=${makeSessionCookie(account)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`);
+      jsonResponse(res, 201, { eventId, userId: result.account.tenantId, capiDirect: tagiooCapiDirect(), checkout: tenant ? foundingCheckoutFor(tenant, loaded.data) : null });
+      return;
+    }
+
+    // Reopens the checkout for an account made on this page (overlay closed, page
+    // reloaded, or another plan picked).
+    if (pathname === "/api/public/founding/checkout" && req.method === "POST") {
+      if (!isSameOriginPost(req.headers)) { jsonResponse(res, 403, { error: "Open tagioo.com/founding to pay." }); return; }
+      const session = getSession(req);
+      if (session?.role !== "customer") { jsonResponse(res, 401, { code: "signed_out", url: "/login", error: "Sign in to continue." }); return; }
+      if (!checkRateLimit(req, "founding-checkout", 30, 60 * 60 * 1000)) { jsonResponse(res, 429, { error: "Too many attempts. Please try again later." }); return; }
+      const body = await readJson(req, 2048).catch(() => ({}));
+      let loaded = await readDatabase();
+      let tenant = loaded.available ? (loaded.data.tenants || []).find((item) => item.id === session.tenantId) : null;
+      if (!tenant) { jsonResponse(res, 503, { error: "Billing is temporarily unavailable. Please try again." }); return; }
+      if (requiresShopifyBilling(tenant)) { jsonResponse(res, 409, { code: "shopify_app", url: "/", error: "Your plan is managed in the Tagioo app in Shopify admin." }); return; }
+      if (tenant.plan !== "Free") { jsonResponse(res, 200, { active: true, plan: tenant.plan }); return; }
+      const plan = FOUNDING_PLANS.includes(body.plan) ? body.plan : FOUNDING_PLANS.includes(tenant.pendingPlan) ? tenant.pendingPlan : "Pro";
+      if (tenant.pendingPlan !== plan) {
+        const staged = await selectCustomerPlan({ plan, billingCycle: "monthly" }, session);
+        if (!staged.ok) { jsonResponse(res, staged.status || 400, { error: (staged.errors || ["Could not change the plan."]).join(" ") }); return; }
+        invalidateOwnerDashboardCache();
+        loaded = await readDatabase();
+        tenant = (loaded.data.tenants || []).find((item) => item.id === session.tenantId);
+      }
+      jsonResponse(res, 200, { active: false, email: tenant.email, platform: tenant.signupPlatform || "", userId: tenant.id, capiDirect: tagiooCapiDirect(), checkout: foundingCheckoutFor(tenant, loaded.data) });
+      return;
+    }
+
     // Ad landing pages (Meta campaigns).
     if (pathname === "/shopify" || pathname === "/woocommerce") {
       await servePublicPage(req, res, `${pathname.slice(1)}.html`);
@@ -14927,9 +15187,9 @@ const server = createServer(async (req, res) => {
     }
 
     if (pathname === "/verify" && req.method === "GET") {
-      if (isAuthenticated(req)) { redirect(res, "/"); return; }
       const token = parseCookies(req.headers.cookie).tg_signup || "";
       const pending = pendingSignupStore.get(token);
+      if (isAuthenticated(req) && !confirmingTenantId(pending, getSession(req))) { redirect(res, "/"); return; }
       if (!token || !pending) {
         redirect(res, "/signup");
         return;
@@ -14990,6 +15250,19 @@ const server = createServer(async (req, res) => {
       pendingSignupStore.put(token, pending);
       if (submitted !== pending.code) {
         htmlResponse(res, 400, verifyPage({ signup: pending.values, email: pending.email, error: "Incorrect code. Check your email and try again." }));
+        return;
+      }
+
+      // A workspace opened on /founding already exists: confirm its email and
+      // continue on the Free plan.
+      if (pending.values?.confirmTenantId) {
+        const tenantId = confirmingTenantId(pending, getSession(req));
+        pendingSignupStore.delete(token);
+        if (tenantId && await markEmailVerified(tenantId, pending.email)) {
+          await releaseUnpaidSignupToFree(tenantId).catch(() => ({ released: false }));
+          invalidateOwnerDashboardCache();
+        }
+        redirect(res, tenantId ? "/" : "/login");
         return;
       }
 
@@ -15072,6 +15345,16 @@ const server = createServer(async (req, res) => {
     if (pathname === "/checkout/skip" && req.method === "POST") {
       const session = getSession(req);
       if (!session || session.role !== "customer") { redirect(res, "/login"); return; }
+      const loaded = await readDatabaseCached();
+      const tenant = loaded.available ? (loaded.data.tenants || []).find((t) => t.id === session.tenantId) : null;
+      // Free workspaces need a confirmed email address first.
+      if (tenant?.emailUnverified) {
+        if (!checkRateLimit(req, "verify-send", 5, 60 * 60 * 1000)) { tooManyRequests(res); return; }
+        const token = startEmailConfirmation(tenant);
+        res.setHeader("set-cookie", `tg_signup=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SIGNUP_VERIFY_TTL_MS / 1000}`);
+        redirect(res, "/verify");
+        return;
+      }
       const released = await releaseUnpaidSignupToFree(session.tenantId).catch(() => ({ released: false }));
       if (released.released) invalidateOwnerDashboardCache();
       redirect(res, "/");
