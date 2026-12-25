@@ -26,8 +26,8 @@ import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
 import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
 import { attachEventHistory, archiveEventHistory } from "./history-archive.js";
-import { applyMarketingContent } from "./marketing-content.js";
 import { FOUNDING_PLANS, FOUNDING_PLATFORMS, funnelEventId, gtmLoaderBase, isSameOriginPost, nameFromEmail, parseFunnelEvent, withFirstPartyGtm } from "./founding-funnel.js";
+import { applyMarketingContent } from "./marketing-content.js";
 
 const gzipAsync = promisify(gzip);
 const brotliAsync = promisify(brotliCompress);
