@@ -39,6 +39,8 @@ build(){
     [ -f "$f" ] || die "live $f is missing"
     git show "$BASE:$f" > "$WORK/base.tmp" && git show "$NEW:$f" > "$WORK/new.tmp" || die "cannot read $f"
     cp "$f" "$STAGE/$f"
+    # The live panel already serves its own app.js as v=153, GitHub was at 152 and this work is 154.
+    [ "$f" != public/index.html ] || sed -i.orig 's|/app\.js?v=153"|/app.js?v=152"|' "$STAGE/$f"
     if ! git merge-file -q "$STAGE/$f" "$WORK/base.tmp" "$WORK/new.tmp"; then
       cp "$STAGE/$f" "$WORK/conflict-$(basename "$f")"; bad="$bad $f"; continue
     fi
@@ -58,6 +60,7 @@ build(){
   git show "$NEW:docs/gtm/founding-meta-pixel-events.json" > "$STAGE/docs/gtm/founding-meta-pixel-events.json" || die "cannot read the GTM file"
   for t in founding-offer founding-bar incomplete-registration shopify-payment-boundary; do git show "$NEW:test/$t.test.js" > "$STAGE/test/$t.test.js" || die "cannot read test $t"; done
   git show "$NEW:paddle-billing.test.js" > "$STAGE/paddle-billing.test.js" || die "cannot read the payment test"
+  grep -q '/app.js?v=154"' "$STAGE/public/index.html" && grep -q '/styles.css?v=88"' "$STAGE/public/index.html" || die "file versions in index.html"
   for f in server.js paddle-billing.js; do node --check "$STAGE/$f" || die "syntax error in $f"; done
   cp "$STAGE/public/app.js" "$WORK/app.mjs" && node --check "$WORK/app.mjs" || die "syntax error in app.js"
   # Pure tests: they never start the server, read .env or send anything.
