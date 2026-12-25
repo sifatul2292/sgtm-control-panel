@@ -94,13 +94,14 @@ export function renderFoundingVideo(content, key, { title = "Video", platform = 
     : content?.videos?.[key] ? `https://youtu.be/${content.videos[key]}` : "";
   const video = parseVideoUrl(url);
   const own = key === "explainer" ? String(founding.EXPLAINER_POSTER || "").trim() : "";
+  const glimpse = key === "explainer" ? parseVideoUrl(founding.EXPLAINER_GLIMPSE) : null;
   const attrs = `data-video="${esc(key)}"${platform ? ` data-for="${esc(platform)}"` : ""}`;
   if (video?.kind === "youtube") {
     return `<div class="fo-video" ${attrs}><a class="fo-video-play" href="https://www.youtube.com/watch?v=${video.id}" data-youtube="${video.id}" target="_blank" rel="noopener" aria-label="Play video: ${esc(title)}">`
       + `<img src="${esc(own || `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`)}" alt="" width="1280" height="720"${key === "explainer" ? "" : ' loading="lazy"'} decoding="async"><span class="fo-play" aria-hidden="true"></span></a></div>`;
   }
   if (video) {
-    return `<div class="fo-video" ${attrs}><video src="${esc(video.src)}" poster="${esc(own || VIDEO_FALLBACK_POSTER)}" title="${esc(title)}" controls playsinline preload="none"></video>`
+    return `<div class="fo-video" ${attrs}${glimpse?.kind === "file" ? ` data-glimpse="${esc(glimpse.src)}"` : ""}><video src="${esc(video.src)}" poster="${esc(own || VIDEO_FALLBACK_POSTER)}" title="${esc(title)}" controls playsinline preload="none"></video>`
       + `<button type="button" class="fo-video-play" data-play aria-label="Play video: ${esc(title)}"><span class="fo-play" aria-hidden="true"></span></button></div>`;
   }
   // Phones hide this box (founding.css), and lazy keeps them from downloading the picture.

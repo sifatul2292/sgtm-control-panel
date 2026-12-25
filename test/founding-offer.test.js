@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import vm from "node:vm";
 import { applyMarketingContent, parseVideoUrl } from "../marketing-content.js";
 import { FUNNEL_EVENTS, funnelEventId, gtmLoaderBase, isSameOriginPost, parseFunnelEvent, withFirstPartyGtm } from "../founding-funnel.js";
@@ -58,6 +58,8 @@ test("the explainer slot takes a YouTube link, an mp4 or nothing", () => {
   assert.match(slot("https://youtu.be/496jgAE1MUQ"), /data-youtube="496jgAE1MUQ"/);
   assert.match(slot("https://cdn.example.com/a.mp4"), /<video src="https:\/\/cdn\.example\.com\/a\.mp4"/);
   assert.match(rendered, /<video src="\/assets\/founding\/explainer\.mp4/, "the live page has the real video");
+  assert.match(rendered, /data-glimpse="\/assets\/founding\/explainer-glimpse\.mp4\?v=\d+"><video [^>]*preload="none"/, "the full video waits for a tap");
+  assert.ok(statSync(new URL("../public/assets/founding/explainer-glimpse.mp4", import.meta.url)).size < 300_000, "the glimpse stays small");
 });
 
 test("funnel events need a known name, a UUID and a founding page", () => {

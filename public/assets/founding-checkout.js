@@ -116,12 +116,54 @@
     link.replaceWith(frame);
     videoPlayed(box, "youtube");
   });
+  // A few silent seconds behind the play button. They load only after the page is done, so they
+  // never slow it down, and the full video still waits for a tap.
+  function glimpse(box, video) {
+    var src = box.getAttribute("data-glimpse"), net = navigator.connection || {};
+    if (!src || net.saveData || /2g|3g/.test(net.effectiveType || "")) return;
+    if (!window.IntersectionObserver || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var clip = null, loops = 0, seen;
+    function stop() {
+      seen.disconnect();
+      video.removeEventListener("play", stop);
+      if (clip) clip.remove();
+      clip = null;
+    }
+    function add() {
+      clip = document.createElement("video");
+      clip.className = "fo-glimpse";
+      clip.muted = clip.playsInline = true;
+      clip.setAttribute("muted", "");
+      clip.setAttribute("playsinline", "");
+      clip.setAttribute("aria-hidden", "true");
+      clip.tabIndex = -1;
+      clip.src = src;
+      clip.addEventListener("playing", function () { clip.classList.add("is-on"); }, { once: true });
+      clip.addEventListener("ended", function () { if (++loops < 4) clip.play().catch(stop); else stop(); });
+      clip.addEventListener("error", stop);
+      video.after(clip);
+    }
+    function start() {
+      if (box.getAttribute("data-played")) return;
+      seen = new IntersectionObserver(function (entries) {
+        if (!entries[entries.length - 1].isIntersecting) { if (clip) clip.pause(); return; }
+        if (!clip) add();
+        // Phones in low power mode refuse to play it: the picture stays.
+        clip.play().catch(function (error) { if (error.name === "NotAllowedError" && clip) stop(); });
+      }, { threshold: 0.4 });
+      video.addEventListener("play", stop);
+      seen.observe(box);
+    }
+    function idle() { (window.requestIdleCallback || setTimeout)(start, window.requestIdleCallback ? { timeout: 2000 } : 300); }
+    if (document.readyState === "complete") idle(); else window.addEventListener("load", idle, { once: true });
+  }
   [].forEach.call(document.querySelectorAll(".fo-video video"), function (video) {
     var cover = video.parentNode.querySelector("[data-play]");
     // The player's own bar would cover the picture, so it appears with the first play.
     if (cover) {
       video.controls = false;
       cover.addEventListener("click", function () { video.play(); video.focus(); });
+      glimpse(video.parentNode, video);
     }
     video.addEventListener("play", function () {
       if (cover) cover.hidden = true;

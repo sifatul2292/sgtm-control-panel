@@ -5,11 +5,12 @@
     "woocommerce": "9PGfxptCQtk"
   },
   "founding": {
-    "_readme": "Links and media on /founding. Edit and save: no restart or deploy needed. EXPLAINER_VIDEO_URL: a YouTube link, or an .mp4 (https://... or /assets/founding/explainer.mp4); while it is empty the page shows a 'coming soon' picture, so set it before sending ad traffic. EXPLAINER_POSTER (optional): picture shown before play. SETUP_VIDEO_URL: the Shopify setup video on the confirmation card. FOUNDER_AVATAR (optional): address of the square photo next to the founder note; while it is empty the page uses public/assets/sif-avatar.webp or sif-avatar.jpg, or the letter S if neither file exists. While BOOKING_URL is empty, the setup-call button opens WHATSAPP_URL.",
+    "_readme": "Links and media on /founding. Edit and save: no restart or deploy needed. EXPLAINER_VIDEO_URL: a YouTube link, or an .mp4 (https://... or /assets/founding/explainer.mp4); while it is empty the page shows a 'coming soon' picture, so set it before sending ad traffic. EXPLAINER_POSTER (optional): picture shown before play. EXPLAINER_GLIMPSE (optional, only with an .mp4 video): a few silent seconds that loop behind the play button once the page has loaded; keep it under 300 KB. SETUP_VIDEO_URL: the Shopify setup video on the confirmation card. FOUNDER_AVATAR (optional): address of the square photo next to the founder note; while it is empty the page uses public/assets/sif-avatar.webp or sif-avatar.jpg, or the letter S if neither file exists. While BOOKING_URL is empty, the setup-call button opens WHATSAPP_URL.",
     "BOOKING_URL": "https://calendly.com/hello-tagioo/30min",
     "WHATSAPP_URL": "https://wa.me/+8801990208987?text=Hi%2C%20I'd%20like%20a%20founding-customer%20setup%20for%20my%20store%3A%20",
-    "EXPLAINER_VIDEO_URL": "/assets/founding/explainer.mp4?v=1",
-    "EXPLAINER_POSTER": "/assets/founding/explainer-poster.webp?v=1",
+    "EXPLAINER_VIDEO_URL": "/assets/founding/explainer.mp4?v=2",
+    "EXPLAINER_POSTER": "/assets/founding/explainer-poster.webp?v=2",
+    "EXPLAINER_GLIMPSE": "/assets/founding/explainer-glimpse.mp4?v=1",
     "SETUP_VIDEO_URL": "https://youtu.be/496jgAE1MUQ",
     "FOUNDER_AVATAR": ""
   },

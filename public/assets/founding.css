@@ -20,6 +20,8 @@
 .fo-video { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--r); background: #17171a; box-shadow: var(--shadow); }
 .fo-video > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .fo-video img { width: 100%; height: 100%; object-fit: cover; }
+.fo-glimpse { object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.fo-glimpse.is-on { opacity: 1; }
 .fo-video-soon img { opacity: .28; }
 .fo-video-soon p { display: grid; place-items: center; color: #fff; font-weight: 600; }
 .fo-play { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--fill); color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); transition: transform .4s var(--spring); }
