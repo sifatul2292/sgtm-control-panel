@@ -1,7 +1,7 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
 Living status doc. Update after meaningful progress. Last updated: 2026-12-25.
-- 2026-12-25 New `/founding` explainer video from the owner (79.5 s) — COMMITTED, deploy with `docs/deploy-2026-12-25/founding-video.sh`. Same path, `explainer.mp4?v=2` (18.5 → 11.2 MB, voice track untouched), new poster `?v=2`, `founding.css?v=25`, `founding-checkout.js?v=4`.
+- 2026-12-25 New `/founding` explainer video from the owner (79.5 s) — DEPLOYED 2026-12-25 15:01 UTC (5f3aee8, `docs/deploy-2026-12-25/founding-video.sh`), backup `/var/backups/tagioo-video-20261225T150125Z`. Checked live: page load 0.5 s, glimpse starts after it, full video plays, desktop and phone width. Same path, `explainer.mp4?v=2` (18.5 → 11.2 MB, voice track untouched), new poster `?v=2`, `founding.css?v=25`, `founding-checkout.js?v=4`.
   - `EXPLAINER_GLIMPSE` in `content/marketing.json`: a silent 4 s clip (170 KB) loops 4 times behind the play button. It loads after the page's `load` event; skipped on data saver, 2G/3G and reduced motion; the full video still loads only on tap.
   - The voice says the form is "right below this video": true on phones, but on desktop the form is on the left.
 - 2026-12-25 Owner plan change showed "Dashboard failed to load." — FIXED LIVE 14:41 UTC. The live `server.js` used `ownerPlanChangeBlocker` without importing it (lost in a merge, already missing in the 2026-12-23 backup). GitHub always had the import, so only the live line changed; backup `/var/backups/tagioo-planfix-20261225T144108Z`. `node --check` does not catch a missing import: after merging into the live `server.js`, also check that every exported helper it uses is imported.
