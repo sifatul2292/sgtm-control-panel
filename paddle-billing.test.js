@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import * as paddleBilling from "./paddle-billing.js";
 import { foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddleEventIsStale, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 
 test("Paddle signatures require a valid recent HMAC and support rotated signatures", () => {
@@ -81,7 +82,7 @@ test("Paddle activation, replay, renewal, and cancellation preserve tenant state
   const data = { tenants: [{ id: "test", plan: "Free", pendingPlan: "Starter", pendingInvoiceNo: "test-001" }], payments: [] };
   const profile = { monthlyRequestLimit: 500000, containerLimit: 1, domainLimit: 1, memoryMb: 256, cpuLimit: 1 };
   const context = vm.createContext({
-    requiresShopifyBilling, paddleCheckoutMatchesTenant, paddleRenewalDate, paddleEventIsStale,
+    ...paddleBilling, requiresShopifyBilling,
     planResourceProfiles: { Starter: profile }, resourceProfileForPlan: () => profile,
     paddleUsdMonthly: { Starter: 30 }, FREE_CYCLE_DAYS: 30,
     readDatabase: async () => ({ available: true, data }), writeDatabase: async () => {},
@@ -117,7 +118,7 @@ test("Paddle activation, replay, renewal, and cancellation preserve tenant state
   assert.equal(data.payments[0].amount, 0);
   assert.equal((await context.activatePaddleTenantLocked(event)).duplicate, true);
   assert.equal(data.payments.length, 1);
-  assert.equal(trials, 1);
+  assert.equal(trials, 0); // GA4 start_trial is sent by the checkout page, not the server
   assert.equal(metaTrials, 1);
   assert.equal((await context.activatePaddleTenantLocked({ ...event, tenantId: "", paddleTransactionId: "txn_renew", amount: 30, occurredAt: "2026-10-07T02:00:00Z" })).ok, true);
   assert.equal(data.payments.length, 2);
@@ -206,4 +207,60 @@ test("a plan can map several Paddle prices (regular trial + founding no-trial)",
   assert.equal(paddlePlanNameFromItems([{ price: { id: "pri_trial" } }], ids), "Starter");
   assert.equal(paddlePlanNameFromItems([{ price: { id: "pri_pro" } }], { Pro: "pri_pro" }), "Pro");
   assert.equal(paddlePlanNameFromItems([{ price: { id: "pri_other" } }], ids), "");
+});
+
+// One Paddle customer (one card, one email) can pay for several workspaces.
+function twoWorkspaceHarness() {
+  const source = readFileSync(new URL("./server.js", import.meta.url), "utf8");
+  const extract = (name) => {
+    const start = source.indexOf(`async function ${name}(`);
+    return source.slice(start, source.indexOf("\n}\n", start) + 3);
+  };
+  const data = { payments: [], tenants: [
+    { id: "first", plan: "Starter", subscriptionStatus: "active", paymentProvider: "paddle", paddleCustomerId: "ctm_same", paddleSubscriptionId: "sub_first", paddleStateOccurredAt: "2026-12-01T00:00:00Z" },
+    { id: "second", plan: "Free", subscriptionStatus: "pending_payment", pendingPlan: "Pro", pendingInvoiceNo: "second-INV001" }
+  ] };
+  const profile = { monthlyRequestLimit: 500000, containerLimit: 1, domainLimit: 1, memoryMb: 256, cpuLimit: 1 };
+  const context = vm.createContext({
+    ...paddleBilling, requiresShopifyBilling, shopifyHandoverPending: () => false, config: { paddleFoundingDiscountIds: {} },
+    planResourceProfiles: { Starter: profile, Pro: profile }, resourceProfileForPlan: () => profile,
+    paddleUsdMonthly: { Starter: 30, Pro: 50 }, console: { error() {} },
+    readDatabase: async () => ({ available: true, data }), writeDatabase: async () => {},
+    randomBytes: () => ({ toString: () => "random" }), nextInvoiceNo: () => "next",
+    storedTagiooVisitor: () => ({}), forwardTagiooOwnEvent: async () => {},
+    sendTagiooPurchaseToMetaCapi: async () => {}, emailCustomerActivated: async () => {}
+  });
+  vm.runInContext(extract("activatePaddleTenantLocked"), context);
+  return { data, activate: (event) => context.activatePaddleTenantLocked({ amount: 30, currency: "USD", paddleCustomerId: "ctm_same", ...event }) };
+}
+
+test("a second workspace paid by the same Paddle customer is the one activated", async () => {
+  const { data, activate } = twoWorkspaceHarness();
+  const [firstBefore] = structuredClone(data.tenants);
+  const paid = await activate({ tenantId: "second", planName: "Pro", paddleTransactionId: "txn_1", paddleSubscriptionId: "sub_second", paddleInvoiceNo: "second-INV001", occurredAt: "2026-12-25T10:00:00Z" });
+  assert.equal(paid.ok, true, JSON.stringify(paid.errors));
+  assert.equal(data.payments[0].tenantId, "second");
+  assert.deepEqual([data.tenants[1].plan, data.tenants[1].subscriptionStatus, data.tenants[1].paddleSubscriptionId], ["Pro", "active", "sub_second"]);
+  assert.deepEqual(data.tenants[0], firstBefore);
+
+  // Renewals follow the subscription, with or without the checkout's custom data.
+  assert.equal((await activate({ planName: "Pro", paddleTransactionId: "txn_2", paddleSubscriptionId: "sub_second", occurredAt: "2027-01-25T10:00:00Z" })).payment.tenantId, "second");
+  assert.equal((await activate({ tenantId: "first", planName: "Starter", paddleTransactionId: "txn_3", paddleSubscriptionId: "sub_first", paddleInvoiceNo: "first-INV001", occurredAt: "2027-01-01T00:00:00Z" })).payment.tenantId, "first");
+  assert.equal(data.tenants[0].plan, "Starter");
+  assert.equal(data.tenants[1].plan, "Pro");
+});
+
+test("Paddle events find their workspace by subscription, then tenant, then customer", () => {
+  const find = paddleBilling.findPaddleTenantIndex;
+  const tenants = [
+    { id: "a", paddleCustomerId: "ctm", paddleSubscriptionId: "sub_a" },
+    { id: "b", paddleCustomerId: "ctm", lastPaddleSubscriptionId: "sub_b_old" },
+    { id: "c" }
+  ];
+  assert.equal(find(tenants, { tenantId: "c", subscriptionId: "sub_new", customerId: "ctm" }), 2);
+  assert.equal(find(tenants, { subscriptionId: "sub_a", customerId: "ctm" }), 0);
+  assert.equal(find(tenants, { subscriptionId: "sub_b_old", customerId: "ctm" }), 1); // late receipt after a cancellation
+  assert.equal(find(tenants, { subscriptionId: "sub_new", customerId: "ctm" }), 0);
+  assert.equal(find(tenants, { tenantId: "deleted", subscriptionId: "sub_new", customerId: "ctm" }), -1); // never someone's other workspace
+  assert.equal(find(tenants, {}), -1);
 });

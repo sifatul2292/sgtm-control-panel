@@ -226,6 +226,24 @@ html[data-theme="dark"] .ba .seg::before { background: #6b6b75; }
   .ba-card { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
   .ba-side { align-self: center; padding: 34px 32px; border-top: 0; border-left: 1px solid rgba(255, 255, 255, .1); }
 }
+@media (min-width: 1161px) {
+  /* The empty first and last rows centre headline and video against the form. */
+  .fo-hero { display: grid; grid-template: "form ." 1fr "form intro" auto "form video" auto "form ." 1fr / minmax(0, 500px) minmax(0, 1fr); gap: 0 clamp(28px, 4vw, 56px); padding-top: 22px; }
+  .fo-hero > * { max-width: none; margin: 0; }
+  .fo-hero > .fo-claim { grid-area: form; align-self: start; padding: 24px 28px; }
+  .fo-hero > .fo-intro { grid-area: intro; padding: 0 0 26px; text-align: left; }
+  .fo-hero > .fo-intro p { margin-inline: 0; }
+  .fo-hero > .fo-video { grid-area: video; }
+  .fo-hero #claimForm .fo-plans { margin-top: 22px; }
+  .fo-hero .fo-plan-box { padding-block: 16px 10px; }
+  .fo-hero .fo-price { margin-top: 12px; }
+  .fo-hero .fo-fields { gap: 10px; margin-top: 12px; }
+  .fo-hero .fo-field input:not([type="radio"]) { height: 48px; }
+  .fo-hero .fo-pw button { top: 2px; }
+  .fo-hero .fo-submit { min-height: 54px; margin-top: 16px; }
+  .fo-hero .fo-help { margin-top: 12px; }
+  .fo-hero .fo-legal { margin-top: 4px; }
+}
 @media (max-width: 699px) {
   .shot-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -19,7 +19,7 @@ import { privacyTokenHash, retainShopifyPrivacyRoute, removeShopifyOrders, shopi
 import { parseDataProtectionKey, parseProtectedJson, serializeProtectedJson } from "./data-protection.js";
 import { appendProtectedDataAudit } from "./protected-data-audit.js";
 import { staffPasswordPolicyErrors } from "./staff-password-policy.js";
-import { foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
+import { findPaddleTenantIndex, foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 import { openPaddleInbox } from "./paddle-inbox.js";
 import { withSiteChrome } from "./auth-chrome.js";
 import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
@@ -8606,6 +8606,16 @@ function checkoutRequired(tenant, data) {
   return !hasClaim;
 }
 
+// Someone who created an account and picked a paid plan but never paid: the owner
+// dashboard lists them under "Incomplete registration" so they can be contacted.
+// A submitted bKash/Nagad claim, any earlier payment, or a container (they already
+// use the Free plan and only left an upgrade unpaid) takes them off the list.
+function isIncompleteSignup(tenant, data) {
+  return checkoutRequired(tenant, data)
+    && !(data.payments || []).some((p) => p.tenantId === tenant.id && ["pending", "confirmed", "trial"].includes(p.status))
+    && !getTenantContainers(tenant.id, tenant, data.customerSetupRequests || [], data.provisioning?.requests || []).length;
+}
+
 function shouldGateAppShellToCheckout(pathname, method = "GET") {
   return method === "GET" && (pathname === "/" || pathname === "/index.html");
 }
@@ -9255,11 +9265,7 @@ async function activatePaddleTenantLocked({ tenantId, planName, amount, currency
   const existing = data.payments.find((p) => p.paddleTransactionId === paddleTransactionId);
   if (existing) return { ok: true, payment: existing, duplicate: true };
 
-  const tenantIndex = (data.tenants || []).findIndex((tenant) =>
-    (tenantId && tenant.id === tenantId)
-    || (paddleSubscriptionId && tenant.paddleSubscriptionId === paddleSubscriptionId)
-    || (paddleCustomerId && tenant.paddleCustomerId === paddleCustomerId)
-  );
+  const tenantIndex = findPaddleTenantIndex(data.tenants, { tenantId, subscriptionId: paddleSubscriptionId, customerId: paddleCustomerId });
   if (tenantIndex === -1) return { ok: false, status: 404, errors: ["Customer account was not found."] };
 
   const now = new Date();
@@ -11353,7 +11359,7 @@ function getCustomerCatalogFromData(data, { docker, ssl, orders, available = tru
 
   const tenants = [
     defaultTenant,
-    ...storedTenants,
+    ...storedTenants.map((tenant) => (isIncompleteSignup(tenant, data) ? { ...tenant, incompleteSignup: true } : tenant)),
     ...queuedTenants
   ].filter((tenant, index, all) => all.findIndex((item) => item.id === tenant.id) === index);
 

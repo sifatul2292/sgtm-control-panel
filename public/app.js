@@ -4098,6 +4098,7 @@ function customerSetupStage(c) {
 function customerLifecycle(c) {
   const status = String(c.subscriptionStatus || "");
   if (c.source === "environment") return { key: "default", label: "Default", tone: "healthy", segment: "other" };
+  if (c.incompleteSignup) return { key: "incomplete", label: "Not paid", tone: "warning", segment: "incomplete" };
   if (c.lifetimeAccess) return { key: "lifetime", label: "Lifetime", tone: "healthy", segment: "paying" };
   if (c.shopifyPausedAt) return { key: "paused", label: "Paused · Shopify", tone: "warning", segment: "paused" };
   if (status === "free_capped") return { key: "capped", label: "Capped", tone: "warning", segment: "paused" };
@@ -4151,13 +4152,13 @@ function customerActivity(c) {
 }
 
 function isInactiveCustomer(c) {
-  if (c.source === "environment" || isNewCustomer(c, OWNER_INACTIVE_DAYS)) return false;
+  if (c.source === "environment" || c.incompleteSignup || isNewCustomer(c, OWNER_INACTIVE_DAYS)) return false;
   const activity = customerActivity(c);
   return !activity.ms || activity.days >= OWNER_INACTIVE_DAYS;
 }
 
 function customerAttention(c) {
-  if (c.source === "environment") return [];
+  if (c.source === "environment" || c.incompleteSignup) return [];
   const out = [];
   const stage = customerSetupStage(c);
   const age = customerAgeDays(c);
@@ -4223,6 +4224,7 @@ function ocRows(data) {
 const OC_SEGMENTS = [
   { key: "all", label: "All customers" },
   { key: "new", label: "New" },
+  { key: "incomplete", label: "Incomplete registration" },
   { key: "paying", label: "Paying" },
   { key: "free", label: "Free" },
   { key: "paused", label: "Paused / capped" },
@@ -4234,6 +4236,7 @@ function ocSegmentMatch(row, segment) {
   if (segment === "all") return true;
   if (row.c.source === "environment") return false;
   if (segment === "new") return isNewCustomer(row.c, ocState.newWindow);
+  if (segment === "incomplete") return row.lifecycle.segment === "incomplete";
   if (segment === "paying") return row.lifecycle.segment === "paying";
   if (segment === "free") return row.lifecycle.segment === "free";
   if (segment === "paused") return row.lifecycle.segment === "paused";
@@ -4268,6 +4271,7 @@ function renderOcSegments(rows) {
   const sub = {
     all: weekNew ? `+${weekNew} this week` : "No sign-ups this week",
     new: `Last ${ocState.newWindow} days`,
+    incomplete: "Signed up, never paid",
     paying: ocMrrLabel(rows),
     free: nearLimit ? `${nearLimit} near the 15K limit` : "On the Free plan",
     paused: `${capped} capped · ${pausedOther} paused/ended`,
@@ -4307,11 +4311,20 @@ function ocRowHtml(r) {
   const containerCell = r.containers.length
     ? `<strong>${r.containers.length}</strong><span class="oc-sub" title="${escapeHtml(r.domains.join(", "))}">${escapeHtml(firstDomain || "No domain")}${r.domains.length > 1 ? ` +${r.domains.length - 1}` : ""}</span>`
     : `<strong class="oc-dim">0</strong><span class="oc-sub">No container</span>`;
+  const incomplete = r.lifecycle.key === "incomplete";
+  // Their account sits on Free until they pay, so show the plan they picked.
+  const planCell = incomplete
+    ? `<strong>${escapeHtml(c.pendingPlan || "—")}</strong><span class="oc-sub">Picked</span>`
+    : `<strong>${escapeHtml(c.plan || "—")}</strong>${customerPrice(c) !== c.plan ? `<span class="oc-sub">${escapeHtml(customerPrice(c))}</span>` : ""}`;
+  const statusSub = incomplete ? (c.emailUnverified ? "Email not confirmed" : "Email confirmed") : r.stage.label;
+  const emailCell = incomplete && c.email
+    ? `<a class="oc-sub oc-mail" href="mailto:${escapeHtml(encodeURIComponent(c.email).replace("%40", "@"))}" title="Write to ${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`
+    : `<span class="oc-sub" title="${escapeHtml([person, c.email].filter(Boolean).join(" · "))}">${escapeHtml(c.email || c.id)}</span>`;
   const renew = c.renewalDate && !c.lifetimeAccess && r.lifecycle.segment === "paying" ? `Renews ${ocDate(c.renewalDate)}` : "";
   return `<tr class="oc-row${c.id === selectedManageCustomerId && ocDrawerOpen() ? " is-selected" : ""}" data-oc-id="${escapeHtml(c.id)}" tabindex="0">
-    <td data-label="Customer"><div class="oc-cust"><div><strong><span class="oc-cust-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${isNewCustomer(c, 7) ? '<em class="oc-new">New</em>' : ""}</strong><span class="oc-sub" title="${escapeHtml([person, c.email].filter(Boolean).join(" · "))}">${escapeHtml(c.email || c.id)}</span></div></div></td>
-    <td data-label="Plan"><strong>${escapeHtml(c.plan || "—")}</strong>${customerPrice(c) !== c.plan ? `<span class="oc-sub">${escapeHtml(customerPrice(c))}</span>` : ""}</td>
-    <td data-label="Status"><span class="oc-pill oc-${r.lifecycle.tone}">${escapeHtml(r.lifecycle.label)}</span>${r.attention.length ? `<span class="oc-sub oc-warn-text" title="${escapeHtml(r.attention.join(" · "))}">${escapeHtml(r.attention[0])}${r.attention.length > 1 ? ` +${r.attention.length - 1}` : ""}</span>` : `<span class="oc-sub">${escapeHtml(r.stage.label)}</span>`}</td>
+    <td data-label="Customer"><div class="oc-cust"><div><strong><span class="oc-cust-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>${isNewCustomer(c, 7) ? '<em class="oc-new">New</em>' : ""}</strong>${emailCell}</div></div></td>
+    <td data-label="Plan">${planCell}</td>
+    <td data-label="Status"><span class="oc-pill oc-${r.lifecycle.tone}">${escapeHtml(r.lifecycle.label)}</span>${r.attention.length ? `<span class="oc-sub oc-warn-text" title="${escapeHtml(r.attention.join(" · "))}">${escapeHtml(r.attention[0])}${r.attention.length > 1 ? ` +${r.attention.length - 1}` : ""}</span>` : `<span class="oc-sub">${escapeHtml(statusSub)}</span>`}</td>
     <td data-label="Billing"><span class="oc-provider oc-provider-${r.provider.key}">${escapeHtml(r.provider.label)}</span>${renew ? `<span class="oc-sub">${escapeHtml(renew)}</span>` : ""}</td>
     <td data-label="Signed up"><strong>${escapeHtml(joined)}</strong><span class="oc-sub">${escapeHtml(joinedAgo)}</span></td>
     <td data-label="Last activity"><strong${r.inactive ? ' class="oc-dim"' : ""}>${escapeHtml(r.activity.label)}</strong><span class="oc-sub">${escapeHtml(r.activity.via)}</span></td>
@@ -4341,6 +4354,14 @@ function renderOwnerCustomers(data) {
     windowEl.hidden = ocState.segment !== "new";
     windowEl.querySelectorAll("[data-oc-new-window]").forEach((b) => b.classList.toggle("is-active", Number(b.dataset.ocNewWindow) === ocState.newWindow));
   }
+  // Copies what the table shows, so a search narrows the list first.
+  const copyEmails = document.getElementById("ocCopyEmails");
+  if (copyEmails) {
+    const emails = ocState.segment === "incomplete" ? [...new Set(list.map((r) => r.c.email).filter(Boolean))] : [];
+    copyEmails.hidden = !emails.length;
+    copyEmails.dataset.emails = emails.join(", ");
+    copyEmails.textContent = `Copy ${emails.length} email${emails.length === 1 ? "" : "s"}`;
+  }
   const sortSelect = document.getElementById("ocSortSelect");
   if (sortSelect) sortSelect.value = `${ocState.sort}:${ocState.dir}`;
   document.querySelectorAll("[data-oc-sort]").forEach((b) => {
@@ -4354,6 +4375,8 @@ function renderOwnerCustomers(data) {
   if (body) {
     body.innerHTML = list.length
       ? list.map(ocRowHtml).join("")
+      : ocState.segment === "incomplete" && !q
+      ? `<tr><td colspan="8" class="oc-empty"><strong>No incomplete registrations</strong><span>People who create an account and leave without paying appear here.</span></td></tr>`
       : `<tr><td colspan="8" class="oc-empty"><strong>${rows.length ? "No customers match" : "No customers yet"}</strong><span>${rows.length ? "Try another segment or clear the search." : "Sign-ups appear here as soon as they create an account."}</span></td></tr>`;
   }
 
@@ -4449,6 +4472,15 @@ function closeCustomerDrawer() {
     ocState.newWindow = Number(btn.dataset.ocNewWindow);
     saveOcState();
     rerender();
+  });
+  document.getElementById("ocCopyEmails")?.addEventListener("click", async (event) => {
+    const btn = event.currentTarget;
+    const label = btn.textContent;
+    try {
+      await navigator.clipboard.writeText(btn.dataset.emails);
+      btn.textContent = "Copied ✓";
+      setTimeout(() => { btn.textContent = label; rerender(); }, 1500);
+    } catch { window.prompt("Emails", btn.dataset.emails); }
   });
   const search = document.getElementById("ocSearch");
   let searchTimer;
@@ -5086,8 +5118,8 @@ function renderCustomerDetail(customer) {
     ["Last events", c.lastEventDate ? (c.lastEventDate === dhakaDateKey() ? "Today" : formatCalendarDate(`${c.lastEventDate}T12:00:00+06:00`)) : "None yet"]
   ];
   const billingInfo = [
-    ["Plan", c.plan || "—"],
-    ["Price", customerPrice(c)],
+    ["Plan", c.incompleteSignup ? `${c.pendingPlan} (chosen, not paid)` : c.plan || "—"],
+    ["Price", c.incompleteSignup ? "—" : customerPrice(c)],
     ["Billed through", provider.label],
     ["Payment", c.lifetimeAccess ? "Included" : String(c.paymentStatus || "—").replaceAll("_", " ")],
     ["Renews", c.lifetimeAccess ? "Never" : (c.renewalDate ? formatCalendarDate(c.renewalDate) : "—")],
@@ -5144,7 +5176,7 @@ function renderCustomerDetail(customer) {
       <div><span class="cd-kicker">${escapeHtml(c.fullName && c.fullName !== c.name ? c.fullName : "Customer account")}</span><h3>${escapeHtml(c.name || c.fullName || c.id)}</h3><span>${escapeHtml(c.email || "No email address")}</span></div>
       <div class="cd-head-pills">
         <span class="oc-pill oc-${lifecycle.tone}">${escapeHtml(lifecycle.label)}</span>
-        ${c.source === "environment" ? "" : statusPill(stage.label, stage.status)}
+        ${c.source === "environment" || c.incompleteSignup ? "" : statusPill(stage.label, stage.status)}
       </div>
     </div>
     <div class="cd-quick">${quickActions}</div>

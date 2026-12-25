@@ -17,7 +17,7 @@
     <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/site-base.css?v=1" />
     <link rel="stylesheet" href="/assets/home.css?v=11" />
-    <link rel="stylesheet" href="/assets/founding.css?v=23" />
+    <link rel="stylesheet" href="/assets/founding.css?v=24" />
     <!-- One PageView ID for the Meta Pixel, GA4 (both read it in GTM) and the Conversions API copy -->
     <script>(function(w,c){var v;if(c&&c.randomUUID)v=c.randomUUID();else if(c&&c.getRandomValues)v='10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(x){return(x^c.getRandomValues(new Uint8Array(1))[0]&15>>x/4).toString(16);});if(v)w.__tagiooPageEventId={k:location.href,v:v};})(window,window.crypto);</script>
     <!-- Tagioo boot + Google Tag Manager -->
@@ -55,6 +55,8 @@
     </header>
     <main id="main-content">
     <!-- ── HERO ───────────────────────────────────────────────── -->
+    <!-- One column on phones. On wide screens the form is on the left, headline and video on the right. -->
+    <div class="fo-hero">
     <div class="fo-intro" id="top">
       <span class="h1-top">Founding offer for the first 25 stores</span>
       <h1>Show Meta, Google and TikTok every sale. First month&nbsp;<span class="price">$3</span>.</h1>
@@ -107,6 +109,7 @@
       </div>
       <noscript><p class="fo-error">Turn on JavaScript to pay here, or <a href="/signup?plan=Pro&amp;cycle=monthly">sign up on the normal page</a>.</p></noscript>
     </section>
+    </div>
 
     <ul class="card assure" aria-label="Why stores trust Tagioo">
       <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg></span><span><b>Shopify App Store</b></span></li>

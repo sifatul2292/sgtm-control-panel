@@ -13,7 +13,7 @@
     <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
     <link rel="stylesheet" href="/tokens.css?v=6" />
-    <link rel="stylesheet" href="/styles.css?v=87" />
+    <link rel="stylesheet" href="/styles.css?v=88" />
     <!-- PostHog product analytics: autocapture, session replay, error tracking.
          Watches how customers use the panel — completely separate from tenant
          sGTM tracking. Skipped entirely until a real project key is pasted. -->
@@ -248,6 +248,7 @@
                     <button type="button" data-oc-new-window="7">7 days</button>
                     <button type="button" data-oc-new-window="30">30 days</button>
                   </div>
+                  <button id="ocCopyEmails" class="button" type="button" hidden>Copy emails</button>
                   <label class="oc-sort-select">
                     <span class="sr-only">Sort customers</span>
                     <select id="ocSortSelect">
@@ -2579,6 +2580,6 @@ window.dataLayer.push({
       <div id="customerSearchResults" class="customer-search-results"></div>
       <p class="customer-search-hint">↑ ↓ to choose · Enter to open · Esc to close</p>
     </dialog>
-    <script src="/app.js?v=152" type="module"></script>
+    <script src="/app.js?v=153" type="module"></script>
   </body>
 </html>

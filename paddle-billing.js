@@ -45,6 +45,22 @@ export function paddleRenewalDate(value, now = Date.now()) {
   return new Date(now + 30 * 86400000).toISOString();
 }
 
+// Which workspace a Paddle payment belongs to, strongest link first. One Paddle
+// customer can pay for several workspaces, so the customer ID alone only decides
+// when the event names no workspace.
+export function findPaddleTenantIndex(tenants = [], { tenantId, subscriptionId, customerId } = {}) {
+  const find = (key, value) => (value ? tenants.findIndex((tenant) => tenant[key] === value) : -1);
+  for (const [key, value] of [
+    ["paddleSubscriptionId", subscriptionId],
+    ["id", tenantId],
+    ["lastPaddleSubscriptionId", subscriptionId]
+  ]) {
+    const index = find(key, value);
+    if (index !== -1) return index;
+  }
+  return tenantId ? -1 : find("paddleCustomerId", customerId);
+}
+
 export function paddleCheckoutMatchesTenant(tenant, { subscriptionId, invoiceNo, planName }) {
   const knownSubscription = Boolean(subscriptionId && tenant?.paddleSubscriptionId === subscriptionId);
   if (knownSubscription) return { ok: true, renewal: true };

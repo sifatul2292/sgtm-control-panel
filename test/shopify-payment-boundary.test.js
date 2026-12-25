@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
+import { findPaddleTenantIndex } from "../paddle-billing.js";
 import { requiresShopifyBilling } from "../shopify-billing.js";
 
 const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
@@ -43,6 +44,7 @@ test("manual plans, claims, add-ons, owner confirmation and Paddle activation re
     const data = { tenants: [tenant], payments: [{ id: "old-claim", tenantId: "review", status: "pending" }] };
     let writes = 0;
     const ctx = vm.createContext({
+      findPaddleTenantIndex,
       requiresShopifyBilling, shopifyHandoverPending: () => false,
       readDatabase: async () => ({ available: true, data }),
       writeDatabase: async () => { writes++; },
