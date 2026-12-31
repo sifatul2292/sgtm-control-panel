@@ -7,6 +7,7 @@ import { gunzipSync, brotliDecompressSync, inflateSync } from "node:zlib";
 const MAX_BYTES = 2 * 1024 * 1024;
 const cache = new Map();
 let running = 0;
+let waiting = 0;
 
 function scanError(message, status = 400) {
   return Object.assign(new Error(message), { status });
@@ -769,12 +770,28 @@ async function checkEndpoint(rawUrl, siteDomain, signal) {
   }
 }
 
+// At most three scans run at once. The next visitors wait their turn (most scans take one to three
+// seconds) instead of being sent away.
+export async function takeScanSlot(maxWait = 15000) {
+  const until = Date.now() + maxWait;
+  if (waiting >= 20) throw scanError("All scan slots are busy. Please try again shortly.", 503);
+  waiting++;
+  try {
+    while (running >= 3) {
+      if (Date.now() >= until) throw scanError("All scan slots are busy. Please try again shortly.", 503);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    running++;
+  } finally { waiting--; }
+  let held = true;
+  return () => { if (held) running--; held = false; };
+}
+
 export async function scanWebsite(value) {
   const normalized = normalizeScanUrl(value).href;
   const previous = cache.get(normalized);
   if (previous && Date.now() - previous.at < 5 * 60 * 1000) return { ...previous.report, cached: true };
-  if (running >= 3) throw scanError("All scan slots are busy. Please try again shortly.", 503);
-  running++;
+  const release = await takeScanSlot();
   const started = Date.now();
   const signal = AbortSignal.timeout(25000);
   try {
@@ -825,5 +842,5 @@ export async function scanWebsite(value) {
   } catch (error) {
     if (error.status) throw error;
     throw scanError(signal.aborted ? "The scan timed out. Try again." : "The website could not be reached. Check the URL or try another page.", signal.aborted ? 504 : 422);
-  } finally { running--; }
+  } finally { release(); }
 }

@@ -71,9 +71,9 @@ const FOUNDING_LINK_TEXT = {
   booking: { track: "Schedule", cls: "btn", text: "Book my free live setup call with Sif" },
   whatsapp: { track: "Contact", cls: "fo-wa", text: "Quick question? Message Sif on WhatsApp" }
 };
-export function renderFoundingLink(content, key) {
+export function renderFoundingLink(content, key, { text = "" } = {}) {
   const link = FOUNDING_LINK_TEXT[key];
-  return link ? `<a class="${link.cls}" data-track="${link.track}"${linkAttrs(foundingLinks(content)[key])}>${link.text}</a>` : "";
+  return link ? `<a class="${link.cls}" data-track="${link.track}"${linkAttrs(foundingLinks(content)[key])}>${text ? esc(text) : link.text}</a>` : "";
 }
 
 // A YouTube link in any of its forms, or an mp4/webm file. Null for anything else.
@@ -87,7 +87,7 @@ export function parseVideoUrl(value) {
 const VIDEO_FALLBACK_POSTER = "/assets/founding/panel-dashboard.webp?v=1";
 
 // 16:9 video. YouTube loads only after the visitor presses play (founding-checkout.js).
-export function renderFoundingVideo(content, key, { title = "Video", platform = "" } = {}) {
+export function renderFoundingVideo(content, key, { title = "Video", platform = "", play = "Play video", soon = "" } = {}) {
   const founding = content?.founding || {};
   const url = key === "explainer" ? founding.EXPLAINER_VIDEO_URL
     : key === "setup" ? founding.SETUP_VIDEO_URL
@@ -97,27 +97,28 @@ export function renderFoundingVideo(content, key, { title = "Video", platform = 
   const glimpse = key === "explainer" ? parseVideoUrl(founding.EXPLAINER_GLIMPSE) : null;
   const attrs = `data-video="${esc(key)}"${platform ? ` data-for="${esc(platform)}"` : ""}`;
   if (video?.kind === "youtube") {
-    return `<div class="fo-video" ${attrs}><a class="fo-video-play" href="https://www.youtube.com/watch?v=${video.id}" data-youtube="${video.id}" target="_blank" rel="noopener" aria-label="Play video: ${esc(title)}">`
+    return `<div class="fo-video" ${attrs}><a class="fo-video-play" href="https://www.youtube.com/watch?v=${video.id}" data-youtube="${video.id}" target="_blank" rel="noopener" aria-label="${esc(play)}: ${esc(title)}">`
       + `<img src="${esc(own || `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`)}" alt="" width="1280" height="720"${key === "explainer" ? "" : ' loading="lazy"'} decoding="async"><span class="fo-play" aria-hidden="true"></span></a></div>`;
   }
   if (video) {
     return `<div class="fo-video" ${attrs}${glimpse?.kind === "file" ? ` data-glimpse="${esc(glimpse.src)}"` : ""}><video src="${esc(video.src)}" poster="${esc(own || VIDEO_FALLBACK_POSTER)}" title="${esc(title)}" controls playsinline preload="none"></video>`
-      + `<button type="button" class="fo-video-play" data-play aria-label="Play video: ${esc(title)}"><span class="fo-play" aria-hidden="true"></span></button></div>`;
+      + `<button type="button" class="fo-video-play" data-play aria-label="${esc(play)}: ${esc(title)}"><span class="fo-play" aria-hidden="true"></span></button></div>`;
   }
   // Phones hide this box (founding.css), and lazy keeps them from downloading the picture.
-  return key === "explainer"
+  return key === "explainer" && soon !== "off"
     ? `<div class="fo-video fo-video-soon" ${attrs}><img src="${esc(own || VIDEO_FALLBACK_POSTER)}" alt="" width="1600" height="1000" loading="lazy" decoding="async"><p>Explainer video coming soon</p></div>`
     : "";
 }
 
 // FOUNDER_AVATAR in marketing.json, else public/assets/sif-avatar.webp or .jpg
 // (loadMarketingPage looks for the file), else the letter S.
-export function renderFounderAvatar(content) {
+export function renderFounderAvatar(content, name = "Sif") {
   const src = String(content?.founding?.FOUNDER_AVATAR || "").trim();
+  const letter = esc(name.slice(0, 1));
   // The photo covers the letter and removes itself if it can't load.
   return src
-    ? `<span class="fo-avatar">S<img src="${esc(src)}" alt="Sif, founder of Tagioo" width="64" height="64" decoding="async" onerror="this.remove()"></span>`
-    : `<span class="fo-avatar" aria-hidden="true">S</span>`;
+    ? `<span class="fo-avatar">${letter}<img src="${esc(src)}" alt="${esc(name)}, founder of Tagioo" width="64" height="64" decoding="async" onerror="this.remove()"></span>`
+    : `<span class="fo-avatar" aria-hidden="true">${letter}</span>`;
 }
 
 const MARKER_RE = /<!-- tagioo:(case-studies|video|robots-if-placeholder|founding-link|founding-video|founding-avatar)([^>]*?)-->/g;
@@ -127,9 +128,9 @@ export function applyMarketingContent(html, content) {
     const args = Object.fromEntries([...rawArgs.matchAll(/(\w+)=("[^"]*"|\S+)/g)].map(([, k, v]) => [k, v.replace(/^"|"$/g, "")]));
     const positional = rawArgs.trim().split(/\s+/)[0] || "";
     if (kind === "video") return renderVideo(content, positional, args.title || "Setup video");
-    if (kind === "founding-link") return renderFoundingLink(content, positional);
+    if (kind === "founding-link") return renderFoundingLink(content, positional, args);
     if (kind === "founding-video") return renderFoundingVideo(content, positional, args);
-    if (kind === "founding-avatar") return renderFounderAvatar(content);
+    if (kind === "founding-avatar") return renderFounderAvatar(content, args.name);
     if (kind === "robots-if-placeholder") {
       const real = (content?.caseStudies || []).some((study) => !study.placeholder);
       return real ? "" : '<meta name="robots" content="noindex, follow" />';

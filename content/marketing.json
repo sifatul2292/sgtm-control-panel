@@ -11,6 +11,11 @@
     "EXPLAINER_VIDEO_URL": "/assets/founding/explainer.mp4?v=2",
     "EXPLAINER_POSTER": "/assets/founding/explainer-poster.webp?v=2",
     "EXPLAINER_GLIMPSE": "/assets/founding/explainer-glimpse.mp4?v=1",
+    "_readme_bd": "For the Bangla page /foundingbd (founding-bd.html), open while the 499 taka offer is on. EXPLAINER_VIDEO_URL_BD: a Bangla video, YouTube link or .mp4; while it is empty the page shows the 120 orders picture instead. Poster and glimpse are optional.",
+    "WHATSAPP_URL_BD": "https://wa.me/+8801990208987?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20Tagioo-%E0%A6%B0%20%E0%A7%B3%E0%A7%AA%E0%A7%AF%E0%A7%AF%20%E0%A6%85%E0%A6%AB%E0%A6%BE%E0%A6%B0%20%E0%A6%A8%E0%A6%BF%E0%A6%AF%E0%A6%BC%E0%A7%87%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4%20%E0%A6%86%E0%A6%AE%E0%A6%BE%E0%A6%B0%20%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A7%8B%E0%A6%B0%3A%20",
+    "EXPLAINER_VIDEO_URL_BD": "",
+    "EXPLAINER_POSTER_BD": "",
+    "EXPLAINER_GLIMPSE_BD": "",
     "SETUP_VIDEO_URL": "https://youtu.be/496jgAE1MUQ",
     "FOUNDER_AVATAR": ""
   },

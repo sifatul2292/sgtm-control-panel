@@ -126,7 +126,7 @@ A final section titled exactly `## Frequently asked questions` with `### Questio
 - Shopify: the Tagioo Server-Side Tracking app on the Shopify App Store
   (https://apps.shopify.com/tagioo-tracking). Creates or links the workspace in Shopify admin,
   one-click Connect to a container, app pixel for the browser funnel plus Shopify's orders/paid
-  webhook for every paid order (order ID = transaction_id = event_id). Needs only the Server GTM
+  webhook as a backup for online orders (order ID = transaction_id = event_id). Needs only the Server GTM
   template. Plans billed through Shopify (no Paddle trial). Tagioo no longer offers a manual
   Custom Pixel.
 - Dashboard: real-time event counts, Event Logs, Purchase Inspector, "Run tracking test"
@@ -144,7 +144,8 @@ A final section titled exactly `## Frequently asked questions` with `### Questio
 - Meta Pixel Helper is now called Meta Ads Data Advisor.
 - Elevar belongs to Audiense and also appears as "Audiense Online (Elevar)". Buxton bought it in 2024; 2026 was only the move to the Audiense name. Don't write "acquired in 2026".
 - Tagioo's purchase gap alert compares today with the 7-day average. Dashboard only, no email, not orders against purchases.
-- Tagioo's Shopify app sends the product ID (not the variant ID), and treats renewals, manually paid drafts and POS orders as missed sales.
+- Tagioo's Shopify app sends the product ID (not the variant ID).
+- Since 2026-12-24, Tagioo's Shopify backup purchase leaves out POS orders, drafts completed in Shopify admin and orders Shopify labels as subscription renewals. Still sent: drafts paid by invoice link, first subscription orders, and renewals that look like normal orders. Never write "every paid order" or "all renewals". WooCommerce renewals are not separated.
 - Don't put quotation marks inside an image caption: the build stops with "Cannot parse this Markdown line".
 
 ## Existing slugs (safe to link)

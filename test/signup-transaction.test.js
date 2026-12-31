@@ -32,6 +32,7 @@ for (const plan of ["Free", "Starter", "Pro", "Enterprise"]) {
       planResourceProfiles: { Free: {}, Starter: {}, Pro: {}, Enterprise: {} },
       planRankFor: (value) => ["Free", "Starter", "Pro", "Enterprise"].indexOf(value),
       computeCycleAmount: () => 2900,
+      EXTRA_CONTAINER_PRICE: 1200,
       nextInvoiceNo: () => "test-INV001",
       paymentInstructionsFor: (tenant) => ({ amount: tenant.pendingAmount, invoiceNo: tenant.pendingInvoiceNo }),
       input: { fullName: "Signup Smoke", email: "smoke@example.invalid", phone: "0000000000", passwordHash: "test-hash", plan },

@@ -108,6 +108,12 @@ Never commit real secrets. `.env` is gitignored.
 - **Payment claim flow:** customer submits txn → owner emailed → customer emailed "verifying" → owner confirms in Admin → Payments → customer emailed "active" (or "rejected").
 - Setup Assistant renders **only for customer session** (owner-view screenshots miss bugs). Watch curly quotes in attrs breaking template parse.
 
+### EPS (Bangladesh, BDT: bKash, Nagad, card)
+- Off unless `EPS_ENABLED=true` with all credentials; then Bangladesh pays through EPS only (`epsAvailableFor`): no manual form, no Paddle. Other countries keep Paddle; Shopify stores keep Shopify billing. `paymentProvider: "eps"` renews through `enforcePaidRenewals()` like manual: EPS does not charge automatically.
+- Bangladesh founding offer: Starter ৳499 first month, then ৳1,200 (`BD_OFFER`, `BD_OFFER_LIMIT`). Page prices switch in `marketing-region.js` once EPS is public, and Bangladesh visitors of `/founding` go to the Bangla page `/foundingbd` (`founding-bd.html`).
+- **Only `CheckMerchantTransactionStatus` decides that a payment is real.** Return URLs are public and prove nothing. Activation is idempotent on `epsCheckoutId`.
+- Credentials live in the server `.env` only. Switching `EPS_ENV` to production or widening `EPS_TENANTS` affects money: confirm with the owner first.
+
 ### Paddle (US/international card checkout — parallel rail, not a replacement)
 - **Second payment rail alongside manual bKash/Nagad**, not instead of it. bKash/Nagad stays for BD customers; Paddle is Starter/Growth/Pro ($30/$50/$100 USD monthly) for everyone else. Both write to the same `payments[]`/tenant shape — differentiated by `payment.provider` / `tenant.paymentProvider` (`"manual"` vs `"paddle"`).
 - **No SDK.** Native `fetch` + `node:crypto` only — matches the framework-free rule. Paddle.js loads client-side via `<script src="https://cdn.paddle.com/paddle/v2/paddle.js">` in `checkoutPage()`, not an npm package.

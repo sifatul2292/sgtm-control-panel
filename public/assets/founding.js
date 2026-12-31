@@ -9,6 +9,8 @@
   var flow = ba && ba.querySelector(".ba-flow");
   if (!flow) return;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var BN = document.documentElement.lang === "bn"; // founding-bd.html
+  function num(value) { return BN ? String(value).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }) : String(value); }
 
   // lost: platforms that miss the order when browser pixels send it (0 Meta, 1 Google, 2 TikTok, 3 GA4).
   // Each platform misses one of five, close to the 22% shown under the diagram.
@@ -19,10 +21,18 @@
     { value: "$85", note: "Tab closed", lost: [1, 3] },
     { value: "$64" }
   ];
+  if (BN) ["৳৯৯০", "৳২,৪৫০", "৳৬৫০", "৳১,৮৫০", "৳১,২৯০"].forEach(function (value, i) {
+    ORDERS[i].value = value;
+    if (ORDERS[i].note) ORDERS[i].note = i === 1 ? "অ্যাড ব্লকার চালু" : "পেজ বন্ধ করে দিয়েছে";
+  });
   var NUMBERS = { before: { meta: 94, gap: "22%" }, after: { meta: 118, gap: "2%" } };
   var LABELS = {
     before: "Example with browser pixels: five orders leave your store. Ad blockers and closed tabs stop some, so Meta Ads, Google Ads, TikTok Ads and GA4 each receive four of five.",
     after: "Example with Tagioo: the same five orders go through your Tagioo server. Meta Ads, Google Ads, TikTok Ads and GA4 each receive all five."
+  };
+  if (BN) LABELS = {
+    before: "উদাহরণ, শুধু পিক্সেল: আপনার স্টোরে পাঁচটা অর্ডার আসে। অ্যাড ব্লকার থাকলে বা পেজ বন্ধ করে দিলে কিছু হিসাব আটকে যায়, তাই Meta, Google, TikTok আর GA4 প্রত্যেকে পাঁচটার মধ্যে চারটা পায়।",
+    after: "উদাহরণ, Tagioo সহ: একই পাঁচটা অর্ডারের হিসাব Tagioo সার্ভার থেকে যায়। Meta, Google, TikTok আর GA4 প্রত্যেকে পাঁচটাই পায়।"
   };
 
   // Milliseconds. STEP is long enough for one order to land or drop before the next one
@@ -120,7 +130,7 @@
   function render(t) {
     var last = ORDERS.length - 1;
     var k = Math.min(Math.floor(t / STEP), last), u = t - k * STEP;
-    setText(orderValue, "Order " + ORDERS[k].value);
+    setText(orderValue, (BN ? "অর্ডার " : "Order ") + ORDERS[k].value);
     setText(orderNote, ORDERS[k].note || "");
     setClass(store, "is-hit", u < FLASH);
     setClass(hub, "is-hit", u >= TRUNK && u < TRUNK + FLASH);
@@ -172,13 +182,13 @@
   function count(to) {
     cancelAnimationFrame(countRaf);
     if (!metaEl) return;
-    if (reduce) { shown = to; metaEl.textContent = to; return; }
+    if (reduce) { shown = to; metaEl.textContent = num(to); return; }
     var from = shown, start = 0;
     (function tick(now) {
       if (now && !start) start = now;
       var p = start ? Math.min((now - start) / 700, 1) : 0;
       shown = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
-      metaEl.textContent = shown;
+      metaEl.textContent = num(shown);
       if (p < 1) countRaf = requestAnimationFrame(tick);
     })();
   }
@@ -187,13 +197,13 @@
     flow.setAttribute("aria-label", LABELS[next]);
     buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set") === next)); });
     count(NUMBERS[next].meta);
-    if (gapEl) gapEl.textContent = NUMBERS[next].gap;
+    if (gapEl) gapEl.textContent = num(NUMBERS[next].gap);
   }
   function setPaused(on) {
     paused = on;
     if (!pauseBtn) return;
     setClass(pauseBtn, "is-paused", on);
-    pauseBtn.setAttribute("aria-label", on ? "Play animation" : "Pause animation");
+    pauseBtn.setAttribute("aria-label", BN ? (on ? "অ্যানিমেশন চালান" : "অ্যানিমেশন থামান") : on ? "Play animation" : "Pause animation");
   }
   buttons.forEach(function (b) {
     b.addEventListener("click", function () {

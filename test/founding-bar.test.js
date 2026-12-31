@@ -20,3 +20,9 @@ test("founding bar skips pages that already have one, have no body, or when disa
   assert.equal(foundingBarEnabled({ TAGIOO_FOUNDING_BAR: "off" }), false);
   assert.equal(foundingBarEnabled({}), true);
 });
+
+test("the bar shows the Bangladesh offer to Bangladesh only", () => {
+  const bd = withFoundingBar("<body></body>", true, { bdOffer: true });
+  assert.match(bd, /<strong>৳499 first month<\/strong><span class="fo-bar-more"> on Starter<\/span>/);
+  assert.doesNotMatch(withFoundingBar("<body></body>"), /৳/);
+});

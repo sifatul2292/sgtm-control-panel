@@ -1,13 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import vm from "node:vm";
 import { applyMarketingContent, parseVideoUrl } from "../marketing-content.js";
+import { renderMarketingRegion } from "../marketing-region.js";
 import { FUNNEL_EVENTS, funnelEventId, gtmLoaderBase, isSameOriginPost, parseFunnelEvent, withFirstPartyGtm } from "../founding-funnel.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stored = JSON.parse(read("../content/marketing.json"));
 const page = read("../public/founding.html");
+const bangla = read("../public/founding-bd.html");
 const booked = read("../public/founding-booked.html");
 const rendered = applyMarketingContent(page, stored);
 const ID = "3F2504E0-4F89-41D3-9A0C-0305E82C3301";
@@ -126,4 +128,86 @@ test("plan cards show the same limits as the pricing page", () => {
     const short = limits.replace(",000,000", "M").replace(",000", "K").replace(" a month", "");
     short.split(" · ").forEach((limit) => assert.ok(card.includes(`>${limit}<`), `${plan}: ${limit}`));
   }
+});
+
+test("the Bangla page sells one plan at ৳499 and keeps every hook the scripts need", () => {
+  const html = applyMarketingContent(bangla, { founding: { ...stored.founding, EXPLAINER_VIDEO_URL: "" } });
+  assert.match(html, /<html lang="bn"/);
+  assert.equal(html.includes("<!-- tagioo:"), false);
+  assert.deepEqual([...html.matchAll(/name="plan" value="(\w+)"/g)].map((m) => m[1]), ["Starter"]);
+  // Two months, with setup, is the main choice. The script writes the same label.
+  assert.match(html, /অ্যাকাউন্ট খুলে ৳১,৬৯৯ পেমেন্ট করুন/);
+  assert.match(html, /value="bimonthly" checked/);
+  assert.equal((html.match(/name="billingCycle"[^>]* checked/g) || []).length, 1);
+  assert.deepEqual([...html.matchAll(/type="radio" name="billingCycle" value="(\w+)"/g)].map((m) => m[1]), ["bimonthly", "monthly"]);
+  // The free check sits right under the form, then the comparison.
+  const order = ['id="claimPassword"', 'id="check"', 'id="compare"', 'id="before-after"', 'id="proof"', 'id="switch"', 'id="price"'].map((mark) => html.indexOf(mark));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.ok(order[0] > 0);
+  // Prices: only what a Shopify store pays on its Shopify bill, and Stape's own prices, are in dollars.
+  assert.deepEqual([...new Set(html.match(/(?:US)?\$\d+(?:,\d{3})*/g))].sort(), ["$1,100", "$17", "$20", "US$12", "US$3"]);
+  assert.doesNotMatch(html, /Paddle|coming soon|Play video/);
+  assert.match(html, /data-founding-page="\/foundingbd"/);
+  assert.match(html, /<b>আগে কথা বলতে চান\?<\/b>[\s\S]{0,900}>WhatsApp করুন<\/a>/);
+  // The number people read is the one the button opens.
+  const shown = html.match(/০১৯\d*[০-৯-]+/)[0].replace(/\D/g, (d) => "০১২৩৪৫৬৭৮৯".includes(d) ? "০১২৩৪৫৬৭৮৯".indexOf(d) : "");
+  assert.ok(stored.founding.WHATSAPP_URL_BD.includes(`+88${shown}?`), shown);
+  // The free check opens the checker with the address filled in (?url=).
+  assert.match(html, /<form action="\/website-tracking-checker" method="get"[\s\S]*?name="url"/);
+  // founding.js and founding-checkout.js look these up by id.
+  const ids = [...page.matchAll(/\sid="(claim[A-Za-z]*|claim-form|beforeAfter|shot-(?:tab-)?\d)"/g)].map((m) => m[1]);
+  for (const id of [...ids, "claimShopify", "bdOffer"]) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of html.matchAll(/\sid="([^"]+)"/g)) assert.equal(html.split(` id="${id[1]}"`).length, 2, `one #${id[1]}`);
+  assert.equal(page.includes("৳") || page.includes("bdOffer"), false);
+  const video = applyMarketingContent(bangla, { founding: { EXPLAINER_VIDEO_URL: "https://youtu.be/496jgAE1MUQ" } });
+  assert.match(video, /aria-label="ভিডিও দেখুন: Tagioo কীভাবে কাজ করে"/);
+});
+
+test("the Bangla page shows the same Stape prices as /compare", () => {
+  const compare = read("../public/compare.html");
+  for (const price of ["$20/month", "from $1,100", "500,000 requests", "23 December 2026"]) assert.ok(compare.includes(price), price);
+});
+
+test("the Bangla page shows real store screenshots, and says whose they are", () => {
+  const html = readFileSync(new URL("../public/founding-bd.html", import.meta.url), "utf8");
+  const proof = html.slice(html.indexOf('id="proof"'), html.indexOf('id="money"'));
+  assert.match(proof, /আমাদের নিজেদের স্টোর/);
+  const files = [...proof.matchAll(/\/assets\/founding\/(store-[\w-]+\.webp)/g)].map((m) => m[1]);
+  assert.equal(new Set(files).size, 8);
+  for (const file of files) assert.ok(existsSync(new URL(`../public/assets/founding/${file}`, import.meta.url)), file);
+});
+
+test("popup links on the Bangla page still work without the script", () => {
+  const html = readFileSync(new URL("../public/founding-bd.html", import.meta.url), "utf8");
+  const links = [...html.matchAll(/<a\b[^>]*data-pop="[^"]+"[^>]*>/g)].map(([tag]) => tag);
+  assert.equal(links.length, 5);
+  for (const tag of links) {
+    const href = /href="([^"]+)"/.exec(tag)[1], video = /data-video="([\w-]{11})"/.exec(tag)?.[1];
+    assert.match(tag, /target="_blank"/);
+    if (video) assert.equal(href, `https://www.youtube.com/watch?v=${video}`);
+    else assert.ok(existsSync(new URL(`../public${href.split("?")[0]}`, import.meta.url)), href);
+    if (href.includes(".mp4")) assert.ok(existsSync(new URL(`../public${href.split("?")[0].replace(".mp4", ".vtt")}`, import.meta.url)), "subtitles");
+  }
+});
+
+test("every message the form can show has Bangla text", () => {
+  const script = read("../public/assets/founding-checkout.js");
+  const table = script.slice(script.indexOf("var BANGLA = {"), script.indexOf("function say("));
+  const code = script.slice(script.indexOf("function say(")).replace(/function loadPaddle[\s\S]*?(?=\/\/ Bangladesh: Tagioo opens)/, "");
+  const shown = [...code.matchAll(/(?:setBusy|showError|say)\("([^"]+)"/g)].map((m) => m[1]).filter((text) => !/payment window didn't load/.test(text));
+  assert.ok(shown.length >= 8);
+  for (const text of shown) assert.ok(table.includes(`"${text}":`), text);
+});
+
+test('the Bangla page keeps every homepage footer link, shows both plugins, and has a way in from other services', () => {
+  const [home, page] = ['landing', 'founding-bd'].map((name) => read(`../public/${name}.html`));
+  const foot = (html) => html.match(/<footer[\s\S]*?<\/footer>/)[0];
+  for (const [, href] of foot(home).matchAll(/href="(\/[^"]*|mailto:[^"]*)"/g)) {
+    if (href !== '/founding') assert.ok(foot(page).includes(`href="${href}"`), href);
+  }
+  assert.match(foot(page), /founding-link whatsapp/);
+  const trust = page.slice(page.indexOf('id="trust"'), page.indexOf('id="inside"'));
+  assert.match(trust, /wordpress\.svg[\s\S]*wordpress\.org\/plugins\/tagioo-for-woocommerce[\s\S]*shopify\.svg[\s\S]*apps\.shopify\.com\/tagioo-tracking/);
+  assert.match(page, /<section class="block" id="switch">/);
+  assert.match(page, /id="bdResult"/);
 });

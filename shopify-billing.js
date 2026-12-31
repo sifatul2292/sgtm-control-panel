@@ -48,7 +48,7 @@ export const SHOPIFY_HANDOVER_MAX_TRIAL_DAYS = 31;
 // cancelled once the merchant approves it. Null when there is nothing to carry.
 export function shopifyHandoverFor(tenant, now = Date.now()) {
   if (!tenant || tenant.plan === "Free" || tenant.paymentStatus !== "paid" || tenant.lifetimeAccess) return null;
-  if (!["paddle", "manual", "bkash", "nagad", ""].includes(String(tenant.paymentProvider || ""))) return null;
+  if (!["paddle", "eps", "manual", "bkash", "nagad", ""].includes(String(tenant.paymentProvider || ""))) return null;
   const paidThrough = Date.parse(tenant.renewalDate || "");
   if (!Number.isFinite(paidThrough) || paidThrough <= now) return null;
   return {

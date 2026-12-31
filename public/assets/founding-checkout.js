@@ -1,5 +1,6 @@
 // /founding: explainer video, inline signup, Paddle checkout on the same page and the
-// confirmation card. Also loaded by /founding/booked for its tracking.
+// confirmation card. On the Bangla page (founding-bd.html, #bdOffer) people pay one month (৳499) or two together
+// (৳1,699, with setup) on the EPS page. Also loaded by /founding/booked for its tracking.
 //
 // Every funnel event gets one UUID. The same ID goes to window.dataLayer (GTM sends the
 // Meta Pixel copy) and to the server (Conversions API copy), so Meta counts one event.
@@ -7,8 +8,36 @@
 // to GA4. The server adds the hashed email, user ID, _fbp and _fbc to its own copy.
 (function () {
   var PAGE = document.body.getAttribute("data-founding-page") || "/founding";
-  var FIRST_MONTH = 3;
+  var BD = Boolean(document.getElementById("bdOffer"));
+  var CURRENCY = BD ? "BDT" : "USD";
+  function twoMonths() { return BD && (document.querySelector("input[name='billingCycle']:checked") || {}).value === "bimonthly"; }
+  function dueNow() { return !BD ? 3 : twoMonths() ? 1699 : 499; }
   var dl = window.dataLayer = window.dataLayer || [];
+  // What the visitor reads, in Bangla for founding-bd.html. Server messages go through say() too.
+  var BANGLA = {
+    "Continue with Shopify": "Shopify দিয়ে শুরু করুন",
+    "Show": "দেখুন", "Hide": "লুকান", "Sign in": "লগ ইন করুন", "Continue": "এগিয়ে যান",
+    "Enter a valid email address.": "ইমেইলটা ঠিকমতো লিখুন।",
+    "Enter a valid Bangladesh mobile number.": "মোবাইল নম্বরটা ঠিকমতো লিখুন, যেমন 01712345678।",
+    "Use a password with at least 8 characters.": "পাসওয়ার্ডে কমপক্ষে ৮টা অক্ষর দিন।",
+    "Creating your account…": "অ্যাকাউন্ট খুলছি…",
+    "Opening secure checkout…": "পেমেন্ট পেজ খুলছে…",
+    "Something went wrong. Please try again.": "একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+    "We couldn't reach Tagioo. Check your connection and try again.": "কানেক্ট হচ্ছে না। ইন্টারনেট ঠিক আছে কি না দেখে আবার চেষ্টা করুন।",
+    "You were signed out.": "আপনি লগ আউট হয়ে গেছেন।",
+    "Sign in to finish": "লগ ইন করে শেষ করুন",
+    "Open my account": "আমার অ্যাকাউন্ট খুলুন",
+    "The payment page didn't open. Please try again.": "পেমেন্ট পেজ খোলেনি। আবার চেষ্টা করুন।",
+    "We couldn't reach the payment page. Nothing was charged. Please try again.": "পেমেন্ট পেজ খোলেনি। কোনো টাকা কাটেনি। আবার চেষ্টা করুন।",
+    "Set up my tracking": "ট্র্যাকিং সেটআপ করুন",
+    "You already have a Tagioo account with this email.": "এই ইমেইল দিয়ে আগেই একটা Tagioo অ্যাকাউন্ট খোলা আছে।",
+    "Too many attempts. Please try again in an hour, or message us.": "অনেকবার চেষ্টা করা হয়েছে। এক ঘণ্টা পর আবার চেষ্টা করুন, বা আমাদের মেসেজ দিন।",
+    "Too many attempts. Please try again later.": "অনেকবার চেষ্টা করা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
+    "Check your details and try again.": "যা লিখেছেন একবার দেখে আবার চেষ্টা করুন।",
+    "The payment page could not be opened. Nothing was charged. Please try again in a minute.": "পেমেন্ট পেজ খোলা যায়নি। কোনো টাকা কাটেনি। এক মিনিট পর আবার চেষ্টা করুন।",
+    "Your store came from the Tagioo Shopify app, so your plan is billed by Shopify.": "আপনি Tagioo-র Shopify অ্যাপ থেকে এসেছেন, তাই টাকা যাবে Shopify বিলের সাথে।"
+  };
+  function say(text) { return BD && BANGLA[text] || text; }
   var emailHash = "";
   function $(id) { return document.getElementById(id); }
 
@@ -45,7 +74,7 @@
   // the Conversions API copy; it is cleared so it can't stick to later events.
   function pushCommerce(event, id, plan, direct, transactionId) {
     push({ ecommerce: null });
-    var ecommerce = { currency: "USD", value: FIRST_MONTH, items: [{ item_id: plan, item_name: "Tagioo " + plan, price: FIRST_MONTH, quantity: 1 }] };
+    var ecommerce = { currency: CURRENCY, value: dueNow(), items: [{ item_id: plan, item_name: "Tagioo " + plan, price: dueNow(), quantity: 1 }] };
     if (transactionId) ecommerce.transaction_id = transactionId;
     var payload = { event: event, event_id: id, plan: plan, content_name: plan, ecommerce: ecommerce };
     if (direct) payload.tagioo_capi_direct = "1";
@@ -174,7 +203,7 @@
 
   // ── Form ──────────────────────────────────────────────
   var card = $("claim-form"), form = $("claimForm"), submit = $("claimSubmit"), errorBox = $("claimError");
-  var email = $("claimEmail"), password = $("claimPassword");
+  var email = $("claimEmail"), phone = $("claimPhone"), password = $("claimPassword"); // phone: Bangla page only
   var account = null;   // { email, plan, platform, paid } once the account exists
   var busy = false;
 
@@ -183,27 +212,44 @@
     var input = value && form.querySelector("input[name='" + name + "'][value='" + value + "']");
     if (input) input.checked = true;
   }
+  // 01712345678, with or without 88 / +880, spaces, dashes or Bangla digits. The server checks it again.
+  function mobile(value) {
+    return /^(\+?88)?01[3-9]\d{8}$/.test(value.replace(/[০-৯]/g, function (d) { return "০১২৩৪৫৬৭৮৯".indexOf(d); }).replace(/[\s().-]/g, ""));
+  }
   function syncPlan() {
     var input = form.querySelector("input[name='plan']:checked");
     [].forEach.call(form.querySelectorAll("[data-plan-monthly]"), function (el) { el.textContent = input.getAttribute("data-monthly"); });
   }
-  function syncPlatform() { document.documentElement.setAttribute("data-mode", choice("storePlatform")); }
-  function label() { return account ? "Pay $3 for my first month" : "Create account & pay $3"; }
+  // A Shopify store in Bangladesh pays Shopify's price in the Shopify app, not taka here.
+  function viaShopify() { return BD && !account && choice("storePlatform") === "shopify"; }
+  function syncPlatform() {
+    document.documentElement.setAttribute("data-mode", choice("storePlatform"));
+    if (!BD) return;
+    card.setAttribute("data-pay", viaShopify() ? "shopify" : "eps");
+    $("claimShopify").hidden = !viaShopify();
+    showError("");
+    setBusy("");
+  }
+  function label() {
+    if (viaShopify()) return say("Continue with Shopify");
+    if (BD) return (account ? "" : "অ্যাকাউন্ট খুলে ") + (twoMonths() ? "৳১,৬৯৯" : "৳৪৯৯") + " পেমেন্ট করুন";
+    return account ? "Pay $3 for my first month" : "Create account & pay $3";
+  }
   function setBusy(text) {
     busy = Boolean(text);
     submit.disabled = busy;
-    submit.textContent = text || label();
+    submit.textContent = text ? say(text) : label();
   }
   // input: the field that is wrong. The message goes under it, because on a phone the
   // keyboard covers the space above the button.
   function showError(text, link, linkText, input) {
     if (input) input.closest(".fo-field").appendChild(errorBox);
     else submit.parentNode.insertBefore(errorBox, submit);
-    errorBox.textContent = text || "";
+    errorBox.textContent = say(text || "");
     if (text && link) {
       var a = document.createElement("a");
       a.href = link;
-      a.textContent = linkText;
+      a.textContent = say(linkText);
       errorBox.appendChild(document.createTextNode(" "));
       errorBox.appendChild(a);
     }
@@ -212,19 +258,20 @@
 
   var params = new URLSearchParams(location.search);
   pick("plan", ["Starter", "Pro", "Enterprise"].filter(function (p) { return p.toLowerCase() === String(params.get("plan")).toLowerCase(); })[0]);
-  pick("storePlatform", ["shopify", "woocommerce"].filter(function (p) { return p === String(params.get("platform")).toLowerCase(); })[0]);
+  pick("storePlatform", ["shopify", "woocommerce"].filter(function (p) { return p === String(params.get("platform")).toLowerCase(); })[0] || (BD ? "woocommerce" : ""));
   syncPlan();
   syncPlatform();
   form.addEventListener("change", function (event) {
     if (event.target.name === "plan") syncPlan();
     if (event.target.name === "storePlatform") syncPlatform();
+    if (event.target.name === "billingCycle" && !busy) setBusy(""); // new amount on the button
   });
-  form.addEventListener("focusin", function () { loadPaddle().catch(function () {}); }, { once: true });
+  form.addEventListener("focusin", function () { if (!BD) loadPaddle().catch(function () {}); }, { once: true });
   email.addEventListener("change", function () { hashEmail(email.value); });
   $("claimShow").addEventListener("click", function () {
     var show = password.type === "password";
     password.type = show ? "text" : "password";
-    this.textContent = show ? "Hide" : "Show";
+    this.textContent = say(show ? "Hide" : "Show");
     this.setAttribute("aria-pressed", String(show));
   });
   // Buttons that jump to the form put the cursor in it, except on phones, where the
@@ -240,7 +287,9 @@
     card.setAttribute("data-state", "pay");
     $("claimFields").hidden = true;
     $("claimAccount").hidden = false;
-    $("claimAccount").textContent = "Your account is ready" + (account.email ? " (" + account.email + ")" : "") + ". Pay $3 to start your first month.";
+    var who = account.email ? " (" + account.email + ")" : "";
+    $("claimAccount").textContent = BD ? "আপনার অ্যাকাউন্ট রেডি" + who + "। এবার পেমেন্ট করলেই চালু হয়ে যাবে।"
+      : "Your account is ready" + who + ". Pay $3 to start your first month.";
     setBusy("");
   }
 
@@ -249,16 +298,18 @@
     if (busy) return;
     showError("");
     if (account) { resume(true); return; }
+    if (viaShopify()) { window.location.href = "/shopify"; return; }
     var bad = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? [email, "Enter a valid email address."]
+      : phone && !mobile(phone.value) ? [phone, "Enter a valid Bangladesh mobile number."]
       : password.value.length < 8 ? [password, "Use a password with at least 8 characters."] : null;
-    [email, password].forEach(function (input) { input.setAttribute("aria-invalid", String(Boolean(bad) && bad[0] === input)); });
+    [email, phone, password].forEach(function (input) { if (input) input.setAttribute("aria-invalid", String(Boolean(bad) && bad[0] === input)); });
     if (bad) { showError(bad[1], "", "", bad[0]); bad[0].focus(); return; }
 
     var plan = choice("plan"), platform = choice("storePlatform");
     setBusy("Creating your account…");
-    loadPaddle().catch(function () {});
+    if (!BD) loadPaddle().catch(function () {});
     hashEmail(email.value);
-    post("/api/public/founding/signup", { email: email.value.trim(), password: password.value, plan: plan, platform: platform, event_id: uuid(), company: $("claimCompany").value })
+    post("/api/public/founding/signup", { email: email.value.trim(), phone: phone ? phone.value : "", password: password.value, plan: plan, cycle: choice("billingCycle"), platform: platform, event_id: uuid(), company: $("claimCompany").value })
       .then(function (response) { return response.json().then(function (data) { return { status: response.status, data: data }; }); })
       .then(function (result) {
         var data = result.data;
@@ -289,7 +340,7 @@
   function resume(open) {
     var plan = choice("plan");
     if (open) setBusy("Opening secure checkout…");
-    return post("/api/public/founding/checkout", open ? { plan: plan } : {})
+    return post("/api/public/founding/checkout", open ? { plan: plan, cycle: choice("billingCycle") } : {})
       .then(function (response) { return response.json().then(function (data) { return { status: response.status, data: data }; }); })
       .then(function (result) {
         var data = result.data;
@@ -310,12 +361,13 @@
           if (open) showError(data.error || "Something went wrong. Please try again.", data.url, "Open my account");
           return;
         }
-        account = { email: data.email || (account && account.email) || "", plan: data.active ? data.plan : plan, platform: data.platform || (account && account.platform) || "", paid: Boolean(data.active) };
+        account = { email: data.email || (account && account.email) || "", plan: data.active ? data.plan : plan, platform: data.platform || (account && account.platform) || "", paid: Boolean(data.active), setup: data.setup };
         save("localStorage", "tagioo-founding", account);
         pick("storePlatform", account.platform);
         syncPlatform();
         if (data.active) { showDone(true); return; }
         if (!open && data.checkout) { pick("plan", data.checkout.plan); syncPlan(); }
+        if (!open && data.eps) pick("billingCycle", data.cycle);
         showPayStep();
         if (open) openCheckout(data);
       })
@@ -341,7 +393,32 @@
     return paddleScript;
   }
 
+  // Bangladesh: Tagioo opens an EPS payment and the visitor leaves for the EPS page. The
+  // plan and the purchase event are handled on the server once EPS confirms the money.
+  function openEps(data) {
+    // ৳499 isn't available for this account: /checkout states the price that is.
+    if (!data.eps) { window.location.href = "/checkout"; return; }
+    setBusy("Opening secure checkout…");
+    var plan = choice("plan"), key = "tagioo-ic:eps:" + (data.userId || "") + ":" + plan + ":" + dueNow();
+    if (!load("sessionStorage", key)) {
+      save("sessionStorage", key, 1);
+      pushCommerce("begin_checkout", track("InitiateCheckout"), plan, data.capiDirect);
+    }
+    post("/api/customer/eps-checkout", { kind: "plan" })
+      .then(function (response) { return response.json(); })
+      .then(function (result) {
+        if (result.redirectUrl) { window.location.href = result.redirectUrl; return; }
+        setBusy("");
+        showError((result.errors || ["The payment page didn't open. Please try again."]).join(" "));
+      })
+      .catch(function () {
+        setBusy("");
+        showError("We couldn't reach the payment page. Nothing was charged. Please try again.");
+      });
+  }
+
   function openCheckout(data) {
+    if (BD) { openEps(data); return; }
     // $3 isn't available for this account: /checkout states the price that is.
     if (!data.checkout) { window.location.href = "/checkout"; return; }
     current = { checkout: data.checkout, direct: data.capiDirect };
@@ -400,7 +477,9 @@
     $("claimDone").hidden = false;
     card.setAttribute("aria-labelledby", "claimDoneTitle");
     $("claimDone").querySelector("[data-done-plan]").textContent = account.plan;
-    [].forEach.call(document.querySelectorAll("a[href='#claim-form']"), function (link) { link.textContent = "Set up my tracking"; });
+    // One month: the customer follows the guide. Two months: the setup call is included.
+    if (BD) card.setAttribute("data-setup", account.setup ? "call" : "guide");
+    [].forEach.call(document.querySelectorAll("a[href='#claim-form']"), function (link) { link.textContent = say("Set up my tracking"); });
     if (!active) waitForPlan(Date.now());
   }
   function waitForPlan(started) {
@@ -421,6 +500,9 @@
         });
     })();
   }
+
+  // Browser "back" from the EPS page restores this page with its button still busy.
+  window.addEventListener("pageshow", function (event) { if (BD && event.persisted) setBusy(""); });
 
   // Back on the page with an account made here: continue where it stopped.
   account = load("localStorage", "tagioo-founding");

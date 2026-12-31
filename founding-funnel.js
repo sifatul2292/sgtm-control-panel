@@ -18,7 +18,7 @@ export const FUNNEL_EVENTS = {
   Schedule: { contentName: FOUNDING_CONTENT_NAME },
   InitiateCheckout: { needsAccount: true }
 };
-const FUNNEL_PAGES = ["/founding", "/founding/booked"];
+const FUNNEL_PAGES = ["/founding", "/founding/booked", "/foundingbd"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 // Browser and server copies of one event share this ID, so Meta counts them once.

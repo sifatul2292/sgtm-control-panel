@@ -13,15 +13,16 @@ function context() {
   const ctx = vm.createContext({
     tagiooCapiDirect: () => true,
     requiresShopifyBilling,
+    epsAvailableFor: () => false,
     config: { paddleClientToken: "test_token", paddleApiKey: "sandbox_key", paddleWebhookSecret: "secret", paddlePriceIds: { Starter: "pri_starter", Pro: "pri_pro", Enterprise: "pri_enterprise" }, paddleEnv: "sandbox" },
     paddleUsdMonthly: { Starter: 30, Pro: 50, Enterprise: 100 },
-    escapeHtml: String, gtmHead: () => "", gtmNoscript: () => "",
+    escapeHtml: String, gtmHead: () => "", gtmNoscript: () => "", offerPeriod: () => "first month",
     billingCycleConfig: { monthly: { months: 1 }, yearly: { months: 12 } }
   });
   vm.runInContext(["paddleCatalogReady", "paddleCheckoutConfigFor", "checkoutPage"].map(helper).join("\n"), ctx);
   return ctx;
 }
-test("USD checkout is available regardless of country, preserving BD local prices", () => {
+test("while EPS is off, USD checkout is available regardless of country, preserving BD local prices", () => {
   const ctx = context();
   for (const country of ["BD", "US", "OTHER", ""]) {
     const paddle = ctx.paddleCheckoutConfigFor({ country, pendingPlan: "Pro", pendingInvoiceNo: "invoice", id: "tenant" });
@@ -38,6 +39,21 @@ test("USD checkout is available regardless of country, preserving BD local price
     }
     for (const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(script[1]);
   }
+});
+test("with EPS on, Bangladesh pays in taka and only other countries get Paddle", () => {
+  const ctx = context();
+  ctx.epsAvailableFor = (tenant) => tenant.country === "BD";
+  ctx.currencyForCountry = (country) => (country === "BD" ? "BDT" : "USD");
+  vm.runInContext(helper("billingCurrencyForTenant"), ctx);
+  const checkout = (country) => ctx.paddleCheckoutConfigFor({ country, pendingPlan: "Starter", id: "tenant" });
+  assert.equal(checkout("BD").enabled, false);
+  assert.equal(checkout("US").enabled, true);
+  assert.equal(ctx.billingCurrencyForTenant({ plan: "Free", country: "BD" }), "BDT");
+  assert.equal(ctx.billingCurrencyForTenant({ plan: "Free", country: "US" }), "USD");
+  const html = ctx.checkoutPage({ instructions: { plan: "Starter", amount: 499, monthlyAfter: 1200, billingCycle: "monthly", eps: true }, paddle: checkout("BD") });
+  assert.match(html, /৳499<small>first month, then ৳1,200\/mo</);
+  assert.match(html, /Pay ৳499<\/button>/);
+  assert.doesNotMatch(html, /coPayCard|paddle\.js|id="checkoutForm"/);
 });
 test("missing Paddle configuration or unmapped plan keeps manual checkout", () => {
   const ctx = context();

@@ -163,6 +163,7 @@ async function runSignup(input) {
     planResourceProfiles: { Free: {}, Starter: {}, Pro: {}, Enterprise: {} },
     planRankFor: (value) => ["Free", "Starter", "Pro", "Enterprise"].indexOf(value),
     computeCycleAmount: () => 2900,
+    EXTRA_CONTAINER_PRICE: 1200,
     nextInvoiceNo: () => "test-INV001",
     paymentInstructionsFor: (tenant) => ({ amount: tenant.pendingAmount, invoiceNo: tenant.pendingInvoiceNo }),
     input: { fullName: "Shopify Merchant", email: "merchant@example.invalid", phone: "0000000000", passwordHash: "test-hash", ...input },
@@ -256,6 +257,11 @@ test("Shopify workspace email leads with the founding $3 first month", async () 
   assert.doesNotMatch(email.bodyHtml, /bKash|Nagad|Paddle|card/i);
 });
 
+test("Shopify workspace email shows the lower Starter price of a store in Bangladesh", async () => {
+  const email = await renderShopifyWorkspaceEmail("owner@example.com", "", "review-store.myshopify.com", { firstMonthUsd: 3, monthlyUsd: { Starter: 12 } }, "");
+  assert.match(email.bodyHtml, /Starter \$12, Pro \$50 or Enterprise \$100 a month/);
+});
+
 test("Shopify workspace email asks for a reply when no booking link is set", async () => {
   const email = await renderShopifyWorkspaceEmail("owner@example.com", "", "review-store.myshopify.com", { firstMonthUsd: 3 }, "");
   assert.match(email.bodyHtml, /Welcome, there!/);
@@ -288,6 +294,7 @@ test("Shopify workspaces never receive Tagioo's manual invoices or payment numbe
     getTenantContainers: () => [],
     listPayments: () => [],
     paymentInstructionsFor: () => null,
+    config: {}, epsAvailableFor: () => false,
     paymentSettings: () => ({ bkashNumber: "01700000000", nagadNumber: "01800000000" }),
     resourceProfileForPlan: () => ({ monthlyRequestLimit: 2000000, containerLimit: 3, domainLimit: 2 }),
     EXTRA_CONTAINER_PRICE: 1200,

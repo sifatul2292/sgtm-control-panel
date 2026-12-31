@@ -34,7 +34,8 @@ export function foundingBarEnabled(env = process.env) {
 
 // Adds the banner right after <body>. Pages that opt out, already have one or have
 // no <body> tag are returned unchanged.
-export function withFoundingBar(html, enabled = true) {
+// bdOffer: visitors in Bangladesh get their own offer (marketing-region.js).
+export function withFoundingBar(html, enabled = true, { bdOffer = false } = {}) {
   if (!enabled || html.includes('class="fo-bar"') || /<body\b[^>]*\sdata-no-founding-bar\b/i.test(html)) return html;
   let done = false;
   const out = html.replace(/<body\b([^>]*)>/i, (_, attrs) => {
@@ -42,7 +43,7 @@ export function withFoundingBar(html, enabled = true) {
     const withClass = /\bclass="/.test(attrs)
       ? attrs.replace(/\bclass="([^"]*)"/, (m, c) => `class="${c ? `${c} ` : ""}has-fo-bar"`)
       : `${attrs} class="has-fo-bar"`;
-    return `<body${withClass}>\n${BAR_HTML}`;
+    return `<body${withClass}>\n${bdOffer ? BAR_HTML.replace("$3 first month", "৳499 first month").replace(" on any plan + free setup", " on Starter").replace('href="/founding"', 'href="/foundingbd"') : BAR_HTML}`;
   });
   return done ? out : html;
 }

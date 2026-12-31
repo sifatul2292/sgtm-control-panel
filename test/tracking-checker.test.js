@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeScanUrl, isPublicAddress, resolveScanAddress, fetchScanPage, scriptUrls, extractGtmData, analyzeGtmContainer, parseShopifyPixels, codeOnly, buildReport, parseMetaPixelConfig } from '../tracking-checker.js';
+import { normalizeScanUrl, isPublicAddress, resolveScanAddress, fetchScanPage, scriptUrls, extractGtmData, analyzeGtmContainer, parseShopifyPixels, codeOnly, buildReport, parseMetaPixelConfig, takeScanSlot } from '../tracking-checker.js';
 
 test('URL boundary rejects credentials, unusual protocols/ports, local names and alternate loopback representations', () => {
   assert.equal(normalizeScanUrl('example.com/path#fragment').href, 'https://example.com/path');
@@ -186,4 +186,15 @@ test('Shopify app pixels reveal TikTok and Pinterest; other ad platforms get a l
   assert.deepEqual(byKey.adroll.ids, ['X4HI56CNMJAD7FBFQ3RH35']);
   assert.equal(r.issues.find(i => i.id === 'browser-only-pinterest').severity, 'low');
   assert.ok(!r.issues.some(i => i.id === 'browser-only-adroll'));
+});
+
+test('a fourth scan waits for a free slot, and gives up only after its waiting time', async () => {
+  const held = await Promise.all([takeScanSlot(), takeScanSlot(), takeScanSlot()]);
+  await assert.rejects(takeScanSlot(0), { status: 503 });
+  const fourth = takeScanSlot(5000);
+  held[0]();
+  held[0](); // releasing twice must not free a second slot
+  const release = await fourth;
+  await assert.rejects(takeScanSlot(0), { status: 503 });
+  [release, held[1], held[2]].forEach((done) => done());
 });

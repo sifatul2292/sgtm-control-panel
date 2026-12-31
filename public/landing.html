@@ -71,7 +71,7 @@
           <button class="btn btn-fill" type="submit">Check my store</button>
         </form>
         <p class="fine mute">Free and takes about 10 seconds. No email needed.</p>
-        <div class="row"><a class="btn" href="/signup?plan=Starter&amp;cycle=monthly">Get started for $3</a><span class="fine mute">First month, then from $30 a month. <a href="/signup">Or start free</a>, no card needed.</span></div>
+        <div class="row"><a class="btn" href="/signup?plan=Starter&amp;cycle=monthly">Get started for $3</a><span class="fine mute">First month<span data-bd-offer> on Starter</span>, then <span data-no-bd-offer>from $30</span><span data-bd-offer>৳1,200</span> a month. <a href="/signup">Or start free</a>, no card needed.</span></div>
         <p class="hero-help"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg><span><b>We set it up with you, free.</b> Every paid plan includes a setup call.</span></p>
         </div>
         <figure class="miss">
@@ -192,7 +192,7 @@
     <section class="block" id="security">
       <h2>How we handle your customers&rsquo; data</h2>
       <p>Orders pass through Tagioo on the way to your ad platforms. This is what happens to them.</p>
-      <dl class="card pad facts"><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-server"/></svg></span><dt>Your own tracking server</dt><dd>It runs separately from every other customer's, and access controls keep workspaces apart.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pulse"/></svg></span><dt>Checked every five minutes</dt><dd>On every plan. If your tracking server stops, our watchdog restarts it and alerts our team.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span><dt>Encrypted</dt><dd>Tracking domains run on HTTPS. Account records and their backups are encrypted with AES-256.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hash"/></svg></span><dt>Scrambled before it leaves</dt><dd>Emails and phone numbers are turned into a code (SHA-256 hashed) before they go to Meta or TikTok.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ban"/></svg></span><dt>Never sold</dt><dd>We don't sell your data or your customers' data, or use your events for advertising.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><dt>No card numbers stored</dt><dd>Paddle or Shopify handles card payments. We never store a full card number.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span><dt>Your accounts stay yours</dt><dd>Tags live in your own Google Tag Manager. Your ad accounts never change hands.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></span><dt>Deleted when you leave</dt><dd>Service data is scheduled for deletion after a 14-day recovery period.</dd></div></dl>
+      <dl class="card pad facts"><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-server"/></svg></span><dt>Your own tracking server</dt><dd>It runs separately from every other customer's, and access controls keep workspaces apart.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pulse"/></svg></span><dt>Checked every five minutes</dt><dd>On every plan. If your tracking server stops, our watchdog restarts it and alerts our team.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span><dt>Encrypted</dt><dd>Tracking domains run on HTTPS. Account records and their backups are encrypted with AES-256.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hash"/></svg></span><dt>Scrambled before it leaves</dt><dd>Emails and phone numbers are turned into a code (SHA-256 hashed) before they go to Meta or TikTok.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ban"/></svg></span><dt>Never sold</dt><dd>We don't sell your data or your customers' data, or use your events for advertising.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg></span><dt>No card numbers stored</dt><dd><span data-no-bd-offer>Paddle</span><span data-bd-offer>EPS</span> or Shopify handles card payments. We never store a full card number.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span><dt>Your accounts stay yours</dt><dd>Tags live in your own Google Tag Manager. Your ad accounts never change hands.</dd></div><div><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></span><dt>Deleted when you leave</dt><dd>Service data is scheduled for deletion after a 14-day recovery period.</dd></div></dl>
       <a class="more" href="/privacy">Read the privacy policy</a>
     </section>
 
@@ -209,7 +209,7 @@
     <!-- ── PRICING ────────────────────────────────────────────── -->
     <section class="block" id="pricing">
       <div class="top"><div>
-        <h2><span data-intl-only>$3 for your first month, on any plan</span><span data-bd-only>Pick a plan for your store&rsquo;s size</span></h2>
+        <h2><span data-intl-only>$3 for your first month, on any plan</span><span data-bd-only data-no-bd-offer>Pick a plan for your store&rsquo;s size</span><span data-bd-offer>৳499 for your first month on Starter</span></h2>
         <p>Every plan includes a free setup call, your own tracking server and ready-made tags for Meta, Google Ads, TikTok and GA4.</p>
         <div id="pricingCurrencySwitch" class="pricing-switch">In Bangladesh? <a href="/bd?next=/#pricing">See local BDT pricing</a></div>
       </div></div>
@@ -261,7 +261,8 @@
           </article>
       </div>
       <div class="pricing-footer">
-        <p data-bd-only>Local prices in BDT. Pay manually via <strong>bKash</strong> or <strong>Nagad</strong>; payment is reviewed before activation. USD monthly card subscriptions are also available through Paddle.</p>
+        <p data-bd-offer>Prices in BDT, paid with bKash, Nagad or card on the secure EPS page. Nothing is charged automatically: we remind you before each renewal. The ৳499 first month is for the first 25 stores in Bangladesh, on monthly Starter. Shopify app stores are billed by Shopify in USD.</p>
+        <p data-bd-only data-no-bd-offer>Local prices in BDT. Pay manually via <strong>bKash</strong> or <strong>Nagad</strong>; payment is reviewed before activation. USD monthly card subscriptions are also available through Paddle.</p>
         <p id="pricingFooterNote" data-intl-only>The $3 first month is for our first 25 stores. You pay it at card checkout. From month two, the monthly price shown is charged automatically through Paddle, plus applicable taxes, until you cancel. Bangladesh customers can also choose local BDT payment.</p>
         <p id="pricingCycleNote" hidden>Local BDT plans also offer longer billing cycles. <a href="/pricing">See local plan details</a></p>
         <p><a href="/pricing">Full plan details and billing questions</a>. Need a custom plan? <a href="mailto:hello@tagioo.com" data-intl-only>Email hello@tagioo.com</a><a href="https://wa.me/+8801990208987" target="_blank" rel="noopener" data-bd-only>Contact us on WhatsApp</a></p>
@@ -319,7 +320,8 @@
           </details>
           <details class="faq-item">
             <summary>How do I pay, and can I cancel?</summary>
-            <p>Pay by card through Paddle, or on your Shopify bill if you use our Shopify app. <span data-bd-only>In Bangladesh you can also pay in BDT with bKash or Nagad, and we review that payment before your plan starts. </span>Card and Shopify plans renew every month until you cancel, and you can cancel anytime. The free plan needs no card.</p>
+            <p data-bd-offer>Pay with bKash, Nagad or a card on the secure EPS page, or on your Shopify bill if you use our Shopify app. We remind you before each renewal. The free plan needs no card.</p>
+            <p data-no-bd-offer>Pay by card through Paddle, or on your Shopify bill if you use our Shopify app. <span data-bd-only>In Bangladesh you can also pay in BDT with bKash or Nagad, and we review that payment before your plan starts. </span>Card and Shopify plans renew every month until you cancel, and you can cancel anytime. The free plan needs no card.</p>
           </details>
           <details class="faq-item">
             <summary>What happens to my customers&rsquo; data?</summary>
@@ -331,7 +333,7 @@
     <!-- ── CLOSE ──────────────────────────────────────────────── -->
     <section class="talk">
       <h2>Show your ads the sales they&rsquo;re missing</h2>
-      <p>Your first month is $3, and we set it up with you for free.</p>
+      <p>Your first month<span data-bd-offer> on Starter</span> is $3, and we set it up with you for free.</p>
       <div class="row"><a class="btn btn-fill" href="/signup?plan=Starter&amp;cycle=monthly">Get started for $3</a><a class="btn btn-dim" href="https://wa.me/+8801990208987" target="_blank" rel="noopener" data-bd-only>Chat on WhatsApp</a><a class="btn btn-dim" href="mailto:hello@tagioo.com" data-intl-only><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg>hello@tagioo.com</a></div>
       <div class="mark"><a href="https://apps.shopify.com/tagioo-tracking" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg>Shopify App Store</a><a href="https://wordpress.org/plugins/tagioo-for-woocommerce/" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg>WordPress.org</a><a href="https://www.youtube.com/@tagiootracking" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tube"/></svg>YouTube</a></div>
     </section>
@@ -370,6 +372,19 @@
         6:  { id: "semiannual", disc: 0.20, unit: "/month" },
         12: { id: "yearly",     disc: 0.25, unit: "/month" }
       };
+      // Bangladesh offer (marketing-region.js adds data-first-month): Starter's first month.
+      const showFirstMonth = (card, on) => {
+        if (!card.dataset.firstMonth) return;
+        const find = (name) => card.querySelector(`[data-${name}]`);
+        const monthly = bt(Number(card.dataset.monthly));
+        find("regular-price").hidden = !on;
+        find("plan-cta").textContent = on ? `Get started for ${bt(Number(card.dataset.firstMonth))}` : "Start Starter";
+        if (!on) return;
+        find("regular-price").textContent = monthly;
+        find("price-display").textContent = bt(Number(card.dataset.firstMonth));
+        find("price-unit").textContent = "first month";
+        find("cycle-note").textContent = `Then ${monthly}/month`;
+      };
       const bt = (n) => "৳" + Math.round(n).toLocaleString();
       document.querySelectorAll(".billing-tab").forEach((tab) => {
         tab.addEventListener("click", () => {
@@ -401,6 +416,7 @@
                 noteEl.textContent = `Billed ${bt(total)} ${span}`;
               }
             }
+            showFirstMonth(card, months === 1);
           });
         });
       });
@@ -409,7 +425,8 @@
       fetch("/api/geo").then(r => r.json()).then(({ currency }) => {
         if (currency !== "BDT") return;
         const switchEl = document.getElementById("pricingCurrencySwitch");
-        if (switchEl) switchEl.innerHTML = 'Prefer card checkout? <a href="/global?next=/pricing">See USD monthly pricing →</a>';
+        const epsOnly = [...document.querySelectorAll(".pricing-card[data-monthly]")].some((card) => card.dataset.firstMonth);
+        if (switchEl) switchEl.innerHTML = (epsOnly ? "Not in Bangladesh?" : "Prefer card checkout?") + ' <a href="/global?next=/pricing">See USD monthly pricing →</a>';
         const toggle = document.getElementById("billingToggle");
         if (toggle) toggle.style.display = "";
         const cycleNote = document.getElementById("pricingCycleNote");
@@ -425,6 +442,7 @@
           if (noteEl) noteEl.textContent = "";
           const cta = card.querySelector("[data-plan-cta]");
           if (cta) cta.textContent = "Start " + new URL(cta.href).searchParams.get("plan");
+          showFirstMonth(card, true);
         });
         const freePrice = document.querySelector('[data-usd="0"]');
         if (freePrice) freePrice.textContent = bt(0);

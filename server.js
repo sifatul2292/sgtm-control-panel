@@ -21,13 +21,14 @@ import { appendProtectedDataAudit } from "./protected-data-audit.js";
 import { staffPasswordPolicyErrors } from "./staff-password-policy.js";
 import { findPaddleTenantIndex, foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
 import { openPaddleInbox } from "./paddle-inbox.js";
+import { BD_OFFER, bdMobile, bdOfferAmount, bdOfferPublic, createEpsClient, epsAllowedForTenant, epsConfigFromEnv, epsTransactionId, openEpsCheckouts } from "./eps-billing.js";
 import { withSiteChrome } from "./auth-chrome.js";
 import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
 import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
 import { attachEventHistory, archiveEventHistory } from "./history-archive.js";
 import { FOUNDING_PLANS, FOUNDING_PLATFORMS, funnelEventId, gtmLoaderBase, isSameOriginPost, nameFromEmail, parseFunnelEvent, withFirstPartyGtm } from "./founding-funnel.js";
-import { applyMarketingContent } from "./marketing-content.js";
+import { applyMarketingContent, foundingLinks } from "./marketing-content.js";
 
 const gzipAsync = promisify(gzip);
 const brotliAsync = promisify(brotliCompress);
@@ -238,6 +239,10 @@ const config = {
     Enterprise: process.env.PADDLE_FOUNDING_PRICE_ID_ENTERPRISE || ""
   },
   foundingOfferLimit: Number(process.env.FOUNDING_OFFER_LIMIT || 25),
+  // Same idea for the ৳499 first month in Bangladesh (EPS), counted on its own.
+  bdOfferLimit: Number(process.env.BD_OFFER_LIMIT || 25),
+  // EPS (eps.com.bd): BDT checkout that replaces the manual bKash/Nagad flow when on.
+  eps: epsConfigFromEnv(process.env),
   // Tagioo's own pages load Google Tag Manager from here (first-party) when set,
   // e.g. https://server.tagioo.com/tagioo-loader. Blank → googletagmanager.com.
   gtmLoaderBase: gtmLoaderBase(process.env.TAGIOO_GTM_LOADER_URL)
@@ -371,6 +376,7 @@ const mimeTypes = {
   ".avif": "image/avif",
   ".webp": "image/webp",
   ".mp4": "video/mp4",
+  ".vtt": "text/vtt; charset=utf-8",
   ".woff2": "font/woff2"
 };
 
@@ -430,7 +436,7 @@ function htmlResponse(res, status, body, headers = {}) {
     ...headers
   });
   // Account pages carry markers for the site header and footer; other pages pass through.
-  res.end(withSiteChrome(body, { publicDir, region: marketingRegion(res.req), foundingBar: foundingBarEnabled() }));
+  res.end(withSiteChrome(body, { publicDir, region: marketingRegion(res.req), foundingBar: foundingBarEnabled(), bdOffer: bdOfferPublic(config.eps, config.appUrl) }));
 }
 
 function redirect(res, location) {
@@ -732,7 +738,7 @@ async function emailShopifyWorkspaceReady(toEmail, fullName, shop, founding = nu
   if (firstMonth !== null) {
     const prices = ["Starter", "Pro", "Enterprise"]
       .filter((plan) => paddleUsdMonthly[plan])
-      .map((plan) => `${plan} $${paddleUsdMonthly[plan]}`);
+      .map((plan) => `${plan} $${founding.monthlyUsd?.[plan] || paddleUsdMonthly[plan]}`);
     const after = prices.length
       ? `From month two: ${prices.slice(0, -1).join(", ")}${prices.length > 1 ? " or " : ""}${prices[prices.length - 1]} a month on your Shopify bill.`
       : "From month two, the plan's regular monthly price on your Shopify bill.";
@@ -804,6 +810,28 @@ async function notifyOwnerPaymentClaim(payment, ownerEmail) {
       `<tr><td style="padding:6px 0;color:#5B6B8A">Sender</td><td style="padding:6px 0;font-weight:700">${escapeHtml(payment.senderNumber)}</td></tr>`,
       `</table>`,
       `<a href="${escapeHtml(config.appUrl)}/#admin" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Review &amp; confirm in Admin →</a>`
+    ].join("")
+  });
+}
+
+// Tell the owner about an EPS payment: already applied, or paid but needing a look.
+async function notifyOwnerEpsPayment(payment, ownerEmail, needsReview) {
+  const row = (label, value) => `<tr><td style="padding:6px 0;color:#5B6B8A">${label}</td><td style="padding:6px 0;font-weight:700">${escapeHtml(value)}</td></tr>`;
+  return sendEmail({
+    to: ownerEmail || config.customerSupportEmail,
+    subject: `${needsReview ? "⚠️ EPS payment needs your check" : "✅ EPS payment received"}: ${payment.amount} BDT — ${payment.tenantId}`,
+    bodyHtml: [
+      `<p style="font-size:20px;font-weight:900;margin:0 0 8px;color:#0F0A1E">${needsReview ? "Paid, but not applied" : "Payment received"}</p>`,
+      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">${needsReview ? `EPS says this customer paid, but Tagioo did not apply it: ${escapeHtml(payment.note)} Check it, then confirm or reject it in Admin → Payments.` : "EPS confirmed this payment and Tagioo applied it. Nothing to do."}</p>`,
+      `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#0F0A1E">`,
+      row("Invoice", payment.invoiceNo),
+      row("Customer", payment.tenantId),
+      row(payment.type === "addon_container" ? "Extra container" : "Plan", payment.plan),
+      row("Amount", `৳${payment.amount}`),
+      row("Paid with", payment.method),
+      row("EPS transaction ID", payment.txnId),
+      `</table>`,
+      `<a href="${escapeHtml(config.appUrl)}/#admin" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Open Admin →</a>`
     ].join("")
   });
 }
@@ -968,11 +996,12 @@ async function emailFreeTierGrace(toEmail, tenant, graceUntil, purchaseData, fou
 // Block showing the customer how to pay their renewal (numbers + invoice).
 function renewalPayHtml(tenant, data) {
   const s = paymentSettings(data);
-  const numbers = [
+  const eps = epsAvailableFor(tenant);
+  const numbers = eps ? "" : [
     s.bkashNumber ? `bKash <strong>${escapeHtml(s.bkashNumber)}</strong>` : "",
     s.nagadNumber ? `Nagad <strong>${escapeHtml(s.nagadNumber)}</strong>` : ""
   ].filter(Boolean).join(" · ");
-  return `<p style="background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;color:#0F0A1E;margin:0 0 18px;line-height:1.7">Plan <strong>${escapeHtml(tenant.plan)}</strong> · Amount <strong>৳${Number(tenant.monthlyAmount || 0).toLocaleString()}</strong>${numbers ? `<br>Send to: ${numbers}` : ""}</p>`;
+  return `<p style="background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;color:#0F0A1E;margin:0 0 18px;line-height:1.7">Plan <strong>${escapeHtml(tenant.plan)}</strong> · Amount <strong>৳${Number(tenant.monthlyAmount || 0).toLocaleString()}</strong>${numbers ? `<br>Send to: ${numbers}` : ""}${eps ? "<br>Pay online with bKash, Nagad or a card. Paying early keeps your remaining days." : ""}</p>`;
 }
 
 async function emailRenewalReminder(toEmail, tenant, daysLeft, data) {
@@ -3807,12 +3836,28 @@ function authPreview() {
       </aside>`;
 }
 
+// What a visitor in Bangladesh pays for the plan they picked, once EPS is open to the
+// public. Null for everyone else: they see the USD price.
+const offerPeriod = (months) => months > 1 ? `first ${months} months` : "first month";
+function signupTakaPrice({ plan = "", billingCycle = "" } = {}, region = "intl") {
+  if (region !== "bd" || !bdOfferPublic(config.eps, config.appUrl) || !["Starter", "Pro", "Enterprise"].includes(plan)) return null;
+  const cycle = Object.hasOwn(billingCycleConfig, billingCycle) ? billingCycle : "monthly";
+  const money = (amount) => `৳${amount.toLocaleString("en-US")}`;
+  const unit = cycle === "monthly" ? "a month" : `every ${billingCycleConfig[cycle].months} months`;
+  const offer = plan !== BD_OFFER.plan ? 0 : cycle === "monthly" ? BD_OFFER.firstMonth : cycle === "bimonthly" ? BD_OFFER.twoMonths : 0;
+  // firstMonth: the offer applies; period names what it pays for.
+  return { firstMonth: Boolean(offer), period: offerPeriod(billingCycleConfig[cycle].months), now: money(offer || computeCycleAmount(plan, cycle)), after: `${money(computeCycleAmount(plan, offer ? "monthly" : cycle))} ${offer ? "a month" : unit}`, unit };
+}
+
 // Side card on the sign-up and verify pages. The last step has to match where
 // POST /verify sends this visitor: checkout for a paid plan, the dashboard otherwise.
-function signupStepsAside({ plan = "", storePlatform = "" } = {}, current = 1) {
+function signupStepsAside({ plan = "", storePlatform = "", billingCycle = "" } = {}, current = 1, region = "intl") {
+  const taka = signupTakaPrice({ plan, billingCycle }, region);
   const price = Object.hasOwn(paddleUsdMonthly, plan) ? paddleUsdMonthly[plan] : 0;
   const last = storePlatform === "shopify"
     ? ["Connect your Shopify store", "With the Tagioo app, in about 10 minutes."]
+    : taka
+      ? [`Pay ${taka.now}${taka.firstMonth ? ` for your ${taka.period}` : ""}`, `${taka.firstMonth ? `Then ${taka.after}` : `Your ${plan} plan starts right away`}. Pay with bKash, Nagad or card.`]
     : price
       ? [`Pay $${foundingBarEnabled() ? FOUNDING_FIRST_MONTH_USD : price} for your first month`, `Then $${price} a month. Cancel anytime.`]
       : ["Connect your store", "Free for 15,000 events every 30 days."];
@@ -3824,7 +3869,7 @@ function signupStepsAside({ plan = "", storePlatform = "" } = {}, current = 1) {
           const state = step < current ? " su-step--done" : step === current ? " su-step--active" : "";
           return `<li class="su-step${state}"${step === current ? ' aria-current="step"' : ""}><span class="su-step-num">${step}</span><span><b>${title}</b><small>${note}</small></span></li>`;
         }).join("")}</ol>
-        <div class="lb-note"><b>Free setup call with any paid plan</b><p>We set up tracking with you in 30 minutes and check it with a test order.</p></div>
+        <div class="lb-note"><b>Free setup call with ${taka ? "2 months or more" : "any paid plan"}</b><p>We set up tracking with you in 30 minutes and check it with a test order.</p></div>
         <p class="lb-listed">Listed on the Shopify App Store and WordPress.org</p>
         ${authShot()}
       </aside>`;
@@ -4055,7 +4100,7 @@ function verifyPage({ email = "", error = "", info = "", leadEventId = "", signu
           </div>
         </div>
       </main>
-      ${signupStepsAside(signup, 2)}
+      ${signupStepsAside(signup, 2, signup.country === "BD" ? "bd" : "intl")}
     </div>
     <!-- site-footer -->
   </body>
@@ -4108,9 +4153,10 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
           <div class="co-summary">
             <div class="co-plan">
               <strong>${escapeHtml(instructions.plan)}</strong>
-              <span class="co-amount">${founding ? `$${founding}` : paddle.enabled ? `$${paddle.usdAmount}` : money(instructions.amount)}<small>${founding ? `first month, then $${paddle.usdAmount}/mo` : paddle.enabled ? "per month" : cycleLabel}</small></span>
+              <span class="co-amount">${founding ? `$${founding}` : paddle.enabled ? `$${paddle.usdAmount}` : money(instructions.amount)}<small>${founding ? `first month, then $${paddle.usdAmount}/mo` : paddle.enabled ? "per month" : instructions.monthlyAfter ? `${offerPeriod(instructions.offerMonths)}, then ${money(instructions.monthlyAfter)}/mo` : cycleLabel}</small></span>
             </div>
             ${founding ? `<p class="co-invoice"><strong>Founding offer applied</strong> · $${founding} first month + free setup</p>` : ""}
+            ${instructions.monthlyAfter ? `<p class="co-invoice"><strong>Founding offer applied</strong> · ${money(instructions.amount)} ${offerPeriod(instructions.offerMonths)}${instructions.offerMonths > 1 ? " + free setup" : ""}</p>` : ""}
             <p class="co-invoice">Invoice ${escapeHtml(instructions.invoiceNo)}</p>
           </div>
 
@@ -4120,7 +4166,13 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
           <p id="coActivationStatus" role="status" aria-live="polite" hidden></p>
           <p class="co-card-note">${paddle.trialDays ? `Nothing charged today. After 3 days: ${afterTrial} plus applicable taxes, charged automatically. Cancel before the trial ends through Manage subscription in Billing to avoid charges.` : founding ? `Charged today: $${founding} plus applicable taxes. From next month: $${paddle.usdAmount}/month, renewing automatically until you cancel in Billing. Billed in USD via Paddle.` : "Visa, Mastercard, and more — billed in USD via Paddle. Applicable taxes are added at checkout."}</p>
           ` : ""}
-          ${!paddle.enabled || paddle.localPaymentEnabled ? `
+          ${instructions.eps ? `
+          ${instructions.epsTest ? `<p class="lf-notice" role="status">EPS test mode. No real payment will be collected.</p>` : ""}
+          <form method="post" action="/checkout/eps" class="lf-form" id="epsCheckoutForm">
+            <button type="submit" class="lf-btn-primary">Pay ${money(instructions.amount)}</button>
+          </form>
+          <p class="co-card-note">bKash, Nagad or card, on the secure EPS page. No automatic charges: we remind you before it is time to renew.</p>
+          ` : !paddle.enabled || paddle.localPaymentEnabled ? `
           ${paddle.enabled ? `<details id="coLocalPayment"${error ? " open" : ""}><summary>Or pay with bKash / Nagad — ${money(instructions.amount)} ${cycleLabel} (BDT)</summary><p class="co-card-note">Local payment requires owner confirmation. Choose one payment method only.</p>` : ""}
 
           ${numbers ? `<div class="co-numbers">${numbers}</div>` : ""}
@@ -4157,13 +4209,13 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
       </main>
       <aside class="login-brand co-side">
         <h2>One last step</h2>
-        <p>${paddle.trialDays ? `Start your 3-day free trial with a payment method. After 3 days your subscription starts at ${afterTrial}, unless you cancel.` : founding ? `Founding offer: pay $${founding} for your first month, then $${paddle.usdAmount}/month. Cancel anytime.` : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
+        <p>${paddle.trialDays ? `Start your 3-day free trial with a payment method. After 3 days your subscription starts at ${afterTrial}, unless you cancel.` : founding ? `Founding offer: pay $${founding} for your first month, then $${paddle.usdAmount}/month. Cancel anytime.` : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : instructions.eps ? "Pay with bKash, Nagad or a card. Your plan starts as soon as the payment is confirmed." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
         <ol class="su-steps">
           <li class="su-step su-step--done"><span class="su-step-num">1</span><b>Create your account</b></li>
           <li class="su-step su-step--done"><span class="su-step-num">2</span><b>Confirm your email</b></li>
           <li class="su-step su-step--active" aria-current="step"><span class="su-step-num">3</span><b>Complete payment</b></li>
         </ol>
-        <div class="lb-note"><b>Free setup call with any paid plan</b><p>We set up tracking with you in 30 minutes and check it with a test order.</p></div>
+        <div class="lb-note"><b>Free setup call with ${instructions.eps ? "2 months or more" : "any paid plan"}</b><p>We set up tracking with you in 30 minutes and check it with a test order.</p></div>
       </aside>
     </div>
     <!-- site-footer -->
@@ -4281,10 +4333,63 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
 </html>`;
 }
 
+// Where EPS sends the customer back. "paid" is shown only after EPS's own status
+// API confirmed it; "checking" reloads itself while EPS has no final answer.
+// bookingUrl is set for the Bangladesh offer: that customer came from the Bangla page.
+// withSetup: two months were paid together, so the setup call is included.
+function epsReturnPage(state, refreshUrl = "", bookingUrl = "", withSetup = false) {
+  const page = (bookingUrl ? {
+    paid: { title: "পেমেন্ট পেয়েছি। আপনাকে স্বাগতম!", text: `আপনার Starter প্ল্যান চালু হয়ে গেছে। ${withSetup ? "এবার কলের সময় বেছে নিন, আমরা সেটআপ করে দেব।" : "এবার গাইড দেখে ধাপে ধাপে সেটআপ করুন। আটকে গেলে WhatsApp-এ জানান।"}`, action: withSetup ? "নিজে সেটআপ করব" : "সেটআপ শুরু করুন", href: "/#setupAssistant" },
+    checking: { title: "পেমেন্ট চেক করছি", text: "কয়েক সেকেন্ড অপেক্ষা করুন। আবার পেমেন্ট করবেন না।", action: "" },
+    slow: { title: "পেমেন্ট এখনো কনফার্ম হয়নি", text: "EPS থেকে এখনো কনফার্ম আসেনি। আবার পেমেন্ট করবেন না। টাকা দিয়ে থাকলে প্ল্যান নিজে থেকেই চালু হবে, আর আপনি ইমেইল পাবেন।", action: "ড্যাশবোর্ড খুলুন" },
+    review: { title: "আপনার টাকা পেয়েছি", text: "প্ল্যান চালু করার আগে আমরা একটা জিনিস চেক করছি। আবার পেমেন্ট করবেন না। হয়ে গেলে ইমেইল পাবেন।", action: "ড্যাশবোর্ড খুলুন" },
+    failed: { title: "পেমেন্ট হয়নি", text: "আমরা এখনো কোনো টাকা পাইনি। আপনার টাকা কেটে থাকলে আবার পেমেন্ট করবেন না। EPS কনফার্ম করলে প্ল্যান নিজে থেকেই চালু হবে।", action: "আবার চেষ্টা করুন", href: "/foundingbd#claim-form" }
+  } : {
+    paid: { title: "Payment received", text: "Thank you. Your payment is confirmed and your account is updated.", action: "Open my dashboard" },
+    checking: { title: "Checking your payment", text: "This usually takes a few seconds. Please do not pay again.", action: "" },
+    slow: { title: "Still checking your payment", text: "EPS has not confirmed it yet. Please do not pay again. If you paid, your account updates by itself and we email you.", action: "Open my dashboard" },
+    review: { title: "We received your payment", text: "We need to check one detail before we apply it. Please do not pay again. We will email you.", action: "Open my dashboard" },
+    failed: { title: "Payment not completed", text: "We have no completed payment for this order. If money left your account, do not pay again: it is applied by itself when EPS confirms it.", action: "Back to payment" }
+  })[state];
+  return `<!doctype html>
+<html lang="${bookingUrl ? "bn" : "en"}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2" />
+    <meta name="robots" content="noindex, nofollow" />
+    ${refreshUrl ? `<meta http-equiv="refresh" content="4;url=${escapeHtml(refreshUrl)}" />` : ""}
+    <title>${page.title} — Tagioo</title>
+    <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/home.css" />
+    <link rel="stylesheet" href="/login.css" />${bookingUrl ? `
+    <link rel="stylesheet" href="/assets/founding-bd.css?v=11" />` : ""}
+  </head>
+  <body class="login-body">
+    <!-- site-header:step -->
+    <div class="login-layout">
+      <main class="login-form-panel su-form-panel" id="main">
+        <div class="login-form-wrap su-form-wrap">
+          <div class="lf-header" role="status">
+            <h1>${page.title}</h1>
+            <p class="lf-subtitle">${page.text}</p>
+          </div>
+          ${withSetup && state === "paid" ? `<a class="lf-btn-primary" href="${escapeHtml(bookingUrl)}">ফ্রি সেটআপ কল বুক করুন</a>
+          <p class="lf-subtitle" style="margin-top:18px;text-align:center"><a href="${page.href}">${page.action}</a></p>`
+            : page.action ? `<a class="lf-btn-primary" href="${page.href || "/#billing"}">${page.action}</a>` : ""}
+        </div>
+      </main>
+    </div>
+    <!-- site-footer -->
+  </body>
+</html>`;
+}
+
 function signupPage(error = "", values = {}, region = "intl") {
   const storePlatform = values.shopifyShop ? "shopify" : String(values.storePlatform || "");
   const price = Object.hasOwn(paddleUsdMonthly, values.plan || "") && storePlatform !== "shopify" ? paddleUsdMonthly[values.plan] : 0;
   const founding = foundingBarEnabled();
+  const taka = price ? signupTakaPrice(values, region) : null;
   const eyeSvg = (id) => `
     <svg id="${id}Show" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M1 9C1 9 4 3 9 3C14 3 17 9 17 9C17 9 14 15 9 15C4 15 1 9 1 9Z" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
     <svg id="${id}Hide" width="18" height="18" viewBox="0 0 18 18" fill="none" style="display:none"><path d="M1 1L17 17M7.5 4.2C8 4.07 8.5 4 9 4C14 4 17 9 17 9C16.4 10.1 15.5 11.3 14.4 12.3M10.6 13.8C10.1 13.93 9.6 14 9 14C4 14 1 9 1 9C1.6 7.9 2.5 6.7 3.6 5.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
@@ -4322,7 +4427,7 @@ function signupPage(error = "", values = {}, region = "intl") {
             <input type="hidden" name="billingCycle" value="${escapeHtml(values.billingCycle || "")}" />
             ${values.shopifyShop || storePlatform === "woocommerce" ? `<input type="hidden" name="storePlatform" value="${storePlatform}" />` : ""}
             ${storePlatform === "shopify" ? `<div class="lf-plan-note">${values.shopifyShop ? `<strong>${escapeHtml(values.shopifyShop)}</strong>` : "<strong>Shopify store</strong>"}<p>You start on the Free plan, so no card is needed here. You choose and pay for a plan in your Shopify admin${founding ? `, where the $${FOUNDING_FIRST_MONTH_USD} first month also applies` : ""}.</p></div>` : ""}
-            ${price ? `<div class="lf-plan-note"><strong>${escapeHtml(values.plan)} plan</strong><a href="/pricing">Change</a><p>${founding ? `$${FOUNDING_FIRST_MONTH_USD} for your first month, then $${price} a month` : `$${price} a month`}, plus any taxes. You pay by card after you confirm your email.</p>${region === "bd" ? "<p>You can also pay the monthly price in taka with bKash or Nagad.</p>" : ""}</div>` : ""}
+            ${price ? `<div class="lf-plan-note"><strong>${escapeHtml(values.plan)} plan</strong><a href="/pricing">Change</a><p>${taka ? `${taka.firstMonth ? `${taka.now} for your ${taka.period}, then ${taka.after}` : `${taka.now} ${taka.unit}`}. You pay with bKash, Nagad or card after you confirm your email.` : `${founding ? `$${FOUNDING_FIRST_MONTH_USD} for your first month, then $${price} a month` : `$${price} a month`}, plus any taxes. You pay by card after you confirm your email.`}</p>${region === "bd" && !taka ? "<p>You can also pay the monthly price in taka with bKash or Nagad.</p>" : ""}</div>` : ""}
 
             <div class="lf-field">
               <label for="suFullName">First name</label>
@@ -4356,7 +4461,7 @@ function signupPage(error = "", values = {}, region = "intl") {
           </form>
         </div>
       </main>
-      ${signupStepsAside({ plan: values.plan, storePlatform }, 1)}
+      ${signupStepsAside({ plan: values.plan, storePlatform, billingCycle: values.billingCycle }, 1, region)}
     </div>
     <!-- site-footer -->
 
@@ -7186,7 +7291,7 @@ async function sendTagiooFoundingEventToMetaCapi(funnelEvent, visitor, tenant = 
     event_id: funnelEvent.eventId,
     user_data: userData,
     ...(funnelEvent.name === "InitiateCheckout"
-      ? { custom_data: { currency: "USD", value: FOUNDING_FIRST_MONTH_USD, content_name: String(tenant?.pendingPlan || "") } }
+      ? { custom_data: { ...(epsAvailableFor(tenant) ? { currency: "BDT", value: tenant?.pendingBillingCycle === "bimonthly" ? BD_OFFER.twoMonths : BD_OFFER.firstMonth } : { currency: "USD", value: FOUNDING_FIRST_MONTH_USD }), content_name: String(tenant?.pendingPlan || "") } }
       : funnelEvent.contentName ? { custom_data: { content_name: funnelEvent.contentName } } : {})
   }, visitor);
   if (!Object.keys(event.user_data).length) return;
@@ -7240,6 +7345,19 @@ async function trackTagiooCheckoutStep(step, { tenantId, plan, amount, orderId, 
   } catch {
     // Ignored on purpose — see above.
   }
+}
+
+// Leaving for the EPS page is the buyer's last step on Tagioo. Same signal the manual
+// flow sends with a transaction ID; it also refreshes the match data the Purchase uses.
+function trackEpsPaymentStarted(session, checkout, req) {
+  if (!checkout || checkout.kind !== "plan") return;
+  trackTagiooCheckoutStep("add_payment_info", {
+    tenantId: session.tenantId,
+    plan: checkout.plan,
+    amount: checkout.amount,
+    orderId: checkout.invoiceNo,
+    visitor: tagiooVisitorContext(req)
+  }).catch(() => {});
 }
 
 // Replay a stored signup-time visitor snapshot. IP and user agent are dropped
@@ -8431,16 +8549,37 @@ function nextInvoiceNo(data, tenantId) {
 function paymentInstructionsFor(tenant, data) {
   if (requiresShopifyBilling(tenant)) return null;
   const settings = paymentSettings(data);
+  const offer = bdOfferFor(tenant, data);
   return {
     invoiceNo: tenant.pendingInvoiceNo || "",
     plan: tenant.pendingPlan || "",
-    amount: Number(tenant.pendingAmount || 0),
+    // What is due now. With the Bangladesh offer, monthlyAfter is the price after offerMonths.
+    amount: offer || Number(tenant.pendingAmount || 0),
+    monthlyAfter: offer ? BD_OFFER.monthly : 0,
+    offerMonths: offer ? billingCycleConfig[tenant.pendingBillingCycle || "monthly"].months : 0,
     billingCycle: tenant.pendingBillingCycle || "monthly",
     bkashNumber: settings.bkashNumber,
     nagadNumber: settings.nagadNumber,
     ownerWhatsApp: settings.ownerWhatsApp,
-    instructions: settings.instructions
+    instructions: settings.instructions,
+    eps: epsAvailableFor(tenant),
+    epsTest: config.eps.mode === "sandbox"
   };
+}
+
+// EPS is the only way to pay for customers in Bangladesh (and accounts that already pay
+// in BDT); everyone else pays through Paddle (paddleCheckoutConfigFor). Never for
+// Shopify stores or a live Paddle subscription: those are billed by their provider.
+function epsAvailableFor(tenant) {
+  if (!config.eps?.ready || !tenant || requiresShopifyBilling(tenant)) return false;
+  if (tenant.paymentProvider === "paddle" && tenant.plan !== "Free") return false;
+  if (tenant.country !== "BD" && (tenant.plan === "Free" || !["manual", "eps"].includes(tenant.paymentProvider))) return false;
+  return epsAllowedForTenant(config.eps, tenant.id, config.appUrl);
+}
+
+// The Bangladesh offer price, when this account can still get it for the plan and cycle.
+function bdOfferFor(tenant, data, plan = tenant?.pendingPlan, billingCycle = tenant?.pendingBillingCycle || "monthly") {
+  return epsAvailableFor(tenant) ? bdOfferAmount({ tenant, data, plan, billingCycle, limit: config.bdOfferLimit }) : 0;
 }
 
 // USD monthly price per plan, sold via Paddle (international card checkout).
@@ -8475,8 +8614,8 @@ function paddleCatalogReady() {
     && config.paddlePriceIds.Enterprise);
 }
 
-// USD card checkout is available in every country. BD tenants can also choose
-// their existing BDT manual invoice; selecting a country never hides Paddle.
+// USD card checkout, for everyone who doesn't pay through EPS. While EPS is off, BD
+// tenants can choose between Paddle and their BDT manual invoice.
 // Founding price for the first billed month (the one-time discount Paddle
 // applies to the first charge: today with the founding no-trial price, or after
 // the trial on the regular price). Fixed at $3 on every plan.
@@ -8485,7 +8624,7 @@ const FOUNDING_FIRST_MONTH_USD = 3;
 // `data` (whole DB) is needed to count founding claims; without it the
 // checkout is quoted at full price.
 function paddleCheckoutConfigFor(tenant, data = null) {
-  if (requiresShopifyBilling(tenant)) return { enabled: false };
+  if (requiresShopifyBilling(tenant) || epsAvailableFor(tenant)) return { enabled: false };
   const planName = tenant.pendingPlan || "";
   const priceId = config.paddlePriceIds[planName] || "";
   if (!paddleCatalogReady() || !priceId) return { enabled: false };
@@ -8571,6 +8710,7 @@ async function markEmailVerified(tenantId, email) {
 
 function billingCurrencyForTenant(tenant) {
   if (requiresShopifyBilling(tenant) || ["paddle", "shopify"].includes(tenant?.paymentProvider)) return "USD";
+  if (epsAvailableFor(tenant)) return "BDT";
   if (paddleCatalogReady() && (tenant?.plan === "Free" || currencyForCountry(tenant?.country) === "USD")) return "USD";
   return "BDT";
 }
@@ -8733,10 +8873,13 @@ function shopifyBillingOffer(data, tenant, now = Date.now()) {
   const handover = pending ? shopifyHandoverFor(tenant, now) : null;
   const founding = foundingOfferState(data.tenants || [], config.foundingOfferLimit);
   const foundingEligible = !handover && shopifyFoundingEligible(tenant, founding.open);
+  // Stores in Bangladesh pay less for Starter; the Shopify app charges this (planPrices).
+  const monthlyUsd = tenant.country === "BD" && bdOfferPublic(config.eps, config.appUrl) ? { [BD_OFFER.plan]: BD_OFFER.shopifyMonthlyUsd } : null;
   return {
     plan: tenant.plan || "Free",
     paymentProvider: tenant.paymentProvider || "",
-    founding: foundingEligible ? { firstMonthUsd: FOUNDING_FIRST_MONTH_USD, remaining: founding.remaining } : null,
+    founding: foundingEligible ? { firstMonthUsd: FOUNDING_FIRST_MONTH_USD, remaining: founding.remaining, ...(monthlyUsd ? { monthlyUsd } : {}) } : null,
+    monthlyUsd,
     handover: handover ? { plan: handover.plan, paidThrough: handover.paidThrough, trialDays: handover.trialDays } : null,
     // A plan the owner gave this store for free (Shopify shows the store as Free).
     grant: isShopifyOwnerGrant(tenant) ? { plan: tenant.plan, endsAt: tenant.renewalDate || "" } : null
@@ -8839,6 +8982,7 @@ async function clearTenantRuntimeMarkers(tenantId, { suspension = false, resize 
 // limits. This is the gate that closes the "active before payment" revenue leak.
 const billingCycleConfig = {
   monthly:    { months: 1,  discount: 0,    label: "Monthly" },
+  bimonthly:  { months: 2,  discount: 0,    label: "2-Month" }, // offered on /foundingbd only
   quarterly:  { months: 3,  discount: 0.10, label: "3-Month" },
   semiannual: { months: 6,  discount: 0.20, label: "6-Month" },
   yearly:     { months: 12, discount: 0.25, label: "Yearly" }
@@ -8960,8 +9104,10 @@ async function selectCustomerPlanLocked(input, session, existingDatabase = null)
 
   // Paid plan upgrade / renewal: stage awaiting manual payment. Keep effective limits
   // where they are until the owner confirms payment.
-  const amount = computeCycleAmount(planName, cycleId);
   const cycle = billingCycleConfig[cycleId] || billingCycleConfig.monthly;
+  // Paid extra containers stay on the account at renewal, so they are charged with it.
+  const extraContainers = holdsPaidPlan ? Number(current.extraContainers || 0) : 0;
+  const amount = computeCycleAmount(planName, cycleId) + extraContainers * EXTRA_CONTAINER_PRICE * cycle.months;
   const invoiceNo = current.pendingInvoiceNo || nextInvoiceNo(data, current.id);
   const staged = {
     ...current,
@@ -9158,9 +9304,15 @@ async function confirmPaymentLocked(paymentId, session) {
 
   const now = new Date();
   const tenant = data.tenants[tenantIndex];
-  const cycleId = tenant.pendingBillingCycle || "monthly";
+  // An EPS payment carries the cycle that was paid for; the plan staged on the
+  // account may have changed since that checkout was opened.
+  const cycleId = payment.billingCycle || tenant.pendingBillingCycle || "monthly";
   const cycleDays = (billingCycleConfig[cycleId] || billingCycleConfig.monthly).months * 30;
-  const renewalDate = new Date(now.getTime() + cycleDays * 24 * 60 * 60 * 1000).toISOString();
+  // Renewing the same plan early through EPS adds to the days already paid for.
+  const paidThrough = Date.parse(tenant.renewalDate || "");
+  const extendsCurrent = payment.provider === "eps" && tenant.plan === payment.plan
+    && tenant.subscriptionStatus === "active" && tenant.paymentStatus === "paid" && paidThrough > now.getTime();
+  const renewalDate = new Date((extendsCurrent ? paidThrough : now.getTime()) + cycleDays * 24 * 60 * 60 * 1000).toISOString();
   const profile = resourceProfileForPlan(payment.plan);
   const request = (data.provisioning?.requests || []).find((item) => item.tenantId === payment.tenantId && item.containerName);
   data.tenants[tenantIndex] = {
@@ -9174,9 +9326,12 @@ async function confirmPaymentLocked(paymentId, session) {
     resourceLimits: { ...(tenant.resourceLimits || {}), memoryMb: profile.memoryMb, cpuLimit: profile.cpuLimit },
     subscriptionStatus: "active",
     paymentStatus: "paid",
+    ...(payment.provider === "eps" ? { paymentProvider: "eps", ...(tenant.emailUnverified ? { emailUnverified: false } : {}) } : {}),
     paidAt: now.toISOString(),
     renewalDate,
     renewalReminder: 99,
+    // Counts toward the Bangladesh offer limit and can't be used twice.
+    ...(payment.foundingOffer && !tenant.foundingOffer ? { foundingOffer: { source: "eps", plan: payment.plan, amount: payment.amount, months: billingCycleConfig[cycleId]?.months || 1, claimedAt: now.toISOString() } } : {}),
     overdueAt: "",
     expiredAt: "",
     // Keep a durable resume marker until Docker confirms the container is
@@ -9237,6 +9392,171 @@ async function confirmPaymentLocked(paymentId, session) {
   const account = (data.customerAccounts || []).find((a) => a.tenantId === payment.tenantId);
   emailCustomerActivated(account?.email || account?.username, payment, renewalDate).catch(() => {});
   return { ok: true, payment, tenant: data.tenants[tenantIndex], container };
+}
+
+// ── EPS checkout ───────────────────────────────────────────────────────────
+let epsClient;
+let epsCheckouts;
+function getEpsClient() {
+  return (epsClient ||= createEpsClient(config.eps));
+}
+function getEpsCheckouts() {
+  return (epsCheckouts ||= openEpsCheckouts(config.dataDir));
+}
+
+// Opens an EPS payment for the staged plan (or one extra container) and returns the
+// EPS page to send the customer to. Activates nothing: settleEpsCheckout does.
+async function startEpsCheckout(kind, session, req) {
+  if (!session?.tenantId) return { ok: false, status: 401, errors: ["Customer session required."] };
+  const loaded = await readDatabaseCached();
+  if (!loaded.available) return { ok: false, status: 503, errors: ["Billing is temporarily unavailable. Try again shortly."] };
+  const data = loaded.data;
+  const tenant = (data.tenants || []).find((item) => item.id === session.tenantId);
+  if (!tenant) return { ok: false, status: 404, errors: ["Customer account was not found."] };
+  if (!epsAvailableFor(tenant)) return { ok: false, status: 409, errors: ["This payment method is not available for your account."] };
+
+  const addon = kind === "addon_container";
+  if (addon && !(tenant.lifetimeAccess || (tenant.subscriptionStatus === "active" && tenant.paymentStatus === "paid"))) {
+    return { ok: false, status: 400, errors: ["Activate a paid plan before buying extra containers."] };
+  }
+  if (!addon && tenant.lifetimeAccess) return { ok: false, status: 409, errors: ["This account has lifetime access. There is nothing to pay."] };
+  if (!addon && !tenant.pendingPlan) return { ok: false, status: 400, errors: ["Choose a plan before paying."] };
+
+  // Someone who paid and came back without the return page must not pay twice.
+  const store = getEpsCheckouts();
+  for (const earlier of store.openFor(tenant.id, addon ? "addon_container" : "plan")) {
+    const settled = await settleEpsCheckout(earlier.id);
+    if (["paid", "review"].includes(settled.state)) return { ok: true, redirectUrl: `/payments/eps/return/${earlier.id}/success` };
+  }
+
+  const offerPrice = addon ? 0 : bdOfferFor(tenant, data);
+  const checkout = {
+    id: epsTransactionId(),
+    tenantId: tenant.id,
+    kind: addon ? "addon_container" : "plan",
+    invoiceNo: addon ? nextInvoiceNo(data, tenant.id) : (tenant.pendingInvoiceNo || nextInvoiceNo(data, tenant.id)),
+    plan: addon ? (tenant.plan || "Free") : tenant.pendingPlan,
+    billingCycle: addon ? "monthly" : (tenant.pendingBillingCycle || "monthly"),
+    offer: Boolean(offerPrice),
+    amount: addon ? EXTRA_CONTAINER_PRICE : offerPrice || Number(tenant.pendingAmount || computeCycleAmount(tenant.pendingPlan, tenant.pendingBillingCycle))
+  };
+  if (!(checkout.amount > 0)) return { ok: false, status: 400, errors: ["Choose a plan before paying."] };
+  const account = (data.customerAccounts || []).find((item) => item.tenantId === tenant.id);
+  store.create(checkout);
+  try {
+    const payment = await getEpsClient().createPayment({
+      id: checkout.id,
+      invoiceNo: checkout.invoiceNo,
+      amount: checkout.amount,
+      productName: addon ? "Tagioo extra container" : `Tagioo ${checkout.plan} plan${offerPrice ? `, ${offerPeriod(billingCycleConfig[checkout.billingCycle].months)}` : ""}`,
+      returnUrl: `${config.appUrl.replace(/\/$/, "")}/payments/eps/return/${checkout.id}`,
+      customer: { name: tenant.fullName || tenant.name, email: tenant.email || account?.email || account?.username, phone: tenant.phone },
+      ip: getClientIp(req)
+    });
+    return { ok: true, redirectUrl: payment.redirectUrl, checkout };
+  } catch (error) {
+    store.remove(checkout.id);
+    console.error(`[eps] could not start a payment for ${tenant.id}: ${error.message}`);
+    return { ok: false, status: 502, errors: ["The payment page could not be opened. Nothing was charged. Please try again in a minute."] };
+  }
+}
+
+// Asks EPS about one checkout and applies it when paid. Safe to call any number of
+// times: the return page, a new checkout and the background check all use it.
+async function settleEpsCheckout(id) {
+  const store = getEpsCheckouts();
+  const checkout = store.get(id);
+  if (!checkout) return { state: "unknown" };
+  if (["paid", "review"].includes(checkout.status)) return { state: checkout.status };
+  let result;
+  try {
+    result = await getEpsClient().checkPayment(id);
+  } catch (error) {
+    return { state: "open", error: error.message };
+  }
+  if (!result.paid) return { state: "open" };
+  const applied = await withDbLock(() => applyEpsPaymentLocked(checkout, result));
+  if (!applied.ok) return { state: "open", error: (applied.errors || []).join(" ") };
+  const state = applied.review ? "review" : "paid";
+  store.finish(id, state);
+  invalidateOwnerDashboardCache();
+  invalidateCustomerDashboardCache(checkout.tenantId);
+  return { state };
+}
+
+// Records a payment EPS confirmed, then applies it the same way an owner
+// confirmation does. If it can't be applied (wrong amount, account changed) it stays
+// "pending" in Admin → Payments with a note: money received is never dropped.
+async function applyEpsPaymentLocked(checkout, result) {
+  const loaded = await readDatabase();
+  if (!loaded.available) return { ok: false, errors: ["Database unavailable."] };
+  const data = loaded.data;
+  data.payments ||= [];
+  let payment = data.payments.find((item) => item.epsCheckoutId === checkout.id);
+  if (payment?.status === "confirmed") return { ok: true };
+  if (payment?.status === "rejected") return { ok: true, review: true };
+
+  const now = new Date().toISOString();
+  if (!payment) {
+    const invoiceUsed = data.payments.some((item) => item.tenantId === checkout.tenantId && item.invoiceNo === checkout.invoiceNo);
+    payment = {
+      id: `pay_${Date.now().toString(36)}_${randomBytes(3).toString("hex")}`,
+      ...(checkout.kind === "addon_container" ? { type: "addon_container" } : { billingCycle: checkout.billingCycle }),
+      invoiceNo: invoiceUsed ? nextInvoiceNo(data, checkout.tenantId) : checkout.invoiceNo,
+      tenantId: checkout.tenantId,
+      plan: checkout.plan,
+      amount: checkout.amount,
+      ...(checkout.offer ? { foundingOffer: true } : {}),
+      currency: "BDT",
+      provider: "eps",
+      method: result.method ? `EPS (${result.method})` : "EPS",
+      txnId: result.epsTransactionId || checkout.id,
+      epsCheckoutId: checkout.id,
+      senderNumber: "",
+      status: "pending",
+      claimedAt: now,
+      confirmedBy: "",
+      confirmedAt: "",
+      note: ""
+    };
+    data.payments.push(payment);
+  }
+  const ownerEmail = paymentSettings(data).ownerNotifyEmail;
+  if (result.amount === null || result.amount + 0.01 < checkout.amount) {
+    payment.note = `EPS reports ৳${result.amount ?? "?"} instead of ৳${checkout.amount}.`;
+    await writeDatabase(data);
+    notifyOwnerEpsPayment(payment, ownerEmail, true).catch(() => {});
+    return { ok: true, review: true };
+  }
+  await writeDatabase(data);
+
+  const confirmed = await confirmPaymentLocked(payment.id, { role: "owner", username: "eps" });
+  if (confirmed.ok) {
+    notifyOwnerEpsPayment(confirmed.payment, ownerEmail, false).catch(() => {});
+    return { ok: true };
+  }
+  payment.note = (confirmed.errors || ["Could not be applied."]).join(" ").slice(0, 240);
+  await writeDatabase(data);
+  notifyOwnerEpsPayment(payment, ownerEmail, true).catch(() => {});
+  return { ok: true, review: true };
+}
+
+// Catches customers who paid but closed the browser before returning.
+let epsSweepRunning = false;
+async function sweepEpsCheckouts() {
+  if (!config.eps.ready || epsSweepRunning) return;
+  epsSweepRunning = true;
+  try {
+    const store = getEpsCheckouts();
+    for (const checkout of store.due()) {
+      const settled = await settleEpsCheckout(checkout.id);
+      if (settled.state === "open") store.postpone(checkout);
+    }
+  } catch (error) {
+    console.error(`[eps] payment check failed: ${error.message}`);
+  } finally {
+    epsSweepRunning = false;
+  }
 }
 
 // Paddle webhook activation. Mirrors confirmPaymentLocked's tail, but the
@@ -9686,6 +10006,10 @@ async function getCustomerBilling(session) {
       scheduledPlanCycle: tenant.scheduledPlanCycle || "",
       scheduledEffectiveDate: tenant.scheduledPlan ? (tenant.renewalDate || "") : "",
       payment: tenant.pendingPlan ? paymentInstructionsFor(tenant, data) : null,
+      eps: epsAvailableFor(tenant),
+      epsTest: config.eps?.mode === "sandbox",
+      renewSoon: epsAvailableFor(tenant) && !tenant.lifetimeAccess && !tenant.scheduledPlan && tenant.plan !== "Free"
+        && tenant.subscriptionStatus === "active" && Date.parse(tenant.renewalDate || "") - Date.now() <= 7 * 86400000,
       paymentProvider: requiresShopifyBilling(tenant) ? "shopify" : (tenant.paymentProvider || ""),
       paymentNumbers: requiresShopifyBilling(tenant) ? null : (() => { const s = paymentSettings(data); return { bkashNumber: s.bkashNumber, nagadNumber: s.nagadNumber, ownerWhatsApp: s.ownerWhatsApp, instructions: s.instructions }; })(),
       latestPending,
@@ -14411,6 +14735,9 @@ async function fileSignature(path) {
 }
 
 async function loadMarketingPage(filename, region = "intl") {
+  // Shopify stores pay in dollars, so that page keeps them (Starter $12 below) and shows no ৳499 banner.
+  const bdVisitorOffer = region === "bd" && bdOfferPublic(config.eps, config.appUrl);
+  const bdOffer = bdVisitorOffer && filename !== "shopify.html";
   const htmlPath = join(publicDir, filename);
   const cacheKey = `${htmlPath}|${region}`;
   const cached = marketingPageCache.get(cacheKey);
@@ -14436,6 +14763,11 @@ async function loadMarketingPage(filename, region = "intl") {
     try { marketingContent = JSON.parse(await readFile(MARKETING_CONTENT_PATH, "utf8")); } catch (error) {
       console.warn(`[marketing] content/marketing.json unreadable: ${error.message}`);
     }
+    // The Bangla page never shows the English video: it has its own, or none.
+    if (filename === "founding-bd.html") {
+      const { EXPLAINER_VIDEO_URL_BD = "", EXPLAINER_POSTER_BD = "", EXPLAINER_GLIMPSE_BD = "", WHATSAPP_URL, WHATSAPP_URL_BD } = marketingContent.founding || {};
+      marketingContent.founding = { ...marketingContent.founding, EXPLAINER_VIDEO_URL: EXPLAINER_VIDEO_URL_BD, EXPLAINER_POSTER: EXPLAINER_POSTER_BD, EXPLAINER_GLIMPSE: EXPLAINER_GLIMPSE_BD, WHATSAPP_URL: WHATSAPP_URL_BD || WHATSAPP_URL };
+    }
     if (html.includes("<!-- tagioo:founding-avatar") && !marketingContent.founding?.FOUNDER_AVATAR) {
       for (const name of ["sif-avatar.webp", "sif-avatar.jpg"]) {
         const photoPath = join(publicDir, "assets", name);
@@ -14451,8 +14783,9 @@ async function loadMarketingPage(filename, region = "intl") {
     }
     rendered = applyMarketingContent(html, marketingContent);
   }
-  rendered = renderMarketingRegion(rendered, region);
-  rendered = withFoundingBar(rendered, foundingBarEnabled());
+  rendered = renderMarketingRegion(rendered, region, { bdOffer });
+  if (bdVisitorOffer && !bdOffer) rendered = rendered.replace('<h3>Starter</h3><p class="price-amt">$30<', `<h3>Starter</h3><p class="price-amt">$${BD_OFFER.shopifyMonthlyUsd}<`);
+  rendered = withFoundingBar(rendered, foundingBarEnabled() && bdVisitorOffer === bdOffer, { bdOffer });
   rendered = withFirstPartyGtm(rendered, config.gtmLoaderBase);
   const content = Buffer.from(rendered.replace(INLINE_STYLESHEET_RE, (_, href) => `<style>${styles.get(href)}</style>`), "utf8");
   const entry = {
@@ -14473,9 +14806,8 @@ function marketingRegion(req) {
   return currencyForCountry(detectCountryCode(req)) === "BDT" ? "bd" : "intl";
 }
 
-async function servePublicPage(req, res, filename) {
+async function servePublicPage(req, res, filename, region = marketingRegion(req)) {
   try {
-    const region = marketingRegion(req);
     const page = await loadMarketingPage(filename, region);
     // Only the international render may enter shared caches: Cloudflare's cache
     // key ignores the visitor's country, so a cached Bangladesh page (WhatsApp,
@@ -14630,7 +14962,7 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
-    if (isReadRequest && /^\/(?:blog|features|pricing|compare|founding|how-it-works|docs|shopify|woocommerce|website-tracking-checker|terms|privacy|refunds|blog\/[a-z0-9-]+)\/$/.test(pathname)) {
+    if (isReadRequest && /^\/(?:blog|features|pricing|compare|founding|foundingbd|how-it-works|docs|shopify|woocommerce|website-tracking-checker|terms|privacy|refunds|blog\/[a-z0-9-]+)\/$/.test(pathname)) {
       res.writeHead(301, { location: pathname.slice(0, -1) + reqUrl.search, "cache-control": "public, max-age=86400" });
       res.end();
       return;
@@ -14771,8 +15103,23 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    if (pathname === "/founding") {
-      await servePublicPage(req, res, "founding.html");
+    // Two founding pages: /founding (English, $3, card) and /foundingbd (Bangla, ৳499, EPS).
+    // Bangladesh is sent to its own page, and /foundingbd exists only while its offer is open.
+    if (pathname === "/founding" || pathname === "/foundingbd") {
+      const bdOpen = bdOfferPublic(config.eps, config.appUrl);
+      const bdPage = pathname === "/foundingbd";
+      if (bdPage ? !bdOpen : bdOpen && marketingRegion(req) === "bd") {
+        res.writeHead(302, { location: `${bdPage ? "/founding" : "/foundingbd"}${reqUrl.search}`, "cache-control": "no-store" });
+        res.end();
+        return;
+      }
+      if (!bdPage) {
+        await servePublicPage(req, res, "founding.html");
+        return;
+      }
+      // The form charges taka only to the Bangladesh region, so opening this page picks it (like /bd).
+      if (marketingRegion(req) !== "bd") res.setHeader("set-cookie", "tg_currency=BDT; Path=/; Max-Age=31536000; SameSite=Lax");
+      await servePublicPage(req, res, "founding-bd.html", "bd");
       return;
     }
 
@@ -14817,14 +15164,25 @@ const server = createServer(async (req, res) => {
       const body = await readJson(req, 4096).catch(() => ({}));
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
-      const plan = FOUNDING_PLANS.includes(body.plan) ? body.plan : "Pro";
+      const bdOffer = marketingRegion(req) === "bd" && bdOfferPublic(config.eps, config.appUrl);
+      const plan = bdOffer ? BD_OFFER.plan : FOUNDING_PLANS.includes(body.plan) ? body.plan : "Pro";
+      const billingCycle = bdOffer && body.cycle === "bimonthly" ? "bimonthly" : "monthly";
       const storePlatform = String(body.platform || "");
       // "company" is a hidden field that only form-filling bots complete.
       if (body.company || email.length > 254 || password.length > 200 || !FOUNDING_PLATFORMS.includes(storePlatform)) {
         jsonResponse(res, 400, { error: "Check your details and try again." });
         return;
       }
-      if (!paddleCatalogReady()) {
+      // After the first month a Shopify store is billed by Shopify in USD, so it can't be
+      // promised the taka price: it starts in the Shopify app instead.
+      if (bdOffer && storePlatform === "shopify") {
+        jsonResponse(res, 409, { code: "shopify_store", url: "/shopify", error: "Shopify stores pay through Shopify." });
+        return;
+      }
+      // The Bangla form asks for a mobile number: EPS wants one, and the owner calls or messages on it.
+      const phone = bdOffer ? bdMobile(body.phone) : "";
+      if (bdOffer && !phone) { jsonResponse(res, 400, { error: "Enter a valid Bangladesh mobile number." }); return; }
+      if (!bdOffer && !paddleCatalogReady()) {
         jsonResponse(res, 503, { code: "checkout_unavailable", url: `/signup?plan=${plan}&cycle=monthly`, error: "Card checkout isn't available right now." });
         return;
       }
@@ -14832,9 +15190,9 @@ const server = createServer(async (req, res) => {
       const forcedCurrency = parseCookies(req.headers.cookie).tg_currency;
       const detected = detectCountryCode(req);
       const country = forcedCurrency === "BDT" ? "BD" : forcedCurrency === "USD" && detected === "BD" ? "OTHER" : detected || "OTHER";
-      const values = { fullName: nameFromEmail(email), email, password, confirmPassword: password, plan, billingCycle: "monthly", storePlatform, country };
+      const values = { fullName: nameFromEmail(email), email, phone, password, confirmPassword: password, plan, billingCycle, storePlatform, country };
       const check = await validateSignupInput(values);
-      const visitor = tagiooPageVisitorContext(req, "/founding");
+      const visitor = tagiooPageVisitorContext(req, bdOffer ? "/foundingbd" : "/founding");
       const result = check.ok ? await addCustomerSignup(values, visitor, { foundingCheckout: true }) : check;
       if (!result.ok) {
         const exists = (result.errors || []).some((message) => /already exists/i.test(message));
@@ -14845,12 +15203,12 @@ const server = createServer(async (req, res) => {
       }
       invalidateOwnerDashboardCache();
       const eventId = funnelEventId(body.event_id) || `signup_${result.account.id}`;
-      sendTagiooSignupToMetaCapi({ email, country }, eventId, visitor, result.account.tenantId).catch(() => {});
+      sendTagiooSignupToMetaCapi({ email, phone, country }, eventId, visitor, result.account.tenantId).catch(() => {});
       const loaded = await readDatabase();
       const tenant = (loaded.data?.tenants || []).find((item) => item.id === result.account.tenantId);
       const account = { username: result.account.username, role: "customer", tenantId: result.account.tenantId, accountId: result.account.id };
       res.setHeader("set-cookie", `sgtm_session=${makeSessionCookie(account)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`);
-      jsonResponse(res, 201, { eventId, userId: result.account.tenantId, capiDirect: tagiooCapiDirect(), checkout: tenant ? foundingCheckoutFor(tenant, loaded.data) : null });
+      jsonResponse(res, 201, { eventId, userId: result.account.tenantId, capiDirect: tagiooCapiDirect(), checkout: tenant ? foundingCheckoutFor(tenant, loaded.data) : null, eps: Boolean(tenant && bdOfferFor(tenant, loaded.data)) });
       return;
     }
 
@@ -14866,16 +15224,19 @@ const server = createServer(async (req, res) => {
       let tenant = loaded.available ? (loaded.data.tenants || []).find((item) => item.id === session.tenantId) : null;
       if (!tenant) { jsonResponse(res, 503, { error: "Billing is temporarily unavailable. Please try again." }); return; }
       if (requiresShopifyBilling(tenant)) { jsonResponse(res, 409, { code: "shopify_app", url: "/", error: "Your plan is managed in the Tagioo app in Shopify admin." }); return; }
-      if (tenant.plan !== "Free") { jsonResponse(res, 200, { active: true, plan: tenant.plan }); return; }
+      // setup: whether Tagioo does the setup for this customer (two months paid together).
+      if (tenant.plan !== "Free") { jsonResponse(res, 200, { active: true, plan: tenant.plan, setup: Number(tenant.foundingOffer?.months || 1) > 1 }); return; }
       const plan = FOUNDING_PLANS.includes(body.plan) ? body.plan : FOUNDING_PLANS.includes(tenant.pendingPlan) ? tenant.pendingPlan : "Pro";
-      if (tenant.pendingPlan !== plan) {
-        const staged = await selectCustomerPlan({ plan, billingCycle: "monthly" }, session);
+      const staysOn = tenant.pendingBillingCycle || "monthly";
+      const billingCycle = !epsAvailableFor(tenant) ? "monthly" : ["monthly", "bimonthly"].includes(body.cycle) ? body.cycle : staysOn;
+      if (tenant.pendingPlan !== plan || staysOn !== billingCycle) {
+        const staged = await selectCustomerPlan({ plan, billingCycle }, session);
         if (!staged.ok) { jsonResponse(res, staged.status || 400, { error: (staged.errors || ["Could not change the plan."]).join(" ") }); return; }
         invalidateOwnerDashboardCache();
         loaded = await readDatabase();
         tenant = (loaded.data.tenants || []).find((item) => item.id === session.tenantId);
       }
-      jsonResponse(res, 200, { active: false, email: tenant.email, platform: tenant.signupPlatform || "", userId: tenant.id, capiDirect: tagiooCapiDirect(), checkout: foundingCheckoutFor(tenant, loaded.data) });
+      jsonResponse(res, 200, { active: false, email: tenant.email, platform: tenant.signupPlatform || "", userId: tenant.id, capiDirect: tagiooCapiDirect(), checkout: foundingCheckoutFor(tenant, loaded.data), eps: Boolean(bdOfferFor(tenant, loaded.data)), cycle: tenant.pendingBillingCycle || "monthly" });
       return;
     }
 
@@ -15364,6 +15725,51 @@ const server = createServer(async (req, res) => {
       const released = await releaseUnpaidSignupToFree(session.tenantId).catch(() => ({ released: false }));
       if (released.released) invalidateOwnerDashboardCache();
       redirect(res, "/");
+      return;
+    }
+
+    // EPS sends the customer back here (no session needed: the page shows no
+    // account details). The outcome in the URL only picks the wording; EPS's
+    // status API decides whether it is paid.
+    const epsReturn = pathname.match(/^\/payments\/eps\/return\/(\d{10,24})\/(success|fail|cancel)$/);
+    if (epsReturn && ["GET", "POST"].includes(req.method)) {
+      if (!config.eps.ready) { redirect(res, "/#billing"); return; }
+      if (!checkRateLimit(req, "eps-return", 120, 10 * 60 * 1000)) { tooManyRequests(res); return; }
+      const [, checkoutId, outcome] = epsReturn;
+      const settled = await settleEpsCheckout(checkoutId);
+      const tries = Math.min(20, Math.max(0, Number(reqUrl.searchParams.get("try")) || 0));
+      const state = ["paid", "review"].includes(settled.state) ? settled.state
+        : settled.state === "unknown" || outcome !== "success" ? "failed"
+        : tries < 12 ? "checking" : "slow";
+      let bookingUrl = "";
+      const returned = getEpsCheckouts().get(checkoutId);
+      if (returned?.offer) {
+        // A typo in the hand-edited file must not break this page: the link falls back to email.
+        const marketing = await readFile(MARKETING_CONTENT_PATH, "utf8").then(JSON.parse).catch(() => ({}));
+        bookingUrl = foundingLinks(marketing).booking;
+      }
+      htmlResponse(res, 200, epsReturnPage(state, state === "checking" ? `${pathname}?try=${tries + 1}` : "", bookingUrl, Boolean(bookingUrl) && returned.billingCycle === "bimonthly"));
+      return;
+    }
+
+    if (pathname === "/checkout/eps" && req.method === "POST") {
+      if (!checkRateLimit(req, "eps-checkout", 20, 60 * 60 * 1000)) { tooManyRequests(res); return; }
+      const session = getSession(req);
+      if (!session || session.role !== "customer") { redirect(res, "/login"); return; }
+      const result = await startEpsCheckout("plan", session, req);
+      if (result.ok) {
+        trackEpsPaymentStarted(session, result.checkout, req);
+        redirect(res, result.redirectUrl);
+        return;
+      }
+      const loaded = await readDatabase();
+      const tenant = loaded.available ? (loaded.data.tenants || []).find((t) => t.id === session.tenantId) : null;
+      if (!tenant || !checkoutRequired(tenant, loaded.data)) { redirect(res, "/#billing"); return; }
+      htmlResponse(res, result.status || 400, checkoutPage({
+        instructions: paymentInstructionsFor(tenant, loaded.data),
+        paddle: await paddleCheckoutPageConfig(tenant, loaded.data),
+        error: result.errors.join(" ")
+      }));
       return;
     }
 
@@ -16551,7 +16957,10 @@ const server = createServer(async (req, res) => {
         ? {
           tenant: result.tenant,
           payment: result.payment || null,
-          checkoutProvider: result.payment && paddleCheckoutConfigFor(result.tenant).enabled ? "paddle" : "manual",
+          // /checkout serves accounts that are not paid yet; a live BDT plan that is
+          // renewing or upgrading pays from the billing page instead.
+          checkoutProvider: result.payment && paddleCheckoutConfigFor(result.tenant).enabled
+            && (result.tenant.subscriptionStatus === "pending_payment" || billingCurrencyForTenant(result.tenant) !== "BDT") ? "paddle" : "manual",
           scheduled: Boolean(result.scheduled),
           scheduledCancelled: Boolean(result.scheduledCancelled),
           scheduledPlan: result.scheduledPlan || "",
@@ -16651,6 +17060,21 @@ const server = createServer(async (req, res) => {
         }).catch(() => {});
       }
       jsonResponse(res, result.ok ? 201 : result.status || 400, result.ok ? { payment: result.payment } : { errors: result.errors });
+      return;
+    }
+
+    // Opens an EPS payment for the staged plan or for one extra container.
+    if (pathname === "/api/customer/eps-checkout" && req.method === "POST") {
+      if (!checkRateLimit(req, "eps-checkout", 20, 60 * 60 * 1000)) { tooManyRequests(res); return; }
+      const session = getSession(req);
+      if (!session || session.role !== "customer") {
+        jsonResponse(res, 401, { error: "Customer session required." });
+        return;
+      }
+      const body = await readJson(req);
+      const result = await startEpsCheckout(body?.kind === "addon_container" ? "addon_container" : "plan", session, req);
+      if (result.ok) trackEpsPaymentStarted(session, result.checkout, req);
+      jsonResponse(res, result.ok ? 201 : result.status || 400, result.ok ? { redirectUrl: result.redirectUrl } : { errors: result.errors });
       return;
     }
 
@@ -17686,3 +18110,4 @@ server.listen(config.port, config.host, () => {
 });
 
 setInterval(drainPaddleInbox, 1000).unref();
+setInterval(sweepEpsCheckouts, Number(process.env.EPS_CHECK_INTERVAL_MS || 30000)).unref();

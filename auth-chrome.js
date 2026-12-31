@@ -10,7 +10,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { withFoundingBar } from "./founding-bar.js";
-import { renderMarketingRegion } from "./marketing-region.js";
+import { renderMarketingRegion, withBdOfferPrices } from "./marketing-region.js";
 
 const HEADER_MARK = /<!-- site-header:([a-z-]+) -->/;
 const FOOTER_MARK = "<!-- site-footer -->";
@@ -62,12 +62,14 @@ function siteChrome(publicDir) {
   return cached.chrome;
 }
 
-export function withSiteChrome(html, { publicDir, region = "intl", foundingBar = true }) {
+export function withSiteChrome(html, { publicDir, region = "intl", foundingBar = true, bdOffer = false }) {
   const kind = html.match(HEADER_MARK)?.[1];
   if (!kind) return html;
   const chrome = siteChrome(publicDir);
   const step = kind === "step";
-  let header = chrome.header;
+  const offer = bdOffer && region === "bd";
+  const priced = (part) => (offer ? withBdOfferPrices(part) : part);
+  let header = priced(chrome.header);
   if (step) header = header.replace(SIGN_IN, "").replace(START_RE, HELP);
   if (kind === "login") header = header.replace(SIGN_IN, SIGN_IN.replace(">", ' aria-current="page">'));
   if (kind === "signup-chosen") header = header.replace(START_RE, '<a class="btn btn-fill" href="#signupForm">$1</a>');
@@ -77,7 +79,7 @@ export function withSiteChrome(html, { publicDir, region = "intl", foundingBar =
   const tabs = withTabs ? `
     <nav class="tabs" aria-label="Site"><a href="/">${icon("home")}Home</a><a href="/features">${icon("grid")}Platform</a><a href="/pricing">${icon("tag")}Pricing</a><a href="/docs">${icon("help")}Docs</a><a href="/login"${kind === "login" ? ' aria-current="page"' : ""}>${icon("user")}Sign in</a></nav>` : "";
   const jump = chrome.pages && `
-    <dialog class="jump" id="jump" aria-label="Jump to a page"><input id="jumpInput" type="search" placeholder="Jump to a page" aria-label="Jump to a page" autocomplete="off">${chrome.pages}</dialog>`;
+    <dialog class="jump" id="jump" aria-label="Jump to a page"><input id="jumpInput" type="search" placeholder="Jump to a page" aria-label="Jump to a page" autocomplete="off">${priced(chrome.pages)}</dialog>`;
 
   const top = `${chrome.theme}<a class="skip" href="#main">Skip to content</a>${chrome.icons}
     <div class="shell">
@@ -87,5 +89,5 @@ export function withSiteChrome(html, { publicDir, region = "intl", foundingBar =
     <script src="/assets/account.js?v=2" defer></script>`;
   const page = html.replace(HEADER_MARK, () => top).replace(FOOTER_MARK, () => bottom)
     .replace('<body class="login-body">', `<body class="login-body${withTabs ? "" : " no-tabs"}">`);
-  return withFoundingBar(page, foundingBar && !step);
+  return withFoundingBar(page, foundingBar && !step, { bdOffer: offer });
 }
