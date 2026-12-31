@@ -51,6 +51,7 @@ export function withBdOfferPrices(html) {
     .replace(/(<p class="price-amt">)\$(0|30|50|100)</g, (_, open, usd) => `${open}${BDT_CARDS[usd]}<`)
     .replace(/data-monthly="1200"/g, 'data-monthly="1200" data-first-month="499"')
     .replace(/pay \$3 for their first month, and every/g, "pay ৳499 for their first month on Starter, and every")
+    .replace(/pay \$3 for their first month on any paid plan/g, "pay ৳499 for their first month on Starter")
     .replace(/(?<!US)\$3(?!,?\d)/g, "৳499")
     .replace(FREE_SETUP_RE, (text) => FREE_SETUP[text]);
 }
