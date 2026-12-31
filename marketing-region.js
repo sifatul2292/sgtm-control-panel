@@ -71,6 +71,7 @@ const FREE_SETUP = {
   "book the free setup call that comes with every paid plan": "pay for 2 months or more and book the free setup call",
   ", free setup.</h2>": ".</h2>",
   "The free setup call comes with every paid plan.": "Setup is free when you pay for 2 months or more.",
+  "On any paid plan, you can book a free 30-minute call": "When you pay for 2 months or more, you can book a free 30-minute call",
   "Free setup call<": "Free setup call with 2 months or more<"
 };
 const FREE_SETUP_RE = new RegExp(Object.keys(FREE_SETUP).map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
