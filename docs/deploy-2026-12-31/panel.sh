@@ -49,6 +49,16 @@ build(){
     [ -f "$f" ] || die "live $f is missing"
     git show "$BASE:$f" > "$WORK/base.tmp" && git show "$NEW:$f" > "$WORK/new.tmp" || die "cannot read $f"
     cp "$f" "$STAGE/$f"
+    # The live server.js has two extra pieces right beside lines changed here (live-events.js import,
+    # "paused" in the Shopify billing offer). Put them in both GitHub copies, so the merge keeps them.
+    if [ "$f" = server.js ]; then
+      LIVE_IMPORT=$(grep -F 'import { createLiveEventTails }' "$f"); export LIVE_IMPORT
+      LIVE_PAUSED=$(grep -B2 'founding: foundingEligible ? {' "$f" | grep -A1 '"cancelled": a paid Shopify plan ended'); export LIVE_PAUSED
+      for t in base new; do
+        [ "$(grep -c '^import { applyMarketingContent' "$WORK/$t.tmp") $(grep -c 'founding: foundingEligible ? {' "$WORK/$t.tmp")" = "1 1" ] || die "anchor lines in server.js"
+        awk '/founding: foundingEligible \? \{/ && ENVIRON["LIVE_PAUSED"]!=""{print ENVIRON["LIVE_PAUSED"]} {print} /^import \{ applyMarketingContent/ && ENVIRON["LIVE_IMPORT"]!=""{print ENVIRON["LIVE_IMPORT"]}' "$WORK/$t.tmp" > "$WORK/$t.awk" && mv "$WORK/$t.awk" "$WORK/$t.tmp" || die "cannot prepare server.js"
+      done
+    fi
     if ! git merge-file -q "$STAGE/$f" "$WORK/base.tmp" "$WORK/new.tmp"; then
       cp "$STAGE/$f" "$WORK/conflict-$(basename "$f")"; bad="$bad $f"; continue
     fi
