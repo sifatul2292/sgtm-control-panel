@@ -1,7 +1,8 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
 Living status doc. Update after meaningful progress. Last updated: 2027-01-01.
-- 2027-01-01 One design for every email (owner: "make all of the emails more professional"). NOT DEPLOYED yet.
+- 2027-01-01 One design for every email (owner: "make all of the emails more professional"). DEPLOYED 2027-01-01 (ac88567) with `docs/deploy-2027-01-01c/panel.sh`; backup `/var/backups/tagioo-emails-20270101T073404Z`. Not yet seen in a real Gmail or Outlook inbox.
+  - The live-only review email (`review-ask.js`, branch `feat/review-prompt`, still dry-run) gets the new frame but keeps its old button colour: move it to `email-template.js` before turning it on.
   - `email-template.js` holds the layout and the parts (`mailTitle`, `mailText`, `mailButton`, `mailDetails`, `mailBox`, ...). Build new emails from these, never with own inline styles; `sendEmail({ internal: true })` marks a notice for the owner (short footer). Tests that run an email function need `...mail` in their context.
   - The old footer "Server-side tracking for Bangladesh ecommerce" is gone: "Shopify and WooCommerce stores". No emojis, dashes or purple; dates and countries written out. Logo for emails: `public/assets/tagioo-logo-email.png` (thin white edge for dark mode), must be live before the emails are.
   - Sif's personal plain-text emails (refused payment, day 3, day 7) keep their own wording; only the refused-payment sign-off became "Founder, Tagioo".
