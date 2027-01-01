@@ -856,6 +856,32 @@ async function notifyOwnerUnpaidSignup(tenant, ownerEmail, refused) {
   });
 }
 
+// A Shopify store approved its first paid plan. The free setup call was part of the offer.
+async function notifyOwnerShopifyPlan(tenant, shop, { amount, founding, connected, to }) {
+  const phone = String(tenant.phone || "").replace(/\D/g, "");
+  const mailto = `mailto:${encodeURIComponent(tenant.email || "").replace("%40", "@")}`;
+  return sendEmail({
+    to: to || config.customerSupportEmail || "hello@tagioo.com",
+    internal: true,
+    subject: `New Shopify plan: ${tenant.plan}, ${shop}`,
+    bodyHtml: [
+      mailTitle("A Shopify store chose a paid plan"),
+      mailText(connected
+        ? "This store approved its plan in Shopify. Check that its tracking setup is finished, and offer the free setup call."
+        : "This store approved its plan in Shopify but hasn't connected its tracking yet. Offer the free setup call now."),
+      mailDetails([
+        ["Store", shop],
+        ["Plan", `${tenant.plan}, $${Number(amount || 0)} a month${founding ? ` ($${FOUNDING_FIRST_MONTH_USD} first month)` : ""}`],
+        ["Email", tenant.email],
+        ["WhatsApp", phone ? `+${phone}` : ""],
+        ["Country", countryName(tenant.country)]
+      ]),
+      phone ? mailButton(`https://wa.me/${phone}`, "Message on WhatsApp") : "",
+      mailButton(mailto, "Write an email", Boolean(phone))
+    ].join("")
+  });
+}
+
 // Sent once, right after the payment was refused. Plain text from Sif, so it reads like a
 // person. People who only closed the window get Paddle's own reminder instead.
 async function emailPaymentRefused(tenant) {
@@ -10328,7 +10354,11 @@ async function redeemShopifyConnectionCode(input) {
   });
 }
 
+// containerId null: the store chose a plan in the Shopify app before connecting a
+// container. Its charge is kept on the workspace (shopifyStoreBilling) until the
+// store connects, when the connected container's own billing takes over.
 async function syncShopifySubscription(tenantId, containerId, billingState) {
+  const beforeConnect = containerId === null;
   const result = await withDbLock(async () => {
     const loaded = await readDatabase();
     if (!loaded.available) return { ok: false, status: 500, errors: [loaded.detail || loaded.message || "Database unavailable."] };
@@ -10336,8 +10366,8 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
     const tenantIndex = (data.tenants || []).findIndex((item) => item.id === tenantId);
     if (tenantIndex === -1) return { ok: false, status: 404, errors: ["Customer account was not found."] };
     const tenant = data.tenants[tenantIndex];
-    const currentTracking = trackingForContainer(tenant, data.customerSetupRequests || [], containerId);
-    if (String(currentTracking?.shopify?.shop || "").toLowerCase() !== billingState.shop) {
+    const currentTracking = beforeConnect ? null : trackingForContainer(tenant, data.customerSetupRequests || [], containerId);
+    if (!beforeConnect && String(currentTracking?.shopify?.shop || "").toLowerCase() !== billingState.shop) {
       return { ok: false, status: 409, errors: ["The Shopify subscription does not match this connected store."] };
     }
     // A plan picked in Shopify replaces an owner grant (isShopifyOwnerGrant);
@@ -10352,8 +10382,15 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
     }
 
     const now = new Date();
+    const previousPlan = tenant.plan;
+    const otherStores = (tenant.shopifyStoreBilling || []).filter((billing) => billing.shop !== billingState.shop);
+    tenant.shopifyStoreBilling = beforeConnect && billingState.status === "active"
+      ? [...otherStores, { ...billingState, syncedAt: now.toISOString() }]
+      : otherStores;
     const nextTracking = { ...currentTracking };
-    if (billingState.status === "disconnected") {
+    if (beforeConnect) {
+      // No container to record it on yet.
+    } else if (billingState.status === "disconnected") {
       retainShopifyPrivacyRoute(data, tenant, containerId, currentTracking,
         containerId === primaryContainerId(tenant, data.customerSetupRequests || []) ? "" : containerId);
       delete nextTracking.shopify;
@@ -10364,12 +10401,13 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
         updatedAt: now.toISOString()
       };
     }
-    if (!setTrackingForContainer(tenant, data.customerSetupRequests || [], containerId, nextTracking)) {
+    if (!beforeConnect && !setTrackingForContainer(tenant, data.customerSetupRequests || [], containerId, nextTracking)) {
       return { ok: false, status: 404, errors: ["The connected Shopify container was not found."] };
     }
 
     const activeShopifyPlans = scopedTrackingEntries(tenant, data.customerSetupRequests || [])
       .map((entry) => entry.tracking?.shopify?.billing)
+      .concat(tenant.shopifyStoreBilling)
       .filter(Boolean);
     const effective = highestActiveShopifyPlan(activeShopifyPlans, planRankFor);
     const hasConnectedShopify = scopedTrackingEntries(tenant, data.customerSetupRequests || [])
@@ -10483,11 +10521,16 @@ async function syncShopifySubscription(tenantId, containerId, billingState) {
       lifecycleAction,
       profile,
       containerName: managedContainerName,
-      handoverCompleted
+      handoverCompleted,
+      // First Shopify charge for this workspace: the owner offers the free setup.
+      ownerAlert: previousPlan === "Free" && effective
+        ? { amount: effective.amount, founding: Boolean(billingState.founding), connected: !beforeConnect, to: paymentSettings(data).ownerNotifyEmail }
+        : null
     };
   });
 
   if (!result.ok) return result;
+  if (result.ownerAlert) notifyOwnerShopifyPlan(result.tenant, billingState.shop, result.ownerAlert).catch(() => {});
   if (result.handoverCompleted?.paddleSubscriptionId) {
     await finishPaddleHandover(result.tenant.id, result.handoverCompleted.paddleSubscriptionId);
   }
@@ -16490,7 +16533,44 @@ const server = createServer(async (req, res) => {
         return;
       }
       if (payload.intent === "billing-offer") {
-        jsonResponse(res, 200, tenant ? { linked: true, tenantId: tenant.id, offer: shopifyBillingOffer(loaded.data, tenant) } : { linked: false });
+        const [bookingUrl, whatsappUrl] = tenant ? await Promise.all([foundingSetupUrl(), foundingWhatsAppUrl()]) : [];
+        jsonResponse(res, 200, tenant ? {
+          linked: true,
+          tenantId: tenant.id,
+          offer: {
+            ...shopifyBillingOffer(loaded.data, tenant),
+            usage: shopifyWorkspaceUsage(loaded.data, tenant),
+            help: { bookingUrl, whatsappUrl },
+            // This panel accepts "store-billing": the app may offer plans before connecting.
+            planBeforeConnect: true
+          }
+        } : { linked: false });
+        return;
+      }
+      // The store's Shopify charge while the app has no connection for it: chosen
+      // before connecting, or ended by an uninstall or "Use a different account".
+      if (payload.intent === "store-billing") {
+        const normalized = normalizeShopifyBillingState({ ...payload, shop });
+        if (!normalized.ok) {
+          jsonResponse(res, 400, { error: normalized.error });
+          return;
+        }
+        const ended = normalized.value.status !== "active";
+        if (!tenant) {
+          jsonResponse(res, ended ? 200 : 404, ended ? { accepted: true } : { error: "This store has no Tagioo workspace yet." });
+          return;
+        }
+        const entry = scopedTrackingEntries(tenant, loaded.data.customerSetupRequests || [])
+          .find((item) => normalizeShopDomain(item.tracking?.shopify?.shop) === shop);
+        // Ending it never touches a connected container: "subscription" and "release" do.
+        const result = await syncShopifySubscription(tenant.id, entry && !ended ? entry.containerId : null, normalized.value);
+        if (result.ok) {
+          invalidateCustomerDashboardCache(tenant.id);
+          invalidateOwnerDashboardCache();
+        }
+        jsonResponse(res, result.ok ? 200 : result.status || 400, result.ok
+          ? { accepted: true, plan: result.tenant.plan }
+          : { error: (result.errors || []).join(" ") });
         return;
       }
       jsonResponse(res, 200, tenant

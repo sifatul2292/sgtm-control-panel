@@ -1,6 +1,13 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
 Living status doc. Update after meaningful progress. Last updated: 2027-01-01.
+- 2027-01-01 Shopify app asks for a plan right after the workspace is created (owner: "the app doesn't prompt the customer to pay"). BUILT, NOT COMMITTED, NOT DEPLOYED. Panel: branch `feat/shopify-plan-first` (worktree `.claude/worktrees/plan-first`). App: branch `feat/plan-first-onboarding` (worktree `../tagioo-shopify-app-plan-first`, from `feat/bangladesh-starter-price`).
+  - Flow: Workspace, Plan (skippable: "Continue free, 15,000 events", remembered in the browser), Connect store. Free setup call (Calendly and WhatsApp from `content/marketing.json`) on the form, Setup and the help box. Home on Free shows events used and a plan button.
+  - A plan can now be approved BEFORE a container is connected. The app sends it with the app-signed workspace intent `store-billing`; the panel keeps it in `tenant.shopifyStoreBilling` (`syncShopifySubscription(tenantId, null, state)`) until the store connects. Uninstall, cancel and "Use a different Tagioo account" end it.
+  - `billing-offer` also returns `usage`, `help` and `planBeforeConnect`. The app starts a charge before connecting only when `planBeforeConnect` is true, so DEPLOY THE PANEL FIRST.
+  - New owner email when a Shopify store on Free approves its first paid plan (`notifyOwnerShopifyPlan`).
+  - Fixed on the way: Polaris drops `variant="primary"` buttons inside a banner, so "Choose a plan" was missing from the "Tracking is paused" banner.
+  - Checked: app tests 98/98, panel 372 pass with the same 30 older failures, and a browser walk of the real app and panel with a stand-in Shopify. The container calls (`create-container` and others) are live-only, so those were stand-ins too. Still to do: real approval in Shopify admin on a test store.
 - 2027-01-01 One design for every email (owner: "make all of the emails more professional"). DEPLOYED 2027-01-01 (ac88567) with `docs/deploy-2027-01-01c/panel.sh`; backup `/var/backups/tagioo-emails-20270101T073404Z`. Not yet seen in a real Gmail or Outlook inbox.
   - The live-only review email (`review-ask.js`, branch `feat/review-prompt`, still dry-run) gets the new frame but keeps its old button colour: move it to `email-template.js` before turning it on.
   - `email-template.js` holds the layout and the parts (`mailTitle`, `mailText`, `mailButton`, `mailDetails`, `mailBox`, ...). Build new emails from these, never with own inline styles; `sendEmail({ internal: true })` marks a notice for the owner (short footer). Tests that run an email function need `...mail` in their context.
