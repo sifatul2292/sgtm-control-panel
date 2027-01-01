@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import vm from "node:vm";
 import { applyMarketingContent, parseVideoUrl } from "../marketing-content.js";
 import { renderMarketingRegion } from "../marketing-region.js";
-import { FUNNEL_EVENTS, funnelEventId, gtmLoaderBase, isSameOriginPost, parseFunnelEvent, withFirstPartyGtm } from "../founding-funnel.js";
+import { FUNNEL_EVENTS, funnelEventId, gtmLoaderBase, isSameOriginPost, paddleLinkTransaction, parseFunnelEvent, paymentRefusedEmail, storeHost, unpaidSignupsToReport, withFirstPartyGtm } from "../founding-funnel.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const stored = JSON.parse(read("../content/marketing.json"));
@@ -33,9 +33,11 @@ test("paid visitors stay on the page: every CTA goes to the form and nothing lin
   assert.deepEqual([...new Set(buttons)], ["#claim-form"]);
 });
 
-test("the form asks for three things and preselects Pro", () => {
-  assert.match(page, /name="plan" value="Pro"[^>]* checked>/);
-  assert.equal((page.match(/name="plan"[^>]* checked/g) || []).length, 1);
+test("the form preselects nothing and asks for the store address", () => {
+  const form = page.slice(page.indexOf('id="claimForm"'), page.indexOf('id="claimDone"'));
+  assert.doesNotMatch(form, / checked/);
+  assert.match(form, /id="claimStore" name="storeUrl"[^>]* required>/);
+  assert.match(form, /WhatsApp <span>\(optional\)<\/span><\/label><input id="claimPhone"(?![^>]* required)/);
   assert.match(page, /name="email"/);
   assert.match(page, /name="password"/);
   assert.match(page, /name="storePlatform" value="woocommerce"/);
@@ -109,7 +111,41 @@ test("the GTM import covers the three events the live container has no tag for",
   events.forEach((event) => assert.ok(script.includes(`"${event}"`)));
 });
 
-test("the spam trap is hidden and the form shows only email, password and platform", () => {
+test("store addresses are cut to the host name and junk is refused", () => {
+  assert.equal(storeHost("https://www.Cape-Shoes.co.za/shop?a=1"), "www.cape-shoes.co.za");
+  assert.equal(storeHost("abc.myshopify.com"), "abc.myshopify.com");
+  for (const bad of ["", "my shop", "myshop", "me@shop.com", "javascript:alert(1)", "http://127.0.0.1/", "https://a..com", "\"><b>.com"]) assert.equal(storeHost(bad), "", bad);
+});
+
+test("only real Paddle transaction IDs open the payment link page", () => {
+  assert.equal(paddleLinkTransaction("txn_01mb3zmn3emj6dg7e5kpps6rpf"), "txn_01mb3zmn3emj6dg7e5kpps6rpf");
+  for (const bad of [null, "", "txn_1", "sub_01mb3zmn3emj6dg7e5kpps6rpf", "txn_01mb3zmn3emj6dg7e5kpps6rp<"]) assert.equal(paddleLinkTransaction(bad), "");
+});
+
+test("the refused payment email names the method and asks only for what is missing", () => {
+  const paypal = paymentRefusedEmail({ method: "paypal" }).text;
+  assert.match(paypal, /your PayPal payment didn't go through\. Your bank refused it, and you were not charged/);
+  assert.match(paypal, /A Visa or Mastercard may work: sign in at https:\/\/tagioo\.com\/login/);
+  assert.match(paypal, /reply with your WhatsApp number and store link, and I'll help you/);
+  const card = paymentRefusedEmail({ method: "card", phone: "+27821234567", store: "a.co.za" }).text;
+  assert.match(card, /your payment didn't go through[\s\S]*Another card or PayPal may work[\s\S]*Or just reply to this email, and/);
+  assert.match(paymentRefusedEmail({ store: "a.co.za" }).text, /reply with your WhatsApp number, and/);
+});
+
+test("the owner hears once about website sign-ups, 30 minutes to 2 days old", () => {
+  const now = Date.parse("2027-01-01T12:00:00Z"), at = (minutes) => new Date(now - minutes * 60000).toISOString();
+  const tenants = [
+    { id: "paying", source: "self_signup", createdAt: at(10) },
+    { id: "due", source: "self_signup", createdAt: at(31) },
+    { id: "told", source: "self_signup", createdAt: at(31), unpaidAlertAt: at(1) },
+    { id: "old", source: "self_signup", createdAt: at(3000) },
+    { id: "app", source: "shopify_app", createdAt: at(31) },
+    { id: "undated", source: "self_signup" }
+  ];
+  assert.deepEqual(unpaidSignupsToReport(tenants, now).map((t) => t.id), ["due"]);
+});
+
+test("the spam trap is hidden from people", () => {
   assert.match(page, /<div style="display:none" aria-hidden="true"><label>Company<input name="company"[^>]*tabindex="-1"/);
 });
 
@@ -156,7 +192,9 @@ test("the Bangla page sells one plan at ৳499 and keeps every hook the scripts 
   assert.match(html, /<form action="\/website-tracking-checker" method="get"[\s\S]*?name="url"/);
   // founding.js and founding-checkout.js look these up by id.
   const ids = [...page.matchAll(/\sid="(claim[A-Za-z]*|claim-form|beforeAfter|shot-(?:tab-)?\d)"/g)].map((m) => m[1]);
-  for (const id of [...ids, "claimShopify", "bdOffer"]) assert.ok(html.includes(`id="${id}"`), id);
+  // These three belong to the Paddle form; the script skips them when they are missing.
+  const paddleOnly = ["claimTax", "claimStore", "claimFix"];
+  for (const id of [...ids.filter((id) => !paddleOnly.includes(id)), "claimShopify", "bdOffer"]) assert.ok(html.includes(`id="${id}"`), id);
   for (const id of html.matchAll(/\sid="([^"]+)"/g)) assert.equal(html.split(` id="${id[1]}"`).length, 2, `one #${id[1]}`);
   assert.equal(page.includes("৳") || page.includes("bdOffer"), false);
   const video = applyMarketingContent(bangla, { founding: { EXPLAINER_VIDEO_URL: "https://youtu.be/496jgAE1MUQ" } });

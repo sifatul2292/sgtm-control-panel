@@ -4216,7 +4216,7 @@ function ocRows(data) {
       containers,
       domains,
       inactive: isInactiveCustomer(c),
-      search: [c.fullName, c.name, c.email, c.phone, c.id, c.plan, c.username, provider.label, c.paymentProvider, lifecycle.label, ...domains].filter(Boolean).join(" ").toLowerCase()
+      search: [c.fullName, c.name, c.email, c.phone, c.signupStoreUrl, c.id, c.plan, c.username, provider.label, c.paymentProvider, lifecycle.label, ...domains].filter(Boolean).join(" ").toLowerCase()
     };
   });
   ocDerivedCache.set(key, { rows, payments: ownerPendingPayments });
@@ -4316,9 +4316,9 @@ function ocRowHtml(r) {
   const incomplete = r.lifecycle.key === "incomplete";
   // Their account sits on Free until they pay, so show the plan they picked.
   const planCell = incomplete
-    ? `<strong>${escapeHtml(c.pendingPlan || "—")}</strong><span class="oc-sub">Picked</span>`
+    ? `<strong>${escapeHtml(c.pendingPlan || "—")}</strong><span class="oc-sub">Website</span>`
     : `<strong>${escapeHtml(c.plan || "—")}</strong>${customerPrice(c) !== c.plan ? `<span class="oc-sub">${escapeHtml(customerPrice(c))}</span>` : ""}`;
-  const statusSub = incomplete ? (c.emailUnverified ? "Email not confirmed" : "Email confirmed") : r.stage.label;
+  const statusSub = incomplete ? ({ failed: "Payment refused", closed: "Left at payment" }[c.paymentProblem?.kind] || (c.emailUnverified ? "Email not confirmed" : "Email confirmed")) : r.stage.label;
   const emailCell = incomplete && c.email
     ? `<a class="oc-sub oc-mail" href="mailto:${escapeHtml(encodeURIComponent(c.email).replace("%40", "@"))}" title="Write to ${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`
     : `<span class="oc-sub" title="${escapeHtml([person, c.email].filter(Boolean).join(" · "))}">${escapeHtml(c.email || c.id)}</span>`;
@@ -5114,6 +5114,8 @@ function renderCustomerDetail(customer) {
   const accountInfo = [
     ["Email", c.email || "—"],
     ["Phone", c.phone || "—"],
+    ["Came from", { shopify_app: "Shopify app", self_signup: "Website" }[c.source] || "—"],
+    ...(c.signupStoreUrl ? [["Store", c.signupStoreUrl]] : []),
     ["Tenant ID", c.id],
     ["Signed up", c.customerSince ? `${formatCalendarDate(c.customerSince)} · ${formatCustomerTenure(c.customerSince)}` : "—"],
     ["Last login", c.lastLoginAt ? formatShortDate(c.lastLoginAt) : "Never"],

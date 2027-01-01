@@ -1,3 +1,4 @@
+import { storeHost } from "../founding-funnel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -149,7 +150,7 @@ const signupFunctions = [
 async function runSignup(input) {
   let saved;
   const context = {
-    requiresShopifyBilling, randomBytes, SIGNUP_STORE_PLATFORMS, normalizeShopDomain,
+    requiresShopifyBilling, randomBytes, storeHost, SIGNUP_STORE_PLATFORMS, normalizeShopDomain,
     withDbLock: async (fn) => fn(),
     readDatabase: async () => ({ available: true, data: { tenants: [], customerAccounts: [], payments: [] } }),
     writeDatabase: async (data) => { saved = structuredClone(data); },

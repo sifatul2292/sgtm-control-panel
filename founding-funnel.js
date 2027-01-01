@@ -43,13 +43,57 @@ export function parseFunnelEvent(body) {
   };
 }
 
-// The form asks for email, password and store platform only, so the account gets a
+// The form doesn't ask for a name, so the account gets a
 // readable name from the address ("jane.doe@shop.com" -> "Jane Doe") until the
 // customer changes it in their profile. It is never sent to Meta as a real name.
 export function nameFromEmail(email) {
   const local = String(email || "").split("@")[0].split("+")[0];
   const words = local.replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
   return words.map((word) => word[0].toUpperCase() + word.slice(1)).join(" ").slice(0, 60) || "Customer";
+}
+
+// Host name of the store a visitor typed ("https://www.shop.co.za/x" -> "www.shop.co.za"),
+// or "" when it is not a web address.
+export function storeHost(value) {
+  const text = String(value || "").trim();
+  if (!text || text.length > 300 || /[\s@]/.test(text)) return "";
+  try {
+    const host = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`).hostname.toLowerCase();
+    return /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(host) ? host : "";
+  } catch {
+    return "";
+  }
+}
+
+// Paddle's payment links (its reminder emails, "update card" links) are our /checkout
+// address plus ?_ptxn=<transaction>. Returns the transaction ID, or "".
+export function paddleLinkTransaction(value) {
+  return /^txn_[a-z0-9]{20,40}$/.test(String(value || "")) ? String(value) : "";
+}
+
+// The owner's own email for a refused payment. method: "paypal", "card" or "" (unknown).
+// It asks only for the contact details the customer has not given yet.
+export function paymentRefusedEmail({ method = "", phone = "", store = "" } = {}) {
+  const missing = [!phone && "your WhatsApp number", !store && "your store link"].filter(Boolean).join(" and ").replace(" and your ", " and ");
+  return {
+    subject: method === "paypal" ? "Your PayPal payment didn't go through" : "Your Tagioo payment didn't go through",
+    text: [
+      "Hi, this is Sif from Tagioo.",
+      `I saw your ${method === "paypal" ? "PayPal " : ""}payment didn't go through. Your bank refused it, and you were not charged.`,
+      `${method === "card" ? "Another card or PayPal may work" : "A Visa or Mastercard may work"}: sign in at https://tagioo.com/login and pay there.`,
+      `Or ${missing ? `reply with ${missing}` : "just reply to this email"}, and I'll help you and set up your tracking for free.`,
+      "Sif\nTagioo"
+    ].join("\n\n")
+  };
+}
+
+// Website sign-ups that picked a paid plan, did not pay, and the owner was not told yet.
+// Waits 30 minutes, so people who are still paying are left out; older than two days is old news.
+export function unpaidSignupsToReport(tenants, now = Date.now()) {
+  return (tenants || []).filter((tenant) => {
+    const age = now - Date.parse(tenant.createdAt || "");
+    return tenant.source === "self_signup" && !tenant.unpaidAlertAt && age >= 30 * 60000 && age <= 48 * 3600000;
+  });
 }
 
 // The JSON routes sign a visitor in, so they only answer Tagioo's own pages.

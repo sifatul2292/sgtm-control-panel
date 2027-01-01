@@ -20,6 +20,8 @@
     "Enter a valid email address.": "ইমেইলটা ঠিকমতো লিখুন।",
     "Enter a valid Bangladesh mobile number.": "মোবাইল নম্বরটা ঠিকমতো লিখুন, যেমন 01712345678।",
     "Use a password with at least 8 characters.": "পাসওয়ার্ডে কমপক্ষে ৮টা অক্ষর দিন।",
+    "Pick a plan first.": "আগে একটা প্ল্যান বেছে নিন।",
+    "Pick what your store runs on.": "আপনার ওয়েবসাইট কী দিয়ে বানানো, সেটা বেছে নিন।",
     "Creating your account…": "অ্যাকাউন্ট খুলছি…",
     "Opening secure checkout…": "পেমেন্ট পেজ খুলছে…",
     "Something went wrong. Please try again.": "একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",
@@ -203,7 +205,8 @@
 
   // ── Form ──────────────────────────────────────────────
   var card = $("claim-form"), form = $("claimForm"), submit = $("claimSubmit"), errorBox = $("claimError");
-  var email = $("claimEmail"), phone = $("claimPhone"), password = $("claimPassword"); // phone: Bangla page only
+  var email = $("claimEmail"), phone = $("claimPhone"), password = $("claimPassword");
+  var store = $("claimStore"); // not on the Bangla page; the phone is optional outside it
   var account = null;   // { email, plan, platform, paid } once the account exists
   var busy = false;
 
@@ -216,8 +219,11 @@
   function mobile(value) {
     return /^(\+?88)?01[3-9]\d{8}$/.test(value.replace(/[০-৯]/g, function (d) { return "০১২৩৪৫৬৭৮৯".indexOf(d); }).replace(/[\s().-]/g, ""));
   }
+  function storeOk(value) { return /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}([\/?#:]\S*)?$/i.test(value.trim()); }
   function syncPlan() {
     var input = form.querySelector("input[name='plan']:checked");
+    showTax();
+    if (!input) return; // nothing picked yet: the page's own "$30 to $100" stays
     [].forEach.call(form.querySelectorAll("[data-plan-monthly]"), function (el) { el.textContent = input.getAttribute("data-monthly"); });
   }
   // A Shopify store in Bangladesh pays Shopify's price in the Shopify app, not taka here.
@@ -233,7 +239,18 @@
   function label() {
     if (viaShopify()) return say("Continue with Shopify");
     if (BD) return (account ? "" : "অ্যাকাউন্ট খুলে ") + (twoMonths() ? "৳১,৬৯৯" : "৳৪৯৯") + " পেমেন্ট করুন";
-    return account ? "Pay $3 for my first month" : "Create account & pay $3";
+    var due = tax && tax.today || "$3";
+    return account ? "Pay " + due + " for my first month" : "Create account & pay " + due;
+  }
+  // tax: what Paddle will really charge this visitor, { today: "$3.45", monthly: { Pro: "$57.50" } }.
+  // Until it is known, or when it can't be read, the page keeps its general tax note.
+  var tax = null;
+  function showTax() {
+    if (!tax) return;
+    var plan = choice("plan");
+    $("claimTax").textContent = tax.added
+      ? "With tax in your country: " + tax.today + " today" + (plan ? ", then " + tax.monthly[plan] + "/mo." : ".")
+      : "No extra tax in your country.";
   }
   function setBusy(text) {
     busy = Boolean(text);
@@ -243,7 +260,7 @@
   // input: the field that is wrong. The message goes under it, because on a phone the
   // keyboard covers the space above the button.
   function showError(text, link, linkText, input) {
-    if (input) input.closest(".fo-field").appendChild(errorBox);
+    if (input) (input.closest(".fo-field") || input.closest("fieldset")).appendChild(errorBox);
     else submit.parentNode.insertBefore(errorBox, submit);
     errorBox.textContent = say(text || "");
     if (text && link) {
@@ -289,7 +306,7 @@
     $("claimAccount").hidden = false;
     var who = account.email ? " (" + account.email + ")" : "";
     $("claimAccount").textContent = BD ? "আপনার অ্যাকাউন্ট রেডি" + who + "। এবার পেমেন্ট করলেই চালু হয়ে যাবে।"
-      : "Your account is ready" + who + ". Pay $3 to start your first month.";
+      : "Your account is ready" + who + ". One step left: pay to start your first month.";
     setBusy("");
   }
 
@@ -297,19 +314,25 @@
     event.preventDefault();
     if (busy) return;
     showError("");
+    showFix("");
     if (account) { resume(true); return; }
     if (viaShopify()) { window.location.href = "/shopify"; return; }
-    var bad = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? [email, "Enter a valid email address."]
-      : phone && !mobile(phone.value) ? [phone, "Enter a valid Bangladesh mobile number."]
-      : password.value.length < 8 ? [password, "Use a password with at least 8 characters."] : null;
-    [email, phone, password].forEach(function (input) { if (input) input.setAttribute("aria-invalid", String(Boolean(bad) && bad[0] === input)); });
+    var digits = phone ? phone.value.replace(/\D/g, "") : "";
+    var bad = !choice("plan") ? [form.querySelector("input[name='plan']"), "Pick a plan first."]
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? [email, "Enter a valid email address."]
+      : BD && !mobile(phone.value) ? [phone, "Enter a valid Bangladesh mobile number."]
+      : password.value.length < 8 ? [password, "Use a password with at least 8 characters."]
+      : !choice("storePlatform") ? [form.querySelector("input[name='storePlatform']"), "Pick what your store runs on."]
+      : store && !storeOk(store.value) ? [store, "Enter your store's web address, like yourstore.com."]
+      : !BD && digits && (digits.length < 8 || digits.length > 15) ? [phone, "Check your WhatsApp number, or leave it empty."] : null;
+    [email, phone, password, store].forEach(function (input) { if (input) input.setAttribute("aria-invalid", String(Boolean(bad) && bad[0] === input)); });
     if (bad) { showError(bad[1], "", "", bad[0]); bad[0].focus(); return; }
 
     var plan = choice("plan"), platform = choice("storePlatform");
     setBusy("Creating your account…");
     if (!BD) loadPaddle().catch(function () {});
     hashEmail(email.value);
-    post("/api/public/founding/signup", { email: email.value.trim(), phone: phone ? phone.value : "", password: password.value, plan: plan, cycle: choice("billingCycle"), platform: platform, event_id: uuid(), company: $("claimCompany").value })
+    post("/api/public/founding/signup", { email: email.value.trim(), phone: phone ? phone.value : "", store: store ? store.value.trim() : "", password: password.value, plan: plan, cycle: choice("billingCycle"), platform: platform, event_id: uuid(), company: $("claimCompany").value })
       .then(function (response) { return response.json().then(function (data) { return { status: response.status, data: data }; }); })
       .then(function (result) {
         var data = result.data;
@@ -377,8 +400,37 @@
       });
   }
 
+  // What to do after the payment window closed without a payment. Also tells the server,
+  // which shows it to the owner and emails the customer once after a refusal.
+  function showFix(title, text) {
+    var box = $("claimFix");
+    if (!box) return;
+    box.textContent = "";
+    box.hidden = !title;
+    if (!title) return;
+    var head = document.createElement("b"), body = document.createElement("p"), wa = document.querySelector("a.fo-wa[href]");
+    head.textContent = title;
+    body.textContent = text;
+    box.appendChild(head);
+    box.appendChild(body);
+    if (wa) {
+      var link = document.createElement("a");
+      link.href = wa.href;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.setAttribute("data-track", "Contact");
+      link.textContent = "Message me on WhatsApp, I'll help you";
+      box.appendChild(link);
+    }
+    box.scrollIntoView({ block: "center" });
+  }
+  function reportProblem(kind, event) {
+    var paid = event && event.data && event.data.payment && event.data.payment.method_details;
+    post("/api/public/founding/payment-problem", { kind: kind, method: paid && paid.type || "" }).catch(function () {});
+  }
+
   // ── Paddle ────────────────────────────────────────────
-  var paddleScript = null, paddleReady = false, current = null, completed = false;
+  var paddleScript = null, paddleReady = false, current = null, completed = false, refused = false;
   function loadPaddle() {
     if (!paddleScript) {
       paddleScript = new Promise(function (resolve, reject) {
@@ -391,6 +443,43 @@
       });
     }
     return paddleScript;
+  }
+
+  function startPaddle(c) {
+    if (paddleReady) return;
+    if (c.env === "sandbox" && Paddle.Environment) Paddle.Environment.set("sandbox");
+    Paddle.Initialize({ token: c.clientToken, eventCallback: onPaddle });
+    paddleReady = true;
+  }
+
+  // Asks Paddle for the price with the visitor's own tax, so the payment window shows no
+  // surprise. Runs after the page has loaded; any failure keeps the general tax note.
+  function readTax() {
+    fetch("/api/public/founding/price").then(function (response) { return response.json(); }).then(function (price) {
+      if (!price.plans) return;
+      return loadPaddle().then(function () {
+        startPaddle(price);
+        var names = Object.keys(price.plans);
+        function ask(plans, discountId) {
+          var request = { items: plans.map(function (name) { return { priceId: price.plans[name].priceId, quantity: 1 }; }) };
+          if (discountId) request.discountId = discountId;
+          return Paddle.PricePreview(request).then(function (result) { return result.data; });
+        }
+        return Promise.all([ask(names), ask(names.slice(0, 1), price.plans[names[0]].discountId)]).then(function (data) {
+          var first = data[1].details.lineItems[0];
+          // The page speaks in dollars; a price in other money would only confuse.
+          if (data[0].currencyCode !== "USD" || data[1].currencyCode !== "USD") return;
+          var monthly = {};
+          names.forEach(function (name) {
+            var line = data[0].details.lineItems.filter(function (item) { return item.price.id === price.plans[name].priceId; })[0];
+            monthly[name] = line.formattedTotals.total;
+          });
+          tax = { added: Number(first.totals.total) > Number(first.totals.subtotal) - Number(first.totals.discount), today: first.formattedTotals.total.replace(/\.00$/, ""), monthly: monthly };
+          showTax();
+          if (!busy) setBusy("");
+        });
+      });
+    }).catch(function () {});
   }
 
   // Bangladesh: Tagioo opens an EPS payment and the visitor leaves for the EPS page. The
@@ -425,11 +514,8 @@
     setBusy("Opening secure checkout…");
     loadPaddle().then(function () {
       var c = current.checkout;
-      if (!paddleReady) {
-        if (c.env === "sandbox" && Paddle.Environment) Paddle.Environment.set("sandbox");
-        Paddle.Initialize({ token: c.clientToken, eventCallback: onPaddle });
-        paddleReady = true;
-      }
+      refused = false;
+      startPaddle(c);
       Paddle.Checkout.open({
         items: [{ priceId: c.priceId, quantity: 1 }],
         discountId: c.discountId,
@@ -453,7 +539,13 @@
       save("sessionStorage", key, 1);
       pushCommerce("begin_checkout", track("InitiateCheckout"), c.plan, current.direct);
     }
-    if (event.name === "checkout.closed") setBusy("");
+    if (event.name === "checkout.payment.failed") { refused = true; reportProblem("failed", event); }
+    if (event.name === "checkout.closed") {
+      setBusy("");
+      reportProblem("closed");
+      if (refused) showFix("Your payment didn't go through", "You were not charged. Your bank or PayPal refused it. Try a Visa or Mastercard, or another card.");
+      else showFix("Your account is saved", "You can pay here any time with a Visa, Mastercard or PayPal. Was something not clear?");
+    }
     if (event.name === "checkout.completed") {
       completed = true;
       // The signed Paddle webhook sends the server copy under the same transaction ID.
@@ -503,6 +595,11 @@
 
   // Browser "back" from the EPS page restores this page with its button still busy.
   window.addEventListener("pageshow", function (event) { if (BD && event.persisted) setBusy(""); });
+
+  if (!BD) {
+    if (document.readyState === "complete") readTax();
+    else window.addEventListener("load", readTax, { once: true });
+  }
 
   // Back on the page with an account made here: continue where it stopped.
   account = load("localStorage", "tagioo-founding");

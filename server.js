@@ -27,7 +27,7 @@ import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
 import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
 import { attachEventHistory, archiveEventHistory } from "./history-archive.js";
-import { FOUNDING_PLANS, FOUNDING_PLATFORMS, funnelEventId, gtmLoaderBase, isSameOriginPost, nameFromEmail, parseFunnelEvent, withFirstPartyGtm } from "./founding-funnel.js";
+import { FOUNDING_PLANS, FOUNDING_PLATFORMS, funnelEventId, gtmLoaderBase, isSameOriginPost, nameFromEmail, paddleLinkTransaction, parseFunnelEvent, paymentRefusedEmail, storeHost, unpaidSignupsToReport, withFirstPartyGtm } from "./founding-funnel.js";
 import { applyMarketingContent, foundingLinks } from "./marketing-content.js";
 
 const gzipAsync = promisify(gzip);
@@ -721,6 +721,17 @@ async function foundingSetupUrl() {
   }
 }
 
+// The owner's WhatsApp number from the same file, as a plain wa.me link.
+async function foundingWhatsAppUrl() {
+  try {
+    const url = new URL(String(JSON.parse(await readFile(MARKETING_CONTENT_PATH, "utf8"))?.founding?.WHATSAPP_URL || ""));
+    const digits = url.hostname === "wa.me" ? url.pathname.replace(/\D/g, "") : "";
+    return digits ? `https://wa.me/${digits}` : "";
+  } catch {
+    return "";
+  }
+}
+
 // The founding first-month price a Shopify store can still claim, or null.
 function foundingFirstMonthUsd(founding) {
   const amount = Number(founding?.firstMonthUsd);
@@ -833,6 +844,45 @@ async function notifyOwnerEpsPayment(payment, ownerEmail, needsReview) {
       `</table>`,
       `<a href="${escapeHtml(config.appUrl)}/#admin" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Open Admin →</a>`
     ].join("")
+  });
+}
+
+// Tell the owner about a website sign-up that did not pay, once per customer.
+// "refused": the bank or PayPal said no just now. Otherwise 30 minutes passed.
+async function notifyOwnerUnpaidSignup(tenant, ownerEmail, refused) {
+  const row = (label, value) => value ? `<tr><td style="padding:6px 0;color:#5B6B8A">${label}</td><td style="padding:6px 0;font-weight:700">${escapeHtml(value)}</td></tr>` : "";
+  const phone = String(tenant.phone || "").replace(/\D/g, "");
+  return sendEmail({
+    to: ownerEmail || config.customerSupportEmail || "hello@tagioo.com",
+    subject: `${refused ? "Payment refused" : "Signed up, not paid"}: ${tenant.email} (${tenant.pendingPlan})`,
+    bodyHtml: [
+      `<p style="font-size:20px;font-weight:900;margin:0 0 8px;color:#0F0A1E">${refused ? "A payment was refused" : "A new customer did not pay yet"}</p>`,
+      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">${refused
+        ? "The bank or PayPal refused the payment. Tagioo already emailed them to try a card. A personal message from you helps most now."
+        : "They made an account on tagioo.com more than 30 minutes ago and have not paid. A short personal message can help."}</p>`,
+      `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#0F0A1E">`,
+      row("Email", tenant.email),
+      row("WhatsApp", phone ? `+${phone}` : ""),
+      row("Store", tenant.signupStoreUrl),
+      row("Store runs on", { shopify: "Shopify", woocommerce: "WooCommerce" }[tenant.signupPlatform] || ""),
+      row("Country", tenant.country),
+      row("Plan picked", tenant.pendingPlan),
+      row("Came from", "Website, not the Shopify app"),
+      `</table>`,
+      phone ? `<a href="https://wa.me/${phone}" style="display:inline-block;margin:22px 12px 0 0;background:#0B7A3E;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Message on WhatsApp</a>` : "",
+      `<a href="mailto:${escapeHtml(encodeURIComponent(tenant.email || "").replace("%40", "@"))}" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Write an email</a>`
+    ].join("")
+  });
+}
+
+// Sent once, right after the payment was refused. Plain text from Sif, so it reads like a
+// person. People who only closed the window get Paddle's own reminder instead.
+async function emailPaymentRefused(tenant) {
+  return sendEmail({
+    to: tenant.email,
+    fromName: "Sif from Tagioo",
+    replyTo: config.emailReplyTo || "hello@tagioo.com",
+    ...paymentRefusedEmail({ method: tenant.paymentProblem?.method, phone: tenant.phone, store: tenant.signupStoreUrl })
   });
 }
 
@@ -4235,7 +4285,11 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
         var btn = document.getElementById("coPayCard");
         var status = document.getElementById("coActivationStatus");
         var receiptKey = "tagioo-paddle-paid:" + ${JSON.stringify(paddle.invoiceNo)};
-        var checking = false;
+        var checking = false, refused = false;
+        function reportProblem(kind, event) {
+          var paid = event && event.data && event.data.payment && event.data.payment.method_details;
+          fetch("/api/public/founding/payment-problem", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: kind, method: paid && paid.type || "" }) }).catch(function () {});
+        }
         // Browser GTM owns GA4 for these Paddle steps; backend Meta CAPI reuses the
         // same event IDs. Purchase is never pushed here: only a paid charge,
         // confirmed by signed webhook, sends it from the backend.
@@ -4305,6 +4359,14 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
           eventCallback: function (event) {
             if (event.name === "checkout.loaded") pushStep("begin_checkout", "initiate_checkout_" + orderRef, price);
             if (event.name === "checkout.payment.initiated") pushStep("add_payment_info", "add_payment_info_" + orderRef, price);
+            if (event.name === "checkout.payment.failed") { refused = true; reportProblem("failed", event); }
+            if (event.name === "checkout.closed" && !checking) {
+              reportProblem("closed");
+              if (refused) {
+                status.hidden = false;
+                status.textContent = "Your payment didn't go through, and you were not charged. Your bank or PayPal refused it. Try a Visa or Mastercard, or another card.";
+              }
+            }
             if (event.name === "checkout.completed") {
               try { sessionStorage.setItem(receiptKey, "1"); } catch (_) {}
               awaitActivation();
@@ -4329,6 +4391,73 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
       })();
     </script>
     ` : ""}
+  </body>
+</html>`;
+}
+
+// Page behind Paddle's payment links (/checkout?_ptxn=...). Paddle.js reads the
+// transaction from the address and opens the payment window by itself.
+function paymentLinkPage(whatsapp) {
+  const help = whatsapp
+    ? `<a class="su-signin-link" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener">Message Sif on WhatsApp</a>`
+    : `<a class="su-signin-link" href="mailto:hello@tagioo.com">Email hello@tagioo.com</a>`;
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=brand-2" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Finish your payment — Tagioo</title>
+    <link rel="stylesheet" href="/assets/home.css" />
+    <link rel="stylesheet" href="/login.css" />
+  </head>
+  <body class="login-body">
+    <!-- site-header:step -->
+    <div class="login-layout">
+      <main class="login-form-panel su-form-panel" id="main">
+        <div class="login-form-wrap su-form-wrap">
+          <div class="lf-header">
+            <h1 id="plTitle">Finish your payment</h1>
+            <p class="lf-subtitle" id="plText" role="status" aria-live="polite">The secure payment window is opening.</p>
+          </div>
+          <button type="button" class="co-card-btn" id="plOpen" hidden>Open the payment window</button>
+          <a class="co-card-btn" id="plSignIn" href="/login" hidden>Sign in to Tagioo</a>
+          <p class="lf-subtitle lf-after">Need help? ${help}</p>
+        </div>
+      </main>
+    </div>
+    <!-- site-footer -->
+    <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+    <script>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var done = false, refused = false;
+        function show(title, text, retry) { $("plTitle").textContent = title; $("plText").textContent = text; $("plOpen").hidden = !retry; }
+        $("plOpen").addEventListener("click", function () { window.location.reload(); });
+        if (!window.Paddle) { show("Finish your payment", "The payment window didn't load. An ad blocker may be stopping it. Turn it off for this page and try again.", true); return; }
+        if (${JSON.stringify(config.paddleEnv)} === "sandbox" && Paddle.Environment) Paddle.Environment.set("sandbox");
+        Paddle.Initialize({
+          token: ${JSON.stringify(config.paddleClientToken)},
+          eventCallback: function (event) {
+            if (!event || done) return;
+            if (event.name === "checkout.loaded") show("Finish your payment", "Pay in the secure window. Your account is already saved.", false);
+            if (event.name === "checkout.payment.failed") refused = true;
+            if (event.name === "checkout.completed") {
+              done = true;
+              show("Thank you. It's done.", "You can sign in now. A new plan can take a minute to turn on. Please don't pay again.", false);
+              $("plSignIn").hidden = false;
+              setTimeout(function () { try { Paddle.Checkout.close(); } catch (_) {} }, 1500);
+            }
+            if (event.name === "checkout.closed") {
+              if (refused) show("Your payment didn't go through", "You were not charged. Your bank or PayPal refused it. Try a Visa or Mastercard, or another card.", true);
+              else show("Finish your payment", "You closed the payment window. You can open it again any time.", true);
+            }
+            if (event.name === "checkout.error") show("This payment link doesn't work any more", "It may be paid already, or too old. Sign in to see your plan, or message us.", false), $("plSignIn").hidden = false;
+          }
+        });
+      })();
+    </script>
   </body>
 </html>`;
 }
@@ -8493,6 +8622,7 @@ async function addCustomerSignupLocked(input, visitor, options = {}) {
   }
   const storePlatform = SIGNUP_STORE_PLATFORMS.includes(String(input.storePlatform || "")) ? input.storePlatform : "";
   if (storePlatform) tenant.signupPlatform = storePlatform;
+  if (storeHost(input.storeUrl)) tenant.signupStoreUrl = storeHost(input.storeUrl);
   // Shopify stores are billed only through Shopify App Pricing (requirement 1.2.1).
   const shopifyBilled = storePlatform === "shopify" && !options.foundingCheckout;
   if (options.foundingCheckout) {
@@ -8669,6 +8799,46 @@ function foundingCheckoutFor(tenant, data) {
     firstMonthUsd: FOUNDING_FIRST_MONTH_USD,
     monthlyUsd: checkout.usdAmount
   };
+}
+
+// What the /founding page needs to ask Paddle for the price with the visitor's own tax,
+// before they sign up. All of it is public: the checkout shows the same IDs. Null when
+// the $3 offer is closed or not configured; the page then keeps its general tax note.
+function foundingPricePreview(data) {
+  if (!paddleCatalogReady()) return null;
+  const plans = {};
+  for (const planName of FOUNDING_PLANS) {
+    const priceId = config.paddleFoundingPriceIds[planName] || "";
+    const discountId = foundingDiscountForCheckout({ tenant: {}, tenants: data.tenants || [], planName, discountIds: config.paddleFoundingDiscountIds, limit: config.foundingOfferLimit });
+    if (!priceId || !discountId) return null;
+    plans[planName] = { priceId, discountId };
+  }
+  return { env: config.paddleEnv, clientToken: config.paddleClientToken, plans };
+}
+
+// The payment window reported a refused payment ("failed") or was closed unpaid
+// ("closed"). Saved for the owner's customer list; the first refusal also emails the
+// customer and the owner.
+async function recordPaymentProblem(tenantId, kind, method = "") {
+  const first = await withDbLock(async () => {
+    const loaded = await readDatabase();
+    const tenant = loaded.available ? (loaded.data.tenants || []).find((item) => item.id === tenantId) : null;
+    if (!tenant || !checkoutRequired(tenant, loaded.data)) return null;
+    // A refusal says more than the window being closed afterwards.
+    if (kind === "closed" && tenant.paymentProblem) return null;
+    const now = new Date().toISOString();
+    tenant.paymentProblem = { kind, at: now, ...(method ? { method } : {}) };
+    const email = kind === "failed" && !tenant.paymentRefusedEmailAt;
+    if (email) { tenant.paymentRefusedEmailAt = now; tenant.unpaidAlertAt = now; }
+    await writeDatabase(loaded.data);
+    return email ? { tenant: { ...tenant }, ownerEmail: paymentSettings(loaded.data).ownerNotifyEmail } : null;
+  });
+  invalidateOwnerDashboardCache();
+  if (!first) return;
+  await Promise.all([
+    emailPaymentRefused(first.tenant),
+    notifyOwnerUnpaidSignup(first.tenant, first.ownerEmail, true)
+  ]);
 }
 
 // Emails a code to a workspace opened on /founding that wants to go on without
@@ -15150,6 +15320,25 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (pathname === "/api/public/founding/price" && req.method === "GET") {
+      const loaded = await readDatabaseCached();
+      const price = loaded.available ? foundingPricePreview(loaded.data) : null;
+      jsonResponse(res, 200, price || {});
+      return;
+    }
+
+    if (pathname === "/api/public/founding/payment-problem" && req.method === "POST") {
+      const session = getSession(req);
+      if (!isSameOriginPost(req.headers) || session?.role !== "customer") { jsonResponse(res, 403, { error: "Not allowed." }); return; }
+      if (!checkRateLimit(req, "founding-problem", 30, 60 * 60 * 1000)) { jsonResponse(res, 429, { error: "Too many attempts." }); return; }
+      const body = await readJson(req, 512).catch(() => ({}));
+      if (["failed", "closed"].includes(body.kind)) {
+        recordPaymentProblem(session.tenantId, body.kind, ["paypal", "card"].includes(body.method) ? body.method : "").catch((error) => console.error(`[payment-problem] ${error.message}`));
+      }
+      jsonResponse(res, 200, { ok: true });
+      return;
+    }
+
     // Inline signup on /founding: creates the account, signs the visitor in and
     // returns what Paddle.js needs, so the $3 checkout opens on the same page.
     if (pathname === "/api/public/founding/signup" && req.method === "POST") {
@@ -15165,11 +15354,12 @@ const server = createServer(async (req, res) => {
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
       const bdOffer = marketingRegion(req) === "bd" && bdOfferPublic(config.eps, config.appUrl);
-      const plan = bdOffer ? BD_OFFER.plan : FOUNDING_PLANS.includes(body.plan) ? body.plan : "Pro";
+      const plan = bdOffer ? BD_OFFER.plan : FOUNDING_PLANS.includes(body.plan) ? body.plan : "";
       const billingCycle = bdOffer && body.cycle === "bimonthly" ? "bimonthly" : "monthly";
       const storePlatform = String(body.platform || "");
       // "company" is a hidden field that only form-filling bots complete.
-      if (body.company || email.length > 254 || password.length > 200 || !FOUNDING_PLATFORMS.includes(storePlatform)) {
+      // A page opened before this field existed sends no address; a wrong one is refused.
+      if (body.company || !plan || email.length > 254 || password.length > 200 || !FOUNDING_PLATFORMS.includes(storePlatform) || (body.store && !storeHost(body.store))) {
         jsonResponse(res, 400, { error: "Check your details and try again." });
         return;
       }
@@ -15180,7 +15370,10 @@ const server = createServer(async (req, res) => {
         return;
       }
       // The Bangla form asks for a mobile number: EPS wants one, and the owner calls or messages on it.
-      const phone = bdOffer ? bdMobile(body.phone) : "";
+      // Elsewhere it is optional, and saved with its country code so WhatsApp links work.
+      const typedPhone = String(body.phone || "").trim();
+      const phoneDigits = phoneE164Digits(typedPhone, detectCountryCode(req));
+      const phone = bdOffer ? bdMobile(typedPhone) : /^\d{8,15}$/.test(phoneDigits) ? `+${phoneDigits}` : "";
       if (bdOffer && !phone) { jsonResponse(res, 400, { error: "Enter a valid Bangladesh mobile number." }); return; }
       if (!bdOffer && !paddleCatalogReady()) {
         jsonResponse(res, 503, { code: "checkout_unavailable", url: `/signup?plan=${plan}&cycle=monthly`, error: "Card checkout isn't available right now." });
@@ -15190,7 +15383,7 @@ const server = createServer(async (req, res) => {
       const forcedCurrency = parseCookies(req.headers.cookie).tg_currency;
       const detected = detectCountryCode(req);
       const country = forcedCurrency === "BDT" ? "BD" : forcedCurrency === "USD" && detected === "BD" ? "OTHER" : detected || "OTHER";
-      const values = { fullName: nameFromEmail(email), email, phone, password, confirmPassword: password, plan, billingCycle, storePlatform, country };
+      const values = { fullName: nameFromEmail(email), email, phone, password, confirmPassword: password, plan, billingCycle, storePlatform, storeUrl: body.store, country };
       const check = await validateSignupInput(values);
       const visitor = tagiooPageVisitorContext(req, bdOffer ? "/foundingbd" : "/founding");
       const result = check.ok ? await addCustomerSignup(values, visitor, { foundingCheckout: true }) : check;
@@ -15696,6 +15889,14 @@ const server = createServer(async (req, res) => {
     }
 
     if (pathname === "/checkout" && req.method === "GET") {
+      // A Paddle payment link works without signing in: the person may open the email on
+      // another phone. The transaction already carries their account, plan and price.
+      const linkTransaction = paddleLinkTransaction(reqUrl.searchParams.get("_ptxn"));
+      if (linkTransaction && config.paddleClientToken) {
+        res.setHeader("cache-control", "no-store");
+        htmlResponse(res, 200, paymentLinkPage(await foundingWhatsAppUrl()));
+        return;
+      }
       const session = getSession(req);
       if (!session || session.role !== "customer") { redirect(res, "/login"); return; }
       const loaded = await readDatabase();
@@ -17931,6 +18132,35 @@ async function founderEmailTick() {
 }
 setInterval(founderEmailTick, 60 * 60 * 1000).unref();
 setTimeout(founderEmailTick, 90 * 1000).unref();
+
+// Tell the owner about website sign-ups that are still unpaid after 30 minutes. Marked
+// before sending, so a crash can lose one but never repeat it.
+let unpaidSignupTickRunning = false;
+async function unpaidSignupTick() {
+  if (unpaidSignupTickRunning) return;
+  unpaidSignupTickRunning = true;
+  try {
+    const waiting = (data) => unpaidSignupsToReport(data.tenants).filter((tenant) => checkoutRequired(tenant, data));
+    const cached = await readDatabaseCached();
+    if (!cached.available || !waiting(cached.data).length) return;
+    const due = await withDbLock(async () => {
+      const loaded = await readDatabase();
+      if (!loaded.available) return [];
+      const found = waiting(loaded.data);
+      if (!found.length) return [];
+      for (const tenant of found) tenant.unpaidAlertAt = new Date().toISOString();
+      await writeDatabase(loaded.data);
+      return found.map((tenant) => ({ tenant: { ...tenant }, ownerEmail: paymentSettings(loaded.data).ownerNotifyEmail }));
+    });
+    for (const item of due) await notifyOwnerUnpaidSignup(item.tenant, item.ownerEmail, false);
+  } catch (error) {
+    console.error(`[unpaid-signup] run failed: ${error.message}`);
+  } finally {
+    unpaidSignupTickRunning = false;
+  }
+}
+setInterval(unpaidSignupTick, 10 * 60 * 1000).unref();
+setTimeout(unpaidSignupTick, 2 * 60 * 1000).unref();
 
 // Persist daily event snapshots in the background. Previously snapshots were only
 // written when the owner dashboard API ran, so on days with only customer logins
