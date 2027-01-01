@@ -13,11 +13,13 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://tagioo.com/assets/og-tagioo-v2.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:site_name" content="Tagioo" /><meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://tagioo.com/founding" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How does the $3 first month work?", "acceptedAnswer": {"@type": "Answer", "text": "You pay $3 today for your first month on any plan. From month two you pay the plan's normal price, locked for as long as you stay. Cancel anytime."}}, {"@type": "Question", "name": "Is setup really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, on every plan. Follow the guide yourself, or book a free 30-minute call."}}, {"@type": "Question", "name": "Do I need to know Google Tag Manager?", "acceptedAnswer": {"@type": "Answer", "text": "No. Tagioo makes the files for you, and I can do it with you on a call."}}, {"@type": "Question", "name": "What do you need from me for a done-for-you setup?", "acceptedAnswer": {"@type": "Answer", "text": "Access to your domain settings, Google Tag Manager, and your Shopify or WordPress admin. We'll show you how to share it safely."}}, {"@type": "Question", "name": "I already use Stape. Can you move me?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. We check purchases arrive in Tagioo before you switch Stape off."}}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How does the $3 first month work?", "acceptedAnswer": {"@type": "Answer", "text": "You pay $3 today for your first month on any plan. From month two you pay the plan's normal price, locked for as long as you stay. Cancel anytime."}}, {"@type": "Question", "name": "Is setup really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, on every plan. Follow the guide yourself, or book a free 30-minute call."}}, {"@type": "Question", "name": "I already have a pixel. Why do I need this?", "acceptedAnswer": {"@type": "Answer", "text": "Keep your pixel. Tagioo sends the sales your pixel misses from a server. If the same order arrives both ways, Meta counts it once."}}, {"@type": "Question", "name": "Do I need this?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if you sell on Shopify or WooCommerce and run ads on Meta, Google or TikTok. If you don't run ads yet, you can wait."}}, {"@type": "Question", "name": "Will it raise my ROAS and sales?", "acceptedAnswer": {"@type": "Answer", "text": "It helps. With correct data, your ads can find more people like your real buyers, and you can see which ads deserve more budget. How much you gain depends on your product, price and ads, so we don't promise a number."}}, {"@type": "Question", "name": "Do I need to know Google Tag Manager?", "acceptedAnswer": {"@type": "Answer", "text": "No. Tagioo makes the files for you, and I can do it with you on a call."}}, {"@type": "Question", "name": "What do you need from me for a done-for-you setup?", "acceptedAnswer": {"@type": "Answer", "text": "Access to your domain settings, Google Tag Manager, and your Shopify or WordPress admin. We'll show you how to share it safely."}}, {"@type": "Question", "name": "I already use Stape. Can you move me?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. We check purchases arrive in Tagioo before you switch Stape off."}}, {"@type": "Question", "name": "Do cash on delivery orders count?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. In WooCommerce, the order is sent as soon as its status is Processing. It doesn't wait for delivery."}}, {"@type": "Question", "name": "Will you charge my card every month?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. After the $3 month, Paddle charges your plan's price each month until you cancel."}}, {"@type": "Question", "name": "How do I cancel?", "acceptedAnswer": {"@type": "Answer", "text": "Use the link in your Paddle receipt or the billing page in your account. There is no contract and no cancel fee."}}, {"@type": "Question", "name": "Is my customers' data safe?", "acceptedAnswer": {"@type": "Answer", "text": "Emails and phone numbers are hashed before they go to Meta. That means they turn into a code nobody can read."}}, {"@type": "Question", "name": "What is an event?", "acceptedAnswer": {"@type": "Answer", "text": "One page view is one event. So is one add to cart, and so is one order. Starter covers 500,000 of them a month."}}]}</script>
     <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/site-base.css?v=1" />
     <link rel="stylesheet" href="/assets/home.css?v=11" />
     <link rel="stylesheet" href="/assets/founding.css?v=26" />
+    <!-- Shared with the Bangla page: the sections under the form. -->
+    <link rel="stylesheet" href="/assets/founding-bd.css?v=12" />
     <!-- One PageView ID for the Meta Pixel, GA4 (both read it in GTM) and the Conversions API copy -->
     <script>(function(w,c){var v;if(c&&c.randomUUID)v=c.randomUUID();else if(c&&c.getRandomValues)v='10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(x){return(x^c.getRandomValues(new Uint8Array(1))[0]&15>>x/4).toString(16);});if(v)w.__tagiooPageEventId={k:location.href,v:v};})(window,window.crypto);</script>
     <!-- Tagioo boot + Google Tag Manager -->
@@ -47,6 +49,12 @@
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.7 4 5.7 4 9s-1 6.3-4 9c-3-2.7-4-5.7-4-9s1-6.3 4-9z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5v14l11-7z"/></symbol>
+<symbol id="i-no" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/><path d="M15 6h6v6"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
 </svg>
     <div class="shell fo-shell">
     <header class="bar fo-top">
@@ -61,6 +69,7 @@
       <span class="h1-top">Founding offer for the first 25 stores</span>
       <h1>Show Meta, Google and TikTok every sale. First month&nbsp;<span class="price">$3</span>.</h1>
       <p>Recover the 20–30% of sales that iOS, Safari, and ad blockers hide from your pixel.</p>
+      <ul class="bd-gains"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-target"/></svg>Better targeting</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-up"/></svg>Better ROAS</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg>More sales</li></ul>
     </div>
 
     <!-- ── EXPLAINER VIDEO: EXPLAINER_VIDEO_URL in content/marketing.json ── -->
@@ -89,7 +98,8 @@
           </div>
           <p class="fo-error" id="claimError" role="alert" hidden></p>
           <button class="btn btn-fill fo-submit" id="claimSubmit" type="submit">Create account &amp; pay $3</button>
-          <p class="fo-help">Can't set it up yourself? I'll do it with you live, for free. <!-- tagioo:founding-link whatsapp --></p>
+          <p class="fo-help">Can't set it up yourself? I'll do it with you live, for free.</p>
+          <div class="fo-help bd-ask"><i><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg></i><p><b>Want to talk first?</b></p><!-- tagioo:founding-link whatsapp text="Message Sif on WhatsApp" --></div>
           <p class="fo-legal">$3 today, then $<span data-plan-monthly>50</span> every month until you cancel, plus tax where it applies. By signing up you agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</p>
         </form>
       </div>
@@ -118,11 +128,62 @@
       <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></span><span><b>Cancel anytime</b></span></li>
     </ul>
 
+    <!-- ── FREE CHECK (founding-bd.js shows the result here) ──── -->
+    <section class="block" id="check">
+      <div class="card bd-check">
+        <div>
+          <h2>Check your store's tracking first, for free</h2>
+          <p>Enter your website. In a few seconds you see which tracking works and which is missing.</p>
+        </div>
+        <form action="/website-tracking-checker" method="get" target="_blank">
+          <label class="bd-sr" for="bdCheckUrl">Your website address</label>
+          <input id="bdCheckUrl" name="url" type="text" inputmode="url" autocapitalize="none" autocomplete="url" spellcheck="false" placeholder="yourstore.com" maxlength="200" required>
+          <button class="btn" type="submit">Check for free</button>
+          <small>No payment, no email needed.</small>
+        </form>
+        <div class="bd-result" id="bdResult" role="status" hidden></div>
+      </div>
+    </section>
+
+    <!-- ── STAPE OR TAGIOO: keep the prices in step with compare.html ── -->
+    <section class="block" id="compare">
+      <h2>Setup help costs $1,100 or more at Stape. <mark class="bd-mk">Here it's free</mark></h2>
+      <p>Stape is a well-known tracking host. Here are the two side by side.</p>
+      <div class="bd-duel">
+        <div class="card bd-duel-cost" data-run>
+          <h3>First 2 months, setup done with you</h3>
+          <div class="bd-duel-row"><span class="bd-logo"><img src="/assets/founding/stape-logo-light.webp?v=1" width="224" height="69" alt="Stape"></span><b>$<i data-count>1,140</i><small>or more</small></b><em style="--w:100%"></em></div>
+          <div class="bd-duel-row is-us"><span class="bd-logo"><img src="/assets/tagioo-logo-light-284.webp?v=1" width="142" height="42" alt="Tagioo" loading="lazy"></span><b>$<i data-count>33</i><small>$3 + $30</small></b><em style="--w:3%"></em></div>
+          <p class="bd-save"><b>No setup fee</b></p>
+        </div>
+        <div class="card bd-vs" data-run>
+          <table>
+            <thead><tr><th scope="col"><span class="bd-sr">What</span></th><th scope="col"><span class="bd-logo"><span class="on-light"><img src="/assets/founding/stape-logo.webp?v=1" width="224" height="69" alt="Stape"></span><span class="on-dark"><img src="/assets/founding/stape-logo-light.webp?v=1" width="224" height="69" alt="Stape"></span></span><small>Pro</small></th><th scope="col"><span class="bd-logo"><span class="on-light"><img src="/assets/tagioo-logo-284.webp?v=1" width="142" height="42" alt="Tagioo"></span><span class="on-dark"><img src="/assets/tagioo-logo-light-284.webp?v=1" width="142" height="42" alt="Tagioo" loading="lazy"></span></span><small>Starter</small></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Setup done with you</th><td><div><span>From $1,100</span></div></td><td><div><span class="bd-mark is-good"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></span><span><b>Free</b><small>30-minute live call</small></span></div></td></tr>
+              <tr><th scope="row">Price a month</th><td><div><span>$20<small>$17 if you pay yearly</small></span></div></td><td><div><span><b>$30</b><small>First month $3</small></span></div></td></tr>
+              <tr><th scope="row">Support</th><td><div><span>Email and chat</span></div></td><td><div><span class="bd-mark is-good"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></span><span><b>WhatsApp, email and calls</b><small>You talk to the founder</small></span></div></td></tr>
+              <tr><th scope="row">What you get</th><td><div><span>Server-side GTM hosting</span></div></td><td><div><span class="bd-mark is-good"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg></span><span><b>Hosting and guided setup</b><small>Made for Shopify and WooCommerce</small></span></div></td></tr>
+              <tr><th scope="row">Monthly limit</th><td><div><span>500,000 requests</span></div></td><td><div><span><b>500,000 events</b></span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="free">Stape prices are from their website, checked 31 December 2026. If you set everything up yourself, Stape costs less per month. Their setup service also covers more than our call. They count requests and we count events, so the limits are not exactly the same.</p>
+      <p class="fo-cta"><a class="btn btn-fill" href="#claim-form">Start for $3, setup included<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a></p>
+    </section>
+
+    <!-- ── ONE STATEMENT: words light up while scrolling (founding-bd.js) ── -->
+    <section class="bd-say" aria-label="Why it matters">
+      <p class="bd-lit">You pay for the ads. The orders come in. But Meta doesn't see all of them, so it can't learn who really buys from you.</p>
+      <p class="bd-goes">With Tagioo, your orders reach <span class="bd-roll" data-roll="Meta|Google|TikTok|GA4|all of them">Meta, Google, TikTok and GA4</span></p>
+    </section>
+
     <!-- ── BEFORE AND AFTER ───────────────────────────────────── -->
     <section class="block" id="before-after">
       <div class="ba" id="beforeAfter" data-mode="before">
         <div class="top">
-          <div><h2>Watch your ads get their sales back</h2></div>
+          <div><h2>Watch your ads get their sales back</h2><p>A pixel runs in the buyer's browser, so ad blockers and closed tabs stop it. Tagioo sends the sale from a server.</p></div>
           <div class="seg ba-toggle" role="group" aria-label="Show tracking before or after Tagioo"><button type="button" data-set="before" aria-pressed="true">Browser pixels</button><button type="button" data-set="after" aria-pressed="false">With Tagioo</button></div>
         </div>
         <div class="card ba-card">
@@ -150,38 +211,12 @@
           <div class="ba-side">
             <p class="ba-gap"><b data-stat="gap">22%</b><span>Sales missing</span></p>
             <div class="ba-meter" aria-hidden="true"><i></i></div>
-            <div class="ba-nums"><p><span>Orders in your store</span><b>120</b></p><p><span>Purchases Meta sees</span><b data-stat="meta">94</b></p></div>
+            <div class="ba-nums"><p><span>Orders in your store</span><b>120</b></p><p><span>Purchases Meta sees</span><b data-stat="meta">94</b></p><p><span>Sales Meta misses</span><b data-stat="lost">$1,274</b></p></div>
           </div>
         </div>
-        <p class="free">Example numbers. Your results depend on your store.</p>
+        <p class="free">Example numbers, with an average order of $49. This is called server-side tracking. Meta calls it the Conversions API, or CAPI.</p>
       </div>
       <p class="fo-takeaway">When Meta sees every real buyer, the same ad spend brings in more profitable sales.</p>
-      <p class="fo-cta"><a class="btn btn-fill" href="#claim-form">Claim my $3 first month<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a></p>
-    </section>
-
-    <!-- ── DASHBOARD ──────────────────────────────────────────── -->
-    <section class="block" id="inside">
-      <h2>Every event, every sale, in one clear dashboard</h2>
-      <div class="card shots">
-        <div class="shot-tabs" role="tablist" aria-label="Tagioo panel screens">
-          <button type="button" role="tab" aria-selected="true" aria-controls="shot-0" id="shot-tab-0" data-shot="0"><b>Dashboard</b></button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="shot-1" id="shot-tab-1" data-shot="1" tabindex="-1"><b>Live events</b></button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="shot-2" id="shot-tab-2" data-shot="2" tabindex="-1"><b>Purchase inspector</b></button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="shot-3" id="shot-tab-3" data-shot="3" tabindex="-1"><b>Setup guide</b></button>
-        </div>
-        <div class="shot-view">
-          <img id="shot-0" role="tabpanel" aria-labelledby="shot-tab-0" class="is-on" src="/assets/founding/panel-dashboard.webp?v=1" width="1600" height="1000" alt="Tagioo dashboard showing today&rsquo;s events, tracked revenue, conversion rate, purchases and an hourly event chart" loading="lazy" decoding="async">
-          <img id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1" src="/assets/founding/panel-event-logs.webp?v=1" width="1600" height="1000" alt="Tagioo event log listing incoming page views, product views, add to carts and purchases with their values" loading="lazy" decoding="async">
-          <img id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2" src="/assets/founding/panel-conversion-inspector.webp?v=1" width="1600" height="1000" alt="Tagioo conversion inspector listing each purchase with order ID, value and tracking domain" loading="lazy" decoding="async">
-          <img id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3" src="/assets/founding/panel-setup-guide.webp?v=1" width="1600" height="1000" alt="Tagioo setup guide with three steps and a Shopify and WooCommerce setup video" loading="lazy" decoding="async">
-        </div>
-      </div>
-      <p class="free">Real Tagioo panel with demo data.</p>
-      <figure class="card pad fo-note">
-        <!-- tagioo:founding-avatar -->
-        <blockquote><p>Setup is where most stores get stuck. So I do it with you, live, until a test order shows up in Meta.</p></blockquote>
-        <figcaption><b>Sif</b> <span class="mute">Founder, Tagioo</span></figcaption>
-      </figure>
       <p class="fo-cta"><a class="btn btn-fill" href="#claim-form">Claim my $3 first month<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a></p>
     </section>
 
@@ -202,7 +237,176 @@
           <p class="fix"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>Install the app and paste one code. Or I do it with you.</span></p>
         </article>
       </div>
+    </section>
+
+    <!-- ── REAL NUMBERS: Tagioo's own two stores, unnamed. Screenshots from Meta, 31 December 2026. -->
+    <section class="block" id="proof">
+      <h2><mark class="bd-mk">Real numbers</mark> from two stores that run Tagioo</h2>
+      <p>Both stores are our own. We left the names out, but the numbers come straight from Meta.</p>
+      <div class="card bd-capi">
+        <div class="bd-capi-top">
+          <div><p class="bd-capi-tag"><img src="/assets/home-meta.svg" width="20" height="20" alt="">Meta Conversions API (CAPI)</p>
+          <h3>With CAPI on, Meta recorded <mark class="bd-mk">113.6% more</mark> conversions</h3></div>
+          <p>In plain words: for every 100 conversions the pixel caught alone, Meta recorded about 214 with CAPI.</p>
+        </div>
+        <a class="bd-real" data-run href="/assets/founding/store-1-meta.webp?v=2" target="_blank" data-pop="Store 1: Meta Events Manager">
+          <span class="bd-real-wide"><img src="/assets/founding/capi-full.webp?v=1" width="1460" height="582" alt="Meta Events Manager: +113.6% additional conversions reported with Conversions API vs pixel alone, 2 to 29 December" loading="lazy" decoding="async"><i class="bd-wipe"></i><svg viewBox="0 0 1460 582" aria-hidden="true"><path pathLength="1" d="M214 106C150 90 30 92 -4 124C-30 156 40 174 128 172C214 170 262 150 240 124C226 106 170 96 110 100"/></svg></span>
+          <span class="bd-real-phone"><span><img src="/assets/founding/capi-number.webp?v=1" width="640" height="100" alt="Meta: +113.6% additional conversions reported with Conversions API vs pixel alone" loading="lazy" decoding="async"><svg viewBox="0 0 640 100" aria-hidden="true"><path pathLength="1" d="M214 -1C150 -17 30 -15 -4 17C-30 49 40 67 128 65C214 63 262 43 240 17C226 -1 170 -11 110 -7"/></svg></span><span><img src="/assets/founding/capi-chart.webp?v=1" width="1460" height="250" alt="Chart from 2 to 29 December, from about 85% to 113.6%" loading="lazy" decoding="async"><i class="bd-wipe"></i></span></span>
+        </a>
+        <p class="bd-capi-note">Real screenshot of store 1 in Meta Events Manager. 7-day average, 29 December 2026. Tap the picture to make it bigger.</p>
+      </div>
+      <div class="grid bd-stores">
+        <article class="card bd-store" data-run>
+          <h3>Store 1</h3>
+          <dl><div><dt>ROAS</dt><dd data-count>7.14</dd></div><div><dt>Match Quality</dt><dd><span data-count>8.1</span><small>/10</small></dd></div><div><dt>More conversions than pixel alone</dt><dd>+<span data-count>113.6</span>%</dd></div></dl>
+          <div class="bd-shots">
+            <figure><img src="/assets/founding/store-1-roas.webp?v=1" width="341" height="337" alt="Meta Ads Manager: average purchase ROAS 7.14, cost per purchase 72.55 taka" loading="lazy" decoding="async"><figcaption>Ads Manager, 1–30 December 2026</figcaption></figure>
+            <figure><img src="/assets/founding/store-1-match.webp?v=1" width="466" height="155" alt="Meta Events Manager: Event match quality score 8.1/10" loading="lazy" decoding="async"><img src="/assets/founding/store-1-lift.webp?v=1" width="636" height="98" alt="+113.6% additional conversions reported with Conversions API vs pixel alone" loading="lazy" decoding="async"><figcaption>Events Manager, 29 December · <a href="/assets/founding/store-1-meta.webp?v=2" target="_blank" data-pop="Store 1: Meta Events Manager">See it bigger</a></figcaption></figure>
+          </div>
+        </article>
+        <article class="card bd-store" data-run>
+          <h3>Store 2</h3>
+          <dl><div><dt>ROAS</dt><dd data-count>5.89</dd></div><div><dt>Match Quality</dt><dd><span data-count>8.4</span><small>/10</small></dd></div><div><dt>More conversions than pixel alone</dt><dd>+<span data-count>29.6</span>%</dd></div></dl>
+          <div class="bd-shots">
+            <figure><img src="/assets/founding/store-2-roas.webp?v=1" width="343" height="277" alt="Meta Ads Manager: purchase ROAS 5.89, cost per purchase 74.32 taka" loading="lazy" decoding="async"><figcaption>Ads Manager, 1–30 December 2026</figcaption></figure>
+            <figure><img src="/assets/founding/store-2-match.webp?v=1" width="466" height="156" alt="Meta Events Manager: Event match quality score 8.4/10" loading="lazy" decoding="async"><img src="/assets/founding/store-2-lift.webp?v=1" width="636" height="98" alt="+29.6% additional conversions reported with Conversions API vs pixel alone" loading="lazy" decoding="async"><figcaption>Events Manager, 29 December · <a href="/assets/founding/store-2-meta.webp?v=1" target="_blank" data-pop="Store 2: Meta Events Manager">See it bigger</a></figcaption></figure>
+          </div>
+        </article>
+      </div>
+      <p class="free"><b>Match Quality</b> is how well Meta can tell who bought. Both stores sell in Bangladesh, so costs show in taka. Campaign names and some rows and columns are cut out. ROAS also depends on your product and your ads, so your numbers will differ.</p>
+    </section>
+
+    <!-- ── WHY IT PAYS OFF ────────────────────────────────────── -->
+    <section class="block" id="money">
+      <h2>From correct data to <mark class="bd-mk">more sales</mark>, in four steps</h2>
+      <div class="bd-grow">
+        <ol class="card pad bd-loop" data-run>
+          <li style="--n:0"><span class="bd-dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg></span><div><h3>Correct data</h3><p>Your ads hear about the orders you really got.</p></div></li>
+          <li style="--n:1"><span class="bd-dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-target"/></svg></span><div><h3>Better targeting</h3><p>They look for more people like your real buyers.</p></div></li>
+          <li style="--n:2"><span class="bd-dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-up"/></svg></span><div><h3>Better ROAS</h3><p>Less money goes to the wrong people.</p></div></li>
+          <li style="--n:3"><span class="bd-dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg></span><div><h3>More sales, more profit</h3><p>Raise the budget on good ads and stop the bad ones.</p></div></li>
+        </ol>
+        <div class="card bd-ad" data-run>
+          <h3>Same ad, two different reports</h3>
+          <div class="bd-ad-row is-bad"><small>Pixel only</small><p><b data-count>6.1</b> ROAS</p><em style="--w:61%"></em><span>Shows $6,100 in sales</span></div>
+          <div class="bd-ad-row is-good"><small>With Tagioo</small><p><b data-count>9.1</b> ROAS</p><em style="--w:91%"></em><span>Shows $9,100 in sales</span></div>
+          <p class="bd-ad-note">Both times you spent $1,000. The first report hides $3,000 in sales, so many stores turn off an ad that works.</p>
+        </div>
+      </div>
+      <p class="free">Example numbers. How much you gain depends on your product, your price and your ads.</p>
+    </section>
+
+    <!-- ── SETUP VIDEO (opens in the popup) ───────────────────── -->
+    <section class="block" id="easy">
+      <h2>Setup is simple. <mark class="bd-mk">No coding</mark></h2>
+      <p>Follow the video step by step, or book the free call and we do it together.</p>
+      <div class="card bd-easy">
+        <a class="bd-vid" href="https://www.youtube.com/watch?v=LX7BDDENcII" target="_blank" rel="noopener" data-pop="Setup video: Shopify" data-video="LX7BDDENcII" aria-label="Play the Shopify setup video"><img src="https://i.ytimg.com/vi/LX7BDDENcII/hq720.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async"><span class="fo-play" aria-hidden="true"></span></a>
+        <div>
+          <ol class="bd-do">
+            <li><i aria-hidden="true">1</i><span><b>Install the app or plugin</b>For Shopify and for WordPress.</span></li>
+            <li><i aria-hidden="true">2</i><span><b>Connect your domain and GTM</b>Tagioo makes the files. You only import them.</span></li>
+            <li><i aria-hidden="true">3</i><span><b>Place a test order</b>When it shows up in Meta, you're done.</span></li>
+          </ol>
+          <p class="bd-easy-note">This video is for Shopify. On WooCommerce, <a href="https://www.youtube.com/watch?v=9PGfxptCQtk" target="_blank" rel="noopener" data-pop="Setup video: WooCommerce" data-video="9PGfxptCQtk">watch this one</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── ALREADY ON SERVER-SIDE TRACKING: MOVE OVER ─────────── -->
+    <section class="block" id="switch">
+      <h2>Already have server-side tracking? <mark class="bd-mk">Moving is easy</mark></h2>
+      <p>Your old setup stays on while we add Tagioo, so tracking never stops.</p>
+      <div class="card bd-move" data-run>
+        <div class="bd-from"><span><span class="bd-logo"><span class="on-light"><img src="/assets/founding/stape-logo.webp?v=1" width="224" height="69" alt="Stape"></span><span class="on-dark"><img src="/assets/founding/stape-logo-light.webp?v=1" width="224" height="69" alt="Stape"></span></span></span><span>Any other service</span><span>Your own server</span></div>
+        <div class="bd-road" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="bd-to"><img src="/assets/tagioo-logo-light-284.webp?v=1" width="142" height="42" alt="Tagioo" loading="lazy"><b>Same pixel, same GA4</b></div>
+      </div>
+      <!-- Open for everyone; founding-bd.js folds it on phones. -->
+      <details class="bd-more" open><summary>See how to move, in 4 steps</summary>
+      <ol class="grid bd-steps">
+        <li class="card pad"><i aria-hidden="true">1</i><h3>Keep the old one on</h3><p>Add Tagioo next to it with Purchase turned off. Your pixel ID stays the same.</p></li>
+        <li class="card pad"><i aria-hidden="true">2</i><h3>Test it</h3><p>Check that page views and add to carts arrive in Tagioo.</p></li>
+        <li class="card pad"><i aria-hidden="true">3</i><h3>Switch in one go</h3><p>Turn Purchase off in the old setup and on in Tagioo. Place a test order. No order is counted twice.</p></li>
+        <li class="card pad"><i aria-hidden="true">4</i><h3>Compare for 7 days</h3><p>Turn the old one off only when everything looks right.</p></li>
+      </ol>
+      </details>
+      <div class="card bd-better">
+        <div><h3>Where tracking gets better</h3><p>Write down your Match Quality in Meta before you move, then compare after 7 days.</p></div>
+        <ul><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span><b>Paid orders the browser missed</b>They go out from the server instead.</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span><b>Phone numbers from any country</b>Sent in the format Meta asks for.</span></li></ul>
+      </div>
+      <p class="fo-cta"><a class="btn btn-fill" href="#claim-form">Start for $3, we help you move<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a></p>
+    </section>
+
+    <!-- ── CHECK US FIRST. No links to the listings: paid visitors stay on this page. ── -->
+    <section class="block" id="trust">
+      <h2>Check us before you pay</h2>
+      <p>It's smart to be careful online. You can check all of this yourself.</p>
+      <div class="grid bd-trust">
+        <div class="bd-plugs">
+          <article class="card bd-plug is-sh">
+            <img class="bd-plug-pic" src="/assets/founding/plugin-shopify.webp?v=1" width="1158" height="375" alt="" loading="lazy" decoding="async">
+            <div class="bd-plug-head"><img src="/assets/founding/shopify.svg?v=1" width="52" height="52" alt=""><span><small>On the Shopify App Store</small><b>Shopify app</b></span></div>
+            <ol><li>Search for Tagioo in the App Store</li><li>Tap Install</li><li>Connect it to your Tagioo account</li></ol>
+          </article>
+          <article class="card bd-plug is-wp">
+            <img class="bd-plug-pic" src="/assets/founding/plugin-woocommerce.webp?v=1" width="1158" height="375" alt="" loading="lazy" decoding="async">
+            <div class="bd-plug-head"><img src="/assets/founding/wordpress.svg?v=1" width="52" height="52" alt=""><span><small>On WordPress.org</small><b>WooCommerce plugin</b></span></div>
+            <ol><li>Search for Tagioo in WordPress</li><li>Tap Install, then Activate</li><li>Connect it to your Tagioo account</li></ol>
+          </article>
+        </div>
+        <article class="card pad"><span class="bd-ic bd-real-ic is-wa"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg></span><h3>Talk first, pay later</h3><p>Ask anything on WhatsApp before you sign up.</p><p class="bd-links"><!-- tagioo:founding-link whatsapp text="Message Sif" --></p></article>
+        <article class="card pad"><span class="bd-ic bd-real-ic"><img src="/assets/home-meta.svg" width="32" height="32" alt=""></span><h3>See the proof in Meta</h3><p>After setup, open Meta Events Manager. If it says “Server” next to Purchase, it works.</p></article>
+        <article class="card pad"><span class="bd-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span><h3>Your payment is safe</h3><p>Paddle handles the card payment. Something wrong with a charge? Email hello@tagioo.com and we'll help.</p><p class="bd-links"><a href="/refunds" target="_blank">Refund policy</a></p></article>
+      </div>
+    </section>
+
+    <!-- ── DASHBOARD ──────────────────────────────────────────── -->
+    <section class="block" id="inside">
+      <h2>Every event, every sale, in one clear dashboard</h2>
+      <div class="card shots">
+        <div class="shot-tabs" role="tablist" aria-label="Tagioo panel screens">
+          <button type="button" role="tab" aria-selected="true" aria-controls="shot-0" id="shot-tab-0" data-shot="0"><svg class="bd-tab is-bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13"/><path d="M10 20V7"/><path d="M15 20V10"/><path d="M20 20V4"/></svg><b>Dashboard</b></button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="shot-1" id="shot-tab-1" data-shot="1" tabindex="-1"><svg class="bd-tab is-live" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M2 12h5l2.5-7 5 14 2.5-7h5"/></svg><b>Live events</b></button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="shot-2" id="shot-tab-2" data-shot="2" tabindex="-1"><svg class="bd-tab is-list" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><circle cx="4.5" cy="6" r="1.4"/><circle cx="4.5" cy="12" r="1.4"/><circle cx="4.5" cy="18" r="1.4"/></svg><b>Purchase inspector</b></button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="shot-3" id="shot-tab-3" data-shot="3" tabindex="-1"><svg class="bd-tab is-todo" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path pathLength="1" d="M8 12.5l3 3 5.5-6.5"/></svg><b>Setup guide</b></button>
+        </div>
+        <div class="shot-view">
+          <img id="shot-0" role="tabpanel" aria-labelledby="shot-tab-0" class="is-on" src="/assets/founding/panel-dashboard.webp?v=1" width="1600" height="1000" alt="Tagioo dashboard showing today&rsquo;s events, tracked revenue, conversion rate, purchases and an hourly event chart" loading="lazy" decoding="async">
+          <img id="shot-1" role="tabpanel" aria-labelledby="shot-tab-1" src="/assets/founding/panel-event-logs.webp?v=1" width="1600" height="1000" alt="Tagioo event log listing incoming page views, product views, add to carts and purchases with their values" loading="lazy" decoding="async">
+          <img id="shot-2" role="tabpanel" aria-labelledby="shot-tab-2" src="/assets/founding/panel-conversion-inspector.webp?v=1" width="1600" height="1000" alt="Tagioo conversion inspector listing each purchase with order ID, value and tracking domain" loading="lazy" decoding="async">
+          <img id="shot-3" role="tabpanel" aria-labelledby="shot-tab-3" src="/assets/founding/panel-setup-guide.webp?v=1" width="1600" height="1000" alt="Tagioo setup guide with three steps and a Shopify and WooCommerce setup video" loading="lazy" decoding="async">
+        </div>
+      </div>
+      <p class="free">Real Tagioo panel with demo data.</p>
       <p class="fo-cta"><a class="btn btn-fill" href="#claim-form">Claim my $3 first month<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a></p>
+    </section>
+
+    <!-- ── PRICE ──────────────────────────────────────────────── -->
+    <section class="block" id="price">
+      <h2>What does it cost in total?</h2>
+      <p>$3 today on any plan, then the plan's monthly price. No contract and no setup fee. Tax is added where it applies.</p>
+      <div class="grid thirds bd-cost">
+        <article class="card pad bd-price"><h3>Starter</h3><p class="bd-amt"><b>$3</b> <span>then $30 a month</span></p><ul class="bd-list is-good"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>1 store</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>500,000 events a month</span></li></ul><a class="btn" href="#claim-form" data-plan="Starter">Start Starter for $3</a></article>
+        <article class="card pad bd-price is-top"><h3>Pro</h3><p class="bd-amt"><b>$3</b> <span>then $50 a month</span></p><ul class="bd-list is-good"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>3 stores</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>2,000,000 events a month</span></li></ul><a class="btn btn-fill" href="#claim-form" data-plan="Pro">Start Pro for $3</a></article>
+        <article class="card pad bd-price"><h3>Enterprise</h3><p class="bd-amt"><b>$3</b> <span>then $100 a month</span></p><ul class="bd-list is-good"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>5 stores</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>5,000,000 events a month</span></li></ul><a class="btn" href="#claim-form" data-plan="Enterprise">Start Enterprise for $3</a></article>
+      </div>
+      <p class="free">Every plan has the free setup call, Meta, Google Ads, TikTok and GA4, and a live list of your orders.</p>
+    </section>
+
+    <!-- ── AFTER PAYMENT ──────────────────────────────────────── -->
+    <section class="block" id="start">
+      <h2>What happens after you pay?</h2>
+      <p>Your plan turns on. Follow the guide, or book the free 30-minute call. When a test order shows up in Meta, you're done.</p>
+      <div class="grid bd-need">
+        <article class="card pad"><h3>What you need for setup</h3><ul class="bd-list is-good"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>Admin login for your store</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>Your domain's DNS settings</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>A Google Tag Manager account (free)</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ok"/></svg><span>Your GA4 and Meta Pixel IDs</span></li></ul><p class="mute">The guide shows where to find each one.</p></article>
+        <article class="card pad"><h3>What we never ask for</h3><ul class="bd-list is-bad"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-no"/></svg><span>Your Facebook password</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-no"/></svg><span>Your card PIN or any one-time code</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-no"/></svg><span>Card details on WhatsApp</span></li></ul><p class="mute">If someone asks for these in our name, don't share them.</p></article>
+      </div>
+      <figure class="card pad fo-note">
+        <!-- tagioo:founding-avatar -->
+        <blockquote><p>Setup is where most stores get stuck. So I do it with you, live, until a test order shows up in Meta.</p></blockquote>
+        <figcaption><b>Sif</b> <span class="mute">Founder, Tagioo</span></figcaption>
+      </figure>
     </section>
 
     <!-- ── FAQ ────────────────────────────────────────────────── -->
@@ -211,20 +415,41 @@
       <div class="faq-grid">
         <details class="faq-item"><summary>How does the $3 first month work?</summary><p>You pay $3 today for your first month on any plan. From month two you pay the plan's normal price, locked for as long as you stay. Cancel anytime.</p></details>
         <details class="faq-item"><summary>Is setup really free?</summary><p>Yes, on every plan. Follow the guide yourself, or book a free 30-minute call.</p></details>
+        <details class="faq-item"><summary>I already have a pixel. Why do I need this?</summary><p>Keep your pixel. Tagioo sends the sales your pixel misses from a server. If the same order arrives both ways, Meta counts it once.</p></details>
+        <details class="faq-item"><summary>Do I need this?</summary><p>Yes, if you sell on Shopify or WooCommerce and run ads on Meta, Google or TikTok. If you don't run ads yet, you can wait.</p></details>
+        <details class="faq-item"><summary>Will it raise my ROAS and sales?</summary><p>It helps. With correct data, your ads can find more people like your real buyers, and you can see which ads deserve more budget. How much you gain depends on your product, price and ads, so we don't promise a number.</p></details>
         <details class="faq-item"><summary>Do I need to know Google Tag Manager?</summary><p>No. Tagioo makes the files for you, and I can do it with you on a call.</p></details>
         <details class="faq-item"><summary>What do you need from me for a done-for-you setup?</summary><p>Access to your domain settings, Google Tag Manager, and your Shopify or WordPress admin. We'll show you how to share it safely.</p></details>
         <details class="faq-item"><summary>I already use Stape. Can you move me?</summary><p>Yes. We check purchases arrive in Tagioo before you switch Stape off.</p></details>
+        <details class="faq-item"><summary>Do cash on delivery orders count?</summary><p>Yes. In WooCommerce, the order is sent as soon as its status is Processing. It doesn't wait for delivery.</p></details>
+        <details class="faq-item"><summary>Will you charge my card every month?</summary><p>Yes. After the $3 month, Paddle charges your plan's price each month until you cancel.</p></details>
+        <details class="faq-item"><summary>How do I cancel?</summary><p>Use the link in your Paddle receipt or the billing page in your account. There is no contract and no cancel fee.</p></details>
+        <details class="faq-item"><summary>Is my customers' data safe?</summary><p>Emails and phone numbers are hashed before they go to Meta. That means they turn into a code nobody can read.</p></details>
+        <details class="faq-item"><summary>What is an event?</summary><p>One page view is one event. So is one add to cart, and so is one order. Starter covers 500,000 of them a month.</p></details>
       </div>
       <p class="fo-cta"><a class="btn btn-fill" href="#claim-form">Claim my $3 first month<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></a></p>
     </section>
     </main>
-    <footer class="foot fo-foot">
-      <p>© 2026 Tagioo. <a href="/terms" target="_blank">Terms</a> · <a href="/privacy" target="_blank">Privacy</a> · <a href="/refunds" target="_blank">Refunds</a> · <a href="mailto:hello@tagioo.com">hello@tagioo.com</a></p>
+    <!-- Same links as the homepage footer (landing.html), in a new tab. -->
+    <footer class="foot bd-foot">
+      <nav aria-label="Footer">
+        <div><strong>Product</strong><a href="/features" target="_blank">Platform</a><a href="/how-it-works" target="_blank">How it works</a><a href="/pricing" target="_blank">Pricing</a><a href="/compare" target="_blank">Compare</a><a href="/website-tracking-checker" target="_blank">Tracking checker</a></div>
+        <div><strong>Integrations</strong><a href="/shopify" target="_blank">Shopify</a><a href="/woocommerce" target="_blank">WooCommerce</a><a href="#claim-form">$3 first month</a><a href="/signup" target="_blank">Sign up</a></div>
+        <div><strong>Support</strong><a href="/docs" target="_blank">Docs</a><a href="/blog" target="_blank">Blog</a><!-- tagioo:founding-link whatsapp text="WhatsApp" --><a href="mailto:hello@tagioo.com">hello@tagioo.com</a></div>
+        <div><strong>Legal</strong><a href="/terms" target="_blank">Terms of Service</a><a href="/privacy" target="_blank">Privacy Policy</a><a href="/refunds" target="_blank">Refund Policy</a></div>
+      </nav>
+      <p>Dashboard pictures use demo data. Results depend on your setup, visitors, consent and ad settings.</p>
+      <p>© 2026 Tagioo. All rights reserved.</p>
     </footer>
     </div>
 
-    <script src="/assets/founding.js?v=15" defer></script>
+    <!-- Always at hand once the form is off the screen (founding-bd.js shows it). -->
+    <div class="bd-float" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg><!-- tagioo:founding-link whatsapp text="Questions? WhatsApp us" --></div>
+    <!-- Popup for screenshots and videos (founding-bd.js). Without it the links open in a new tab. -->
+    <dialog class="bd-pop" id="bdPop" aria-labelledby="bdPopTitle"><div class="bd-pop-top"><h2 id="bdPopTitle"></h2><button type="button" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-no"/></svg></button></div><div class="bd-pop-body"></div><p class="bd-pop-hint">Tap the picture to make it bigger</p></dialog>
+    <script src="/assets/founding.js?v=16" defer></script>
     <script src="/assets/founding-checkout.js?v=8" defer></script>
+    <script src="/assets/founding-bd.js?v=10" defer></script>
     <script src="/assets/geo.js?v=1" defer></script>
   </body>
 </html>

@@ -25,7 +25,7 @@
     ORDERS[i].value = value;
     if (ORDERS[i].note) ORDERS[i].note = i === 1 ? "অ্যাড ব্লকার চালু" : "পেজ বন্ধ করে দিয়েছে";
   });
-  var NUMBERS = { before: { meta: 94, gap: "22%" }, after: { meta: 118, gap: "2%" } };
+  var NUMBERS = { before: { meta: 94, gap: "22%", lost: "$1,274" }, after: { meta: 118, gap: "2%", lost: "$98" } };
   var LABELS = {
     before: "Example with browser pixels: five orders leave your store. Ad blockers and closed tabs stop some, so Meta Ads, Google Ads, TikTok Ads and GA4 each receive four of five.",
     after: "Example with Tagioo: the same five orders go through your Tagioo server. Meta Ads, Google Ads, TikTok Ads and GA4 each receive all five."
@@ -54,6 +54,7 @@
   var pauseBtn = ba.querySelector(".ba-pause");
   var metaEl = ba.querySelector("[data-stat='meta']");
   var gapEl = ba.querySelector("[data-stat='gap']");
+  var lostEl = ba.querySelector("[data-stat='lost']"); // /founding only
   var buttons = [].slice.call(ba.querySelectorAll(".ba-toggle button"));
 
   // ── Build ─────────────────────────────────────────────
@@ -198,6 +199,7 @@
     buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set") === next)); });
     count(NUMBERS[next].meta);
     if (gapEl) gapEl.textContent = num(NUMBERS[next].gap);
+    if (lostEl) lostEl.textContent = NUMBERS[next].lost;
   }
   function setPaused(on) {
     paused = on;

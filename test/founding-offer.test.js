@@ -42,10 +42,10 @@ test("the form asks for three things and preselects Pro", () => {
   assert.match(page, />Create account &amp; pay \$3</);
 });
 
-test("the FAQ schema matches the five visible questions", () => {
+test("the FAQ schema matches the visible questions", () => {
   const schema = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
   const visible = [...page.matchAll(/<summary>(.*?)<\/summary><p>(.*?)<\/p>/g)].map(([, q, a]) => [q, a]);
-  assert.equal(visible.length, 5);
+  assert.ok(visible.length >= 10);
   assert.deepEqual(schema.mainEntity.map((entry) => [entry.name, entry.acceptedAnswer.text]), visible);
 });
 
@@ -210,4 +210,31 @@ test('the Bangla page keeps every homepage footer link, shows both plugins, and 
   assert.match(trust, /wordpress\.svg[\s\S]*wordpress\.org\/plugins\/tagioo-for-woocommerce[\s\S]*shopify\.svg[\s\S]*apps\.shopify\.com\/tagioo-tracking/);
   assert.match(page, /<section class="block" id="switch">/);
   assert.match(page, /id="bdResult"/);
+});
+
+test("the English page has the same sections as the Bangla page, with global prices only", () => {
+  const sections = (html) => [...html.matchAll(/<section class="block" id="([\w-]+)"/g)].map((m) => m[1]);
+  const [en, bn] = [sections(page), sections(bangla)];
+  assert.ok(bn.length >= 10);
+  assert.deepEqual(bn.filter((id) => !en.includes(id)), []);
+  assert.deepEqual(en.filter((id) => bn.includes(id)), bn, "same order");
+  assert.doesNotMatch(rendered, /[\u0980-\u09FF\u09F3]|bKash|Nagad|EPS|US?\$12\b/);
+  for (const [plan, usd] of [["Starter", 30], ["Pro", 50], ["Enterprise", 100]]) {
+    assert.match(page, new RegExp(`<h3>${plan}</h3><p class="bd-amt"><b>\\$3</b> <span>then \\$${usd} a month<`));
+    assert.match(page, new RegExp(`href="#claim-form" data-plan="${plan}"`));
+  }
+  // Stape is cheaper per month, and the page says so.
+  assert.match(page, /Stape costs less per month/);
+  assert.match(page, /Both stores are our own/);
+  for (const [, file] of page.matchAll(/(?:src|href)="(\/assets\/[^"?]+)/g)) assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);
+  const foot = (html) => html.match(/<footer[\s\S]*?<\/footer>/)[0];
+  for (const [, href] of foot(read("../public/landing.html")).matchAll(/href="(\/[^"]*|mailto:[^"]*)"/g)) {
+    if (href !== "/founding") assert.ok(foot(page).includes(`href="${href}"`), href);
+  }
+});
+
+test("the free check has English text for every Bangla text", () => {
+  const script = read("../public/assets/founding-bd.js");
+  const left = script.replace(/\/\/.*$/gm, "").split("\n").filter((line) => /[\u0985-\u09B9]/.test(line) && !/\bt\(|label = "/.test(line));
+  assert.deepEqual(left, []);
 });

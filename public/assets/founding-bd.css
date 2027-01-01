@@ -1,4 +1,5 @@
-/* Bangla page /foundingbd (founding-bd.html) and the Bangla payment page. Loaded after founding.css.
+/* The sections under the form on /founding and /foundingbd, and the Bangla payment page. Loaded after founding.css.
+   Bangla-only rules start with html[lang="bn"].
    Font: Anek Bangla, one variable file for Bangla and one for Latin (license: fonts/OFL-AnekBangla.txt). */
 @font-face { font-family: "Anek Bangla Tagioo"; font-style: normal; font-weight: 100 800; font-display: swap; src: url("/assets/fonts/anek-bangla-bengali.woff2?v=1") format("woff2"); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0-1CFA, U+200C-200D, U+20B9, U+25CC, U+A8F1; }
 @font-face { font-family: "Anek Bangla Tagioo"; font-style: normal; font-weight: 100 800; font-display: swap; src: url("/assets/fonts/anek-bangla-latin.woff2?v=1") format("woff2"); unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F, U+20AC, U+2122; }
@@ -128,8 +129,8 @@ html[data-theme="dark"] .bd-gap .bd-loss { color: #ff9d8b; }
 .bd-plans .fo-plan small { margin: 0; }
 .bd-plans .fo-plan b { font-size: 1.55rem; font-weight: 700; line-height: 1.35; }
 .bd-plans .fo-plan em { white-space: nowrap; font-size: .84rem; }
-.fo-claim:not([data-setup="call"]) :is(.bd-if-call, .fo-next [data-track="Schedule"]), .fo-claim[data-setup="call"] .bd-if-guide { display: none; }
-.fo-claim:not([data-setup="call"]) #claimDashboard, .fo-next [data-track="Schedule"] { background: var(--fill); color: #fff; }
+html[lang="bn"] .fo-claim:not([data-setup="call"]) :is(.bd-if-call, .fo-next [data-track="Schedule"]), .fo-claim[data-setup="call"] .bd-if-guide { display: none; }
+html[lang="bn"] :is(.fo-claim:not([data-setup="call"]) #claimDashboard, .fo-next [data-track="Schedule"]) { background: var(--fill); color: #fff; }
 
 .fo-claim:has([value="monthly"]:checked) .bd-two, .fo-claim:not(:has([value="monthly"]:checked)) .bd-one { display: none; }
 
@@ -207,7 +208,7 @@ html[data-theme="dark"] .bd-store dd { color: #5fd6a0; }
 .bd-capi-tag { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 8px; border-radius: 99px; background: #fff; color: #17171a; font-size: .95rem; font-weight: 600; }
 .bd-capi-top { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); align-items: end; gap: 14px 44px; }
 .bd-capi-top > p { color: var(--on-deep-2); font-size: 1.05rem; }
-html[lang="bn"] .bd-capi h3 { margin-top: 14px; font-size: clamp(1.6rem, 3.1vw, 2.35rem); font-weight: 700; line-height: 1.35; }
+.bd-capi h3 { margin-top: 14px; font-size: clamp(1.6rem, 3.1vw, 2.35rem); font-weight: 700; line-height: 1.35; }
 .bd-capi .bd-mk { color: #6fe0ab; }
 .bd-real { display: block; margin-top: 24px; padding: 28px 30px 22px; border-radius: 20px; background: #fff; cursor: zoom-in; }
 .bd-real span { position: relative; display: block; }
@@ -279,7 +280,8 @@ html[data-theme="dark"] .is-wp .bd-plug-head img { border-radius: 50%; backgroun
 .bd-plug-head b { display: block; font-size: 1.4rem; line-height: 1.35; }
 .bd-plug ol { display: grid; gap: 8px; margin: 18px 24px 22px; padding: 0; list-style: none; counter-reset: s; }
 .bd-plug li { display: flex; align-items: center; gap: 12px; counter-increment: s; }
-.bd-plug li::before { content: counter(s, bengali); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--glow) 16%, transparent); color: var(--acc); font-size: .95rem; font-weight: 700; }
+.bd-plug li::before { content: counter(s); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--glow) 16%, transparent); color: var(--acc); font-size: .95rem; font-weight: 700; }
+html[lang="bn"] .bd-plug li::before { content: counter(s, bengali); }
 .bd-plug .btn { margin: auto 24px 24px; }
 .bd-real-ic { background: #fff; box-shadow: 0 0 0 1px var(--line); }
 .bd-trust .is-wa { background: #25d366; color: #fff; box-shadow: none; }
@@ -358,7 +360,7 @@ html[data-theme="dark"] .bd-logo .on-dark { display: inline; }
 .bd-pop[open] { display: flex; flex-direction: column; }
 .bd-pop::backdrop { background: rgba(10, 10, 12, .72); }
 .bd-pop-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 10px 10px 22px; }
-html[lang="bn"] .bd-pop-top h2 { font-size: 1.1rem; }
+.bd-pop-top h2 { font-size: 1.1rem; }
 .bd-pop-top button { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--soft); color: var(--ink); }
 .bd-pop-body { overflow: auto; overscroll-behavior: contain; background: #fff; }
 .bd-pop-body img { display: block; width: 100%; height: auto; }
@@ -467,6 +469,7 @@ html:has(.bd-pop[open]) { overflow: hidden; }
   .fo-shell .block { margin-top: 42px; }
   .bd-plug ol, .ba-nums { display: none; }
   .bd-plug-head { padding-top: 16px; }
+  .bd-plug-head:has(+ ol:last-child) { padding-bottom: 18px; } /* no button under it on /founding */
   .bd-plug .btn { margin: 16px 20px 20px; }
   /* Four steps as two rows of tiles */
   .bd-loop { grid-template-columns: 1fr 1fr; gap: 18px 14px; }

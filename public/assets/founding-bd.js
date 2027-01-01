@@ -1,10 +1,15 @@
-// /foundingbd: motion, the popup, the free check, the WhatsApp button and the buttons that pick one or two months.
+// /founding and /foundingbd: motion, the popup, the free check, the WhatsApp button and the buttons that pick a plan
+// or one or two months. t(Bangla, English) gives the text for the page's language.
 // Without this script, or with reduced motion, everything is simply visible.
 (function () {
-  // "Two months" buttons further down the page select that choice in the form.
+  var BN = document.documentElement.lang === "bn";
+  function t(bn, en) { return BN ? bn : en; }
+
+  // "Two months" and "Start Pro" buttons further down the page select that choice in the form.
   document.addEventListener("click", function (event) {
-    var link = event.target.closest && event.target.closest("a[data-cycle]");
-    var input = link && document.querySelector("#claimForm input[name='billingCycle'][value='" + link.getAttribute("data-cycle") + "']");
+    var link = event.target.closest && event.target.closest("a[data-cycle], a[data-plan]");
+    var plan = link && link.getAttribute("data-plan");
+    var input = link && document.querySelector("#claimForm input[name='" + (plan ? "plan" : "billingCycle") + "'][value='" + (plan || link.getAttribute("data-cycle")) + "']");
     if (!input || input.checked) return;
     input.checked = true;
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -62,18 +67,18 @@
   }
 
   var DIGITS = "০১২৩৪৫৬৭৮৯";
-  function bangla(value) { return String(value).replace(/\d/g, function (d) { return DIGITS[d]; }); }
+  function bangla(value) { return !BN ? String(value) : String(value).replace(/\d/g, function (d) { return DIGITS[d]; }); }
 
-  // Free check: the result shows here in Bangla; the full report is one click away. Without this
+  // Free check: the result shows here in the page's language; the full report is one click away. Without this
   // script the form opens the English checker page.
   var result = document.getElementById("bdResult"), checkForm = document.querySelector(".bd-check form");
   if (result && checkForm && window.fetch) {
     var WRONG = [
-      [/HTTP 40[13]|block automated/i, "এই ওয়েবসাইট অটোমেটিক চেক আটকে দেয়, তাই দেখা গেল না।"],
-      [/limit reached/i, "অনেকবার চেক করা হয়েছে। ১০ মিনিট পর আবার চেষ্টা করুন।"],
-      [/busy/i, "এখন অনেকে চেক করছে। একটু পরে আবার চাপ দিন।"],
-      [/timed out/i, "ওয়েবসাইট খুলতে বেশি সময় লাগছে। আবার চেষ্টা করুন।"],
-      [/valid|public|HTTPS? without/i, "ওয়েবসাইটের ঠিকানাটা ঠিকমতো লিখুন, যেমন yourstore.com।"]
+      [/HTTP 40[13]|block automated/i, t("এই ওয়েবসাইট অটোমেটিক চেক আটকে দেয়, তাই দেখা গেল না।", "This website blocks automatic checks, so we couldn't look at it.")],
+      [/limit reached/i, t("অনেকবার চেক করা হয়েছে। ১০ মিনিট পর আবার চেষ্টা করুন।", "That's a lot of checks. Try again in 10 minutes.")],
+      [/busy/i, t("এখন অনেকে চেক করছে। একটু পরে আবার চাপ দিন।", "Many people are checking right now. Try again in a moment.")],
+      [/timed out/i, t("ওয়েবসাইট খুলতে বেশি সময় লাগছে। আবার চেষ্টা করুন।", "The website took too long to open. Try again.")],
+      [/valid|public|HTTPS? without/i, t("ওয়েবসাইটের ঠিকানাটা ঠিকমতো লিখুন, যেমন yourstore.com।", "Check the website address, for example yourstore.com.")]
     ];
     var NAMES = { ga4: "GA4", googleAds: "Google Ads", meta: "Meta", tiktok: "TikTok" }, checking = false;
     // Everything from the report goes in as text, never as HTML.
@@ -88,7 +93,7 @@
     var next = function (box, href, text, primary) {
       var link = make("a", text, primary ? "btn" : "", box);
       link.href = href;
-      if (href === "#claim-form") link.setAttribute("data-cycle", "bimonthly");
+      if (BN && href === "#claim-form") link.setAttribute("data-cycle", "bimonthly");
       if (href.charAt(0) !== "#") link.target = "_blank";
     };
     var whatsapp = (document.querySelector(".bd-ask .fo-wa") || {}).href;
@@ -98,36 +103,36 @@
     var compareOrders = function (box) {
       var form = make("form", "", "bd-match", box);
       form.noValidate = true;
-      make("h4", "অর্ডার হারাচ্ছে কি না, মিলিয়ে দেখুন", "", form);
-      make("p", "এটা বাইরে থেকে দেখা যায় না। শেষ ৭ দিনের দুইটা সংখ্যা দিন।", "", form);
-      var inputs = ["স্টোরে মোট অর্ডার", "Events Manager‑এ Purchase"].map(function (text) {
+      make("h4", t("অর্ডার হারাচ্ছে কি না, মিলিয়ে দেখুন", "See if you are losing orders"), "", form);
+      make("p", t("এটা বাইরে থেকে দেখা যায় না। শেষ ৭ দিনের দুইটা সংখ্যা দিন।", "We can't see that from outside. Enter two numbers from the last 7 days."), "", form);
+      var inputs = [t("স্টোরে মোট অর্ডার", "Orders in your store"), t("Events Manager‑এ Purchase", "Purchases in Events Manager")].map(function (text) {
         var label = make("label", text, "", form), input = make("input", "", "", label);
         input.type = "text"; input.inputMode = "numeric"; input.maxLength = 7;
         return input;
       });
-      make("button", "মিলিয়ে দেখুন", "btn", form).type = "submit";
+      make("button", t("মিলিয়ে দেখুন", "Compare"), "btn", form).type = "submit";
       var answer = make("div", "", "bd-answer", form);
       answer.setAttribute("role", "status");
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         var orders = digits(inputs[0].value), seen = digits(inputs[1].value), lost = orders - seen;
         answer.replaceChildren();
-        if (!orders || !inputs[1].value.trim()) { make("p", "দুইটা ঘরেই সংখ্যা দিন।", "", answer); return; }
+        if (!orders || !inputs[1].value.trim()) { make("p", t("দুইটা ঘরেই সংখ্যা দিন।", "Enter a number in both boxes."), "", answer); return; }
         var links;
         if (lost / orders > 0.1) {
-          make("b", bangla(lost) + "টা অর্ডার (" + bangla(Math.round(lost / orders * 100)) + "%) ফেসবুক পায়নি।", "is-bad", answer);
-          make("p", "Tagioo পেমেন্ট হওয়া অর্ডার সার্ভার থেকে পাঠায়, তাই এই ফাঁকটা কমে।", "", answer);
-          next(links = make("div", "", "bd-next", answer), "#claim-form", "সেটআপসহ ঠিক করুন", true);
+          make("b", t(bangla(lost) + "টা অর্ডার (" + bangla(Math.round(lost / orders * 100)) + "%) ফেসবুক পায়নি।", "Meta missed " + lost + (lost === 1 ? " order (" : " orders (") + Math.round(lost / orders * 100) + "%)."), "is-bad", answer);
+          make("p", t("Tagioo পেমেন্ট হওয়া অর্ডার সার্ভার থেকে পাঠায়, তাই এই ফাঁকটা কমে।", "Tagioo sends paid orders from a server, so this gap gets smaller."), "", answer);
+          next(links = make("div", "", "bd-next", answer), "#claim-form", t("সেটআপসহ ঠিক করুন", "Fix it for $3, setup is free"), true);
         } else if (lost < 0 && -lost / orders > 0.1) {
-          make("b", "অর্ডারের চেয়ে Purchase বেশি।", "is-so", answer);
-          make("p", "ব্রাউজার আর সার্ভার, দুই দিকের হিসাব একসাথে দেখালে এমন হয়। আবার একই অর্ডার দুবার গোনা হলেও হতে পারে।", "", answer);
+          make("b", t("অর্ডারের চেয়ে Purchase বেশি।", "Meta shows more purchases than you have orders."), "is-so", answer);
+          make("p", t("ব্রাউজার আর সার্ভার, দুই দিকের হিসাব একসাথে দেখালে এমন হয়। আবার একই অর্ডার দুবার গোনা হলেও হতে পারে।", "This happens when browser and server events are added together, or when one order is counted twice."), "", answer);
           links = make("div", "", "bd-next", answer);
         } else {
-          make("b", "প্রায় মিলে গেছে, ভালো লক্ষণ!", "is-good", answer);
-          make("p", "এখনই বদলানোর দরকার নেই। মাসের খরচ কমাতে চাইলে দামটা মিলিয়ে দেখুন।", "", answer);
-          next(links = make("div", "", "bd-next", answer), "#compare", "দাম মিলিয়ে দেখুন", true);
+          make("b", t("প্রায় মিলে গেছে, ভালো লক্ষণ!", "Almost the same. That's a good sign!"), "is-good", answer);
+          make("p", t("এখনই বদলানোর দরকার নেই। মাসের খরচ কমাতে চাইলে দামটা মিলিয়ে দেখুন।", "You don't need to change anything now."), "", answer);
+          next(links = make("div", "", "bd-next", answer), "#compare", t("দাম মিলিয়ে দেখুন", "See how Tagioo compares"), true);
         }
-        if (whatsapp) next(links, whatsapp, "WhatsApp‑এ জিজ্ঞেস করুন");
+        if (whatsapp) next(links, whatsapp, t("WhatsApp‑এ জিজ্ঞেস করুন", "Ask on WhatsApp"));
       });
     };
     var showReport = function (data, host) {
@@ -139,25 +144,26 @@
       var box = make("div", "", "bd-found"), score = make("div", "", "bd-score " + (!known ? "is-so" : data.score >= 75 ? "is-good" : data.score >= 50 ? "is-so" : "is-bad"), box);
       score.style.setProperty("--s", known ? data.score : 0);
       make("b", known ? bangla(data.score) : "?", "", score);
-      make("small", "১০০‑তে", "", score);
+      make("small", t("১০০‑তে", "out of 100"), "", score);
       var side = make("div", "", "", box);
       make("h3", host, "", side);
-      if (fine) make("p", total ? "ভালো খবর, বড় কোনো সমস্যা দেখা যায়নি।" : "ভালো খবর, কোনো সমস্যা দেখা যায়নি।", "bd-fine", side);
-      make("p", !seen.length ? "বাইরে থেকে কোনো ট্র্যাকিং দেখা যায়নি।"
-        : server ? "সার্ভার ট্র্যাকিং চালু আছে।"
-        : maybe ? "সার্ভার ট্র্যাকিং থাকতে পারে, বাইরে থেকে নিশ্চিত হওয়া যায়নি।"
-        : "সার্ভার ট্র্যাকিং দেখা যায়নি। শুধু ব্রাউজার থেকে হিসাব যাচ্ছে।", "", side);
-      if (!fine || total) make("p", total ? bangla(total) + "টা " + (big ? "" : "ছোট ") + "সমস্যা পাওয়া গেছে" + (big ? ", তার মধ্যে " + bangla(big) + "টা বড়।" : "।") : known ? "কোনো সমস্যা পাওয়া যায়নি।" : "সবকিছু পড়া যায়নি, তাই নম্বর দেওয়া হয়নি।", "", side);
+      if (fine) make("p", total ? t("ভালো খবর, বড় কোনো সমস্যা দেখা যায়নি।", "Good news, we found no big problem.") : t("ভালো খবর, কোনো সমস্যা দেখা যায়নি।", "Good news, we found no problem."), "bd-fine", side);
+      make("p", !seen.length ? t("বাইরে থেকে কোনো ট্র্যাকিং দেখা যায়নি।", "We saw no tracking from outside.")
+        : server ? t("সার্ভার ট্র্যাকিং চালু আছে।", "Server-side tracking is on.")
+        : maybe ? t("সার্ভার ট্র্যাকিং থাকতে পারে, বাইরে থেকে নিশ্চিত হওয়া যায়নি।", "There may be server-side tracking. We can't be sure from outside.")
+        : t("সার্ভার ট্র্যাকিং দেখা যায়নি। শুধু ব্রাউজার থেকে হিসাব যাচ্ছে।", "We saw no server-side tracking. Your sales go out from the browser only."), "", side);
+      if (!fine || total) make("p", total ? t(bangla(total) + "টা " + (big ? "" : "ছোট ") + "সমস্যা পাওয়া গেছে" + (big ? ", তার মধ্যে " + bangla(big) + "টা বড়।" : "।"),
+        "We found " + total + (big ? "" : " small") + (total === 1 ? " problem" : " problems") + (big ? ", " + big + " of them big." : ".")) : known ? t("কোনো সমস্যা পাওয়া যায়নি।", "We found no problems.") : t("সবকিছু পড়া যায়নি, তাই নম্বর দেওয়া হয়নি।", "We couldn't read everything, so there is no score."), "", side);
       if (seen.length) {
         var list = make("ul", "", "bd-seen", side);
-        seen.forEach(function (d) { make("li", (NAMES[d.key] || d.name) + ": " + { "is-good": "সার্ভার", "is-bad": "শুধু ব্রাউজার", "is-so": "নিশ্চিত নয়" }[tone(d.server.status)], tone(d.server.status), list); });
+        seen.forEach(function (d) { make("li", (NAMES[d.key] || d.name) + ": " + { "is-good": t("সার্ভার", "Server"), "is-bad": t("শুধু ব্রাউজার", "Browser only"), "is-so": t("নিশ্চিত নয়", "Not sure") }[tone(d.server.status)], tone(d.server.status), list); });
       }
-      if (seen.some(function (d) { return d.key === "meta" && d.server.status !== "confirmed"; })) make("p", "Meta CAPI বাইরে থেকে সবসময় দেখা যায় না। Events Manager‑এও মিলিয়ে নিন।", "", side);
+      if (seen.some(function (d) { return d.key === "meta" && d.server.status !== "confirmed"; })) make("p", t("Meta CAPI বাইরে থেকে সবসময় দেখা যায় না। Events Manager‑এও মিলিয়ে নিন।", "Meta CAPI can't always be seen from outside. Check Events Manager too."), "", side);
       if (fine) compareOrders(box);
       var more = make("div", "", "bd-next", box);
-      if (server) next(more, "#switch", "Tagioo‑তে আসলে কী বদলায়", !fine);
-      else if (!fine) next(more, "#claim-form", "সেটআপসহ ঠিক করুন", true);
-      if (/^[A-Za-z0-9]{12}$/.test(data.shareId || "")) next(more, "/website-tracking-checker/r/" + data.shareId, "পুরো রিপোর্ট দেখুন (ইংরেজি)");
+      if (server) next(more, "#switch", t("Tagioo‑তে আসলে কী বদলায়", "What changes with Tagioo"), !fine);
+      else if (!fine) next(more, "#claim-form", t("সেটআপসহ ঠিক করুন", "Fix it for $3, setup is free"), true);
+      if (/^[A-Za-z0-9]{12}$/.test(data.shareId || "")) next(more, "/website-tracking-checker/r/" + data.shareId, t("পুরো রিপোর্ট দেখুন (ইংরেজি)", "See the full report"));
       result.replaceChildren(box);
     };
     checkForm.addEventListener("submit", function (event) {
@@ -166,7 +172,7 @@
       checking = true;
       var url = checkForm.elements.url.value.trim(), busy = make("p", "", "bd-busy");
       make("i", "", "", busy);
-      busy.append("আপনার ওয়েবসাইট দেখছি…");
+      busy.append(t("আপনার ওয়েবসাইট দেখছি…", "Checking your website…"));
       result.replaceChildren(busy);
       result.hidden = false;
       fetch("/api/public/tracking-checker", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: url }) })
@@ -174,7 +180,7 @@
         .then(function (data) { showReport(data, new URL(data.url).hostname.replace(/^www\./, "")); })
         .catch(function (error) {
           var match = WRONG.filter(function (item) { return item[0].test(error.message); })[0];
-          result.replaceChildren(make("p", match ? match[1] : "ওয়েবসাইটটা খোলা গেল না। ঠিকানাটা দেখে আবার চেষ্টা করুন।"));
+          result.replaceChildren(make("p", match ? match[1] : t("ওয়েবসাইটটা খোলা গেল না। ঠিকানাটা দেখে আবার চেষ্টা করুন।", "We couldn't open the website. Check the address and try again.")));
         })
         .then(function () { checking = false; });
     });
@@ -203,7 +209,7 @@
     requestAnimationFrame(function tick(now) {
       start = start || now;
       var p = Math.min((now - start) / 1300, 1), value = to * (1 - Math.pow(1 - p, 4));
-      el.textContent = p === 1 ? final : value.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      el.textContent = p === 1 ? final : value.toLocaleString(BN ? "en-IN" : "en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
       if (p < 1 && !latin) el.textContent = bangla(el.textContent);
       if (p < 1) requestAnimationFrame(tick);
     });
@@ -253,7 +259,7 @@
     window.addEventListener("scroll", onLight, { passive: true });
   }
 
-  // Meta‑তে, Google‑এ, … one after another, ending on "everywhere". Plays each time it comes into view.
+  // Meta, Google, … one after another, ending on all of them. Plays each time it comes into view.
   var roll = document.querySelector(".bd-roll");
   if (roll) {
     var stops = roll.getAttribute("data-roll").split("|"), step = 0, timer = 0, face = document.createElement("span");

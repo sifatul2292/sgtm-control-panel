@@ -4363,7 +4363,7 @@ function epsReturnPage(state, refreshUrl = "", bookingUrl = "", withSetup = fals
     <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />${bookingUrl ? `
-    <link rel="stylesheet" href="/assets/founding-bd.css?v=11" />` : ""}
+    <link rel="stylesheet" href="/assets/founding-bd.css?v=12" />` : ""}
   </head>
   <body class="login-body">
     <!-- site-header:step -->

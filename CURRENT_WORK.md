@@ -1,6 +1,10 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
 Living status doc. Update after meaningful progress. Last updated: 2026-12-31.
+- 2026-12-31 Global `/founding` now has every section of the Bangla page, in English (owner asked) — NOT committed, NOT deployed. Test and page changes only; `server.js` differs by one CSS version number.
+  - Added: free check under the form, Stape comparison, lit-up statement, own-store numbers, 4-step loop with the ROAS example, setup videos, moving from another service, "check us" cards, price cards that pick a plan (`data-plan`), after payment, 13 questions (JSON-LD must match), full footer, WhatsApp box and floating button, popup. The explainer video stays in the hero.
+  - Shared by both pages: `founding-bd.css?v=12` (Bangla-only rules start with `html[lang="bn"]`) and `founding-bd.js?v=10` (`t(Bangla, English)`). `founding.js?v=16` adds the sales Meta misses.
+  - Abroad Stape is cheaper per month ($20 or $17 against $30), and the page says so. Compare setup cost, not the monthly price. No links to the app listings (paid visitors stay on the page). Shopify video = LX7BDDENcII, the one the homepage uses.
 - 2026-12-30 Bangladesh founding offer: Starter ৳499 first month, then ৳1,200/month, paid through EPS (owner asked) — DEPLOYED 2026-12-31 (panel 3371440, app bfdf857), EPS OFF. Hidden until EPS is on for everyone in production (`bdOfferPublic`; also shows on localhost).
   - Deploy 2026-12-31: `docs/deploy-2026-12-31/app.sh`, then `panel.sh` (`check | go | rollback`). While EPS is off `/foundingbd` goes to `/founding`, prices stay as before and Bangladesh Shopify stores pay $30. The live server still has code this branch lacks (`live-events.js`, `readShopifyHandoff`, `paused` in the Shopify billing offer) and 9 newer blog posts: `panel.sh` shows how to keep them. The offer tests must also pass against the live blog posts. Logged-in dashboard not looked at after the deploy.
   - Rules (`bdOfferAmount` in `eps-billing.js`): Bangladesh, Starter, monthly only, before any payment, once per workspace, first 25 stores (`BD_OFFER_LIMIT`, counted apart from the $3 offer). Pro/Enterprise stay ৳2,900/৳5,900.
