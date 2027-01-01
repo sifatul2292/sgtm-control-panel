@@ -47,6 +47,13 @@ build(){
     mkdir -p "$STAGE/$(dirname "$f")"
     [ -f "$f" ] || die "live $f is missing"
     git show "$BASE:$f" > "$WORK/base.tmp" && git show "$NEW:$f" > "$WORK/new.tmp" || die "cannot read $f"
+    # sendEmail() on the server already has the `headers` option (one-click unsubscribe), GitHub
+    # got it with this commit: put it in the starting point too, so both sides agree.
+    if [ "$f" = server.js ]; then
+      sed -i -e 's/replyTo = config.emailReplyTo })/replyTo = config.emailReplyTo, headers })/' \
+        -e 's/^\( *\)\.\.\.(replyTo ? { reply_to: replyTo } : {})$/&,\n\1...(headers ? { headers } : {})/' "$WORK/base.tmp"
+      [ "$(grep -c 'headers ? { headers }' "$WORK/base.tmp")" = 1 ] || die "sendEmail headers"
+    fi
     cp "$f" "$STAGE/$f"
     if ! git merge-file -q "$STAGE/$f" "$WORK/base.tmp" "$WORK/new.tmp"; then
       cp "$STAGE/$f" "$WORK/conflict-$(basename "$f")"; bad="$bad $f"; continue

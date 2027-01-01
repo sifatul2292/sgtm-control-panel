@@ -27,9 +27,9 @@ import { foundingBarEnabled, withFoundingBar } from "./founding-bar.js";
 import { renderMarketingRegion } from "./marketing-region.js";
 import { paddleEventIsStale } from "./paddle-billing.js";
 import { attachEventHistory, archiveEventHistory } from "./history-archive.js";
+import { countryName, emailLayout, mailBox, mailButton, mailDetails, mailLink, mailNote, mailSteps, mailText, mailTitle, taka } from "./email-template.js";
 import { FOUNDING_PLANS, FOUNDING_PLATFORMS, funnelEventId, gtmLoaderBase, isSameOriginPost, nameFromEmail, paddleLinkTransaction, parseFunnelEvent, paymentRefusedEmail, storeHost, unpaidSignupsToReport, withFirstPartyGtm } from "./founding-funnel.js";
 import { applyMarketingContent, foundingLinks } from "./marketing-content.js";
-import { countryName, emailLayout, mailBox, mailButton, mailDetails, mailLink, mailNote, mailSteps, mailText, mailTitle, taka } from "./email-template.js";
 
 const gzipAsync = promisify(gzip);
 const brotliAsync = promisify(brotliCompress);
@@ -545,7 +545,7 @@ async function findCustomerAccountByEmail(email) {
 // `text` replaces the HTML shell with a plain-text email. `status` is the
 // provider's HTTP status, 0 when it never answered.
 // Never throws — email failure must not break a signup or payment handler.
-async function sendEmail({ to, subject, bodyHtml = "", text = "", internal = false, fromName = "Tagioo", replyTo = config.emailReplyTo }) {
+async function sendEmail({ to, subject, bodyHtml = "", text = "", internal = false, fromName = "Tagioo", replyTo = config.emailReplyTo, headers }) {
   if (!config.brevoApiKey && !config.resendApiKey) {
     console.error(`[email] no provider key set — cannot send "${subject}" to ${to}`);
     return { ok: false };
@@ -567,7 +567,8 @@ async function sendEmail({ to, subject, bodyHtml = "", text = "", internal = fal
             to: [to],
             subject,
             ...mail,
-            ...(replyTo ? { reply_to: replyTo } : {})
+            ...(replyTo ? { reply_to: replyTo } : {}),
+            ...(headers ? { headers } : {})
           })
         })
       : await fetch("https://api.brevo.com/v3/smtp/email", {

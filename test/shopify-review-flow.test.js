@@ -153,6 +153,8 @@ test('plain-text email: no HTML part, own sender name and reply address', async 
   assert.equal(bodies[1].reply_to, 'support@tagioo.com');
   assert.match(bodies[1].html, /<p>Hi<\/p>/);
   assert.match(bodies[1].text, /^Hi/);
+  await send({ to: 'a@b.co', subject: 'S', text: 'Hi', headers: { 'List-Unsubscribe': '<https://x.co>' } });
+  assert.deepEqual(bodies[2].headers, { 'List-Unsubscribe': '<https://x.co>' });
 });
 
 test('activation is read from the store\'s own orders and event log', () => {
