@@ -1,3 +1,4 @@
+import * as mail from "../email-template.js";
 import { storeHost } from "../founding-funnel.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -207,7 +208,7 @@ test("signup and login honour only the signed handoff cookie and clear it once u
 });
 
 test("Free-tier emails send Shopify-billed workspaces to Shopify plan selection", () => {
-  const ctx = vm.createContext({ requiresShopifyBilling, shopifyPlanSelectionUrl, shopifyShopForTenant });
+  const ctx = vm.createContext({ ...mail, requiresShopifyBilling, shopifyPlanSelectionUrl, shopifyShopForTenant });
   vm.runInContext([extractFunction("foundingFirstMonthUsd"), extractFunction("upgradeCta")].join("\n"), ctx);
   const store = { shopifyBillingRequired: true, shopifyShop: "review-store.myshopify.com" };
   const shopify = ctx.upgradeCta(store, "Upgrade now");
@@ -231,6 +232,7 @@ test("Free-tier emails send Shopify-billed workspaces to Shopify plan selection"
 function renderShopifyWorkspaceEmail(...args) {
   const sent = [];
   const ctx = vm.createContext({
+    ...mail,
     shopifyPlanSelectionUrl,
     paddleUsdMonthly: { Starter: 30, Pro: 50, Enterprise: 100 },
     sendEmail: async (message) => { sent.push(message); return { ok: true }; },

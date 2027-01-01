@@ -1,6 +1,10 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
 Living status doc. Update after meaningful progress. Last updated: 2027-01-01.
+- 2027-01-01 One design for every email (owner: "make all of the emails more professional"). NOT DEPLOYED yet.
+  - `email-template.js` holds the layout and the parts (`mailTitle`, `mailText`, `mailButton`, `mailDetails`, `mailBox`, ...). Build new emails from these, never with own inline styles; `sendEmail({ internal: true })` marks a notice for the owner (short footer). Tests that run an email function need `...mail` in their context.
+  - The old footer "Server-side tracking for Bangladesh ecommerce" is gone: "Shopify and WooCommerce stores". No emojis, dashes or purple; dates and countries written out. Logo for emails: `public/assets/tagioo-logo-email.png` (thin white edge for dark mode), must be live before the emails are.
+  - Sif's personal plain-text emails (refused payment, day 3, day 7) keep their own wording; only the refused-payment sign-off became "Founder, Tagioo".
 - 2027-01-01 Payment fixes after three unpaid South African sign-ups (owner: "fix everything"). DEPLOYED 2027-01-01 (f7f6664) with `docs/deploy-2027-01-01b/panel.sh`; backup `/var/backups/tagioo-payfix-20270101T054914Z`. Google Pay is ON in the live Paddle account (owner approved).
   - Paddle's payment links (`/checkout?_ptxn=txn_...`, used by its reminder emails) opened `/login`. They now open `paymentLinkPage` without signing in; Paddle.js opens the window by itself.
   - A refused payment: help box under the form (`#claimFix`), one plain email from Sif to the customer (owner's own text, `paymentRefusedEmail`; names PayPal when it was PayPal), one alert to the owner. Closing the window only shows the help box; Paddle's own reminder covers the email. `tenant.paymentProblem` = `failed` or `closed`, shown in the customer list.

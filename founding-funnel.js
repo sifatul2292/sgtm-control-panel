@@ -82,7 +82,7 @@ export function paymentRefusedEmail({ method = "", phone = "", store = "" } = {}
       `I saw your ${method === "paypal" ? "PayPal " : ""}payment didn't go through. Your bank refused it, and you were not charged.`,
       `${method === "card" ? "Another card or PayPal may work" : "A Visa or Mastercard may work"}: sign in at https://tagioo.com/login and pay there.`,
       `Or ${missing ? `reply with ${missing}` : "just reply to this email"}, and I'll help you and set up your tracking for free.`,
-      "Sif\nTagioo"
+      "Sif\nFounder, Tagioo"
     ].join("\n\n")
   };
 }

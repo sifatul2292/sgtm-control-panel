@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { openEventStore } from '../db.js';
 import { primaryContainerId, scopedTrackingEntries } from '../container-scope.js';
 import { normalizeShopDomain } from '../shopify-billing.js';
+import { emailLayout } from '../email-template.js';
 import { REVIEW_URL, dueFounderEmail, founderEmailContent, founderEmailKey, founderEmailMode, planFounderEmails, reviewActivation } from '../shopify-review-flow.js';
 
 const source = readFileSync(process.env.SERVER_JS || new URL('../server.js', import.meta.url), 'utf8');
@@ -140,10 +141,10 @@ test('dry-run, off and a missing email key send and mark nothing', async () => {
 test('plain-text email: no HTML part, own sender name and reply address', async () => {
   const bodies = [];
   const ctx = vm.createContext({
-    console, JSON, config: { resendApiKey: 're_test', emailFrom: 'notifications@tagioo.com', emailReplyTo: 'support@tagioo.com' },
+    console, JSON, emailLayout, config: { resendApiKey: 're_test', emailFrom: 'notifications@tagioo.com', emailReplyTo: 'support@tagioo.com' },
     fetch: async (_url, options) => { bodies.push(JSON.parse(options.body)); return { ok: true, status: 200 }; }
   });
-  vm.runInContext(`${slice('htmlToPlainText')}\n${slice('sendEmail', 'async function')}`, ctx);
+  vm.runInContext(slice('sendEmail', 'async function'), ctx);
   const send = vm.runInContext('sendEmail', ctx);
   await send({ to: 'a@b.co', subject: 'S', text: 'Hi\n\nSif', fromName: 'Sif from Tagioo', replyTo: 'hello@tagioo.com' });
   assert.deepEqual(bodies[0], { from: 'Sif from Tagioo <notifications@tagioo.com>', to: ['a@b.co'], subject: 'S', text: 'Hi\n\nSif', reply_to: 'hello@tagioo.com' });

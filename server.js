@@ -29,6 +29,7 @@ import { paddleEventIsStale } from "./paddle-billing.js";
 import { attachEventHistory, archiveEventHistory } from "./history-archive.js";
 import { FOUNDING_PLANS, FOUNDING_PLATFORMS, funnelEventId, gtmLoaderBase, isSameOriginPost, nameFromEmail, paddleLinkTransaction, parseFunnelEvent, paymentRefusedEmail, storeHost, unpaidSignupsToReport, withFirstPartyGtm } from "./founding-funnel.js";
 import { applyMarketingContent, foundingLinks } from "./marketing-content.js";
+import { countryName, emailLayout, mailBox, mailButton, mailDetails, mailLink, mailNote, mailSteps, mailText, mailTitle, taka } from "./email-template.js";
 
 const gzipAsync = promisify(gzip);
 const brotliAsync = promisify(brotliCompress);
@@ -537,35 +538,14 @@ async function findCustomerAccountByEmail(email) {
   ) || null;
 }
 
-// Plain-text fallback for the HTML body. Gmail and Yahoo's bulk-sender rules
-// favour multipart messages, so every send carries both parts.
-function htmlToPlainText(html) {
-  return String(html)
-    .replace(/<\s*(br|\/p|\/div|\/h[1-6]|hr)\s*\/?\s*>/gi, "\n")
-    .replace(/<a\b[^>]*\bhref=(["'])(.*?)\1[^>]*>(.*?)<\/a>/gis, (_, _quote, href, label) => {
-      const text = String(label).replace(/<[^>]*>/g, "").trim();
-      return text ? `${text} (${href})` : href;
-    })
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-// Generic transactional email sender. Wraps `bodyHtml` in the standard Tagioo
-// email shell so every message looks consistent. Resend is the sender; Brevo is
+// Generic transactional email sender. Wraps `bodyHtml` in the shared design
+// (email-template.js); `internal` marks a notice for the owner. Resend is the sender; Brevo is
 // used only when RESEND_API_KEY is empty, so setting BREVO_API_KEY alone is
 // never enough to divert live mail.
 // `text` replaces the HTML shell with a plain-text email. `status` is the
 // provider's HTTP status, 0 when it never answered.
 // Never throws — email failure must not break a signup or payment handler.
-async function sendEmail({ to, subject, bodyHtml = "", text = "", fromName = "Tagioo", replyTo = config.emailReplyTo }) {
+async function sendEmail({ to, subject, bodyHtml = "", text = "", internal = false, fromName = "Tagioo", replyTo = config.emailReplyTo }) {
   if (!config.brevoApiKey && !config.resendApiKey) {
     console.error(`[email] no provider key set — cannot send "${subject}" to ${to}`);
     return { ok: false };
@@ -576,13 +556,7 @@ async function sendEmail({ to, subject, bodyHtml = "", text = "", fromName = "Ta
   }
   try {
     const fromAddr = config.emailFrom;
-    const html = [
-      `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:40px 24px">`,
-      bodyHtml,
-      `<hr style="border:none;border-top:1px solid #E5E7EB;margin:24px 0">`,
-      `<p style="color:#C4CCDB;font-size:12px;margin:0">Tagioo · Server-side tracking for Bangladesh ecommerce</p>`,
-      `</div>`
-    ].join("");
+    const mail = text ? { text } : emailLayout({ subject, bodyHtml, internal });
     const provider = config.resendApiKey ? "Resend" : "Brevo";
     const r = config.resendApiKey
       ? await fetch("https://api.resend.com/emails", {
@@ -592,7 +566,7 @@ async function sendEmail({ to, subject, bodyHtml = "", text = "", fromName = "Ta
             from: `${fromName} <${fromAddr}>`,
             to: [to],
             subject,
-            ...(text ? { text } : { html, text: htmlToPlainText(html) }),
+            ...mail,
             ...(replyTo ? { reply_to: replyTo } : {})
           })
         })
@@ -607,7 +581,7 @@ async function sendEmail({ to, subject, bodyHtml = "", text = "", fromName = "Ta
             sender: { name: fromName, email: fromAddr },
             to: [{ email: to }],
             subject,
-            ...(text ? { textContent: text } : { htmlContent: html, textContent: htmlToPlainText(html) }),
+            ...(mail.html ? { htmlContent: mail.html } : {}), textContent: mail.text,
             ...(replyTo ? { replyTo: { email: replyTo } } : {})
           })
         });
@@ -644,18 +618,17 @@ function saveCheckerReport(report) {
 async function emailCheckerReport(email, id, report, optIn) {
   const host = new URL(report.url).hostname;
   const link = `https://tagioo.com/website-tracking-checker/r/${id}`;
-  const sev = { critical: "#B42318", high: "#C4320A", medium: "#B54708", low: "#475467" };
   const top = (report.issues || []).slice(0, 5).map((i) =>
-    `<li style="margin:0 0 10px"><strong style="color:${sev[i.severity] || "#111"};text-transform:uppercase;font-size:11px">${escapeHtml(i.severity)}</strong> ${escapeHtml(i.title)}<br><span style="color:#5C6372;font-size:13px">${escapeHtml(i.fix?.[0] || "")}</span></li>`).join("");
-  const score = report.score === null ? "Inconclusive" : `${report.score}/100 (grade ${escapeHtml(report.grade)})`;
+    `<strong>${escapeHtml(i.title)}</strong> (${escapeHtml(i.severity)})${i.fix?.[0] ? `<br>${escapeHtml(i.fix[0])}` : ""}`);
+  const score = report.score === null ? "Inconclusive" : `${report.score}/100 (grade ${report.grade})`;
   const bodyHtml = [
-    `<h1 style="font-size:22px;margin:0 0 6px">Your tracking report for ${escapeHtml(host)}</h1>`,
-    `<p style="font-size:15px;color:#2B303B;margin:0 0 4px"><strong>Score:</strong> ${score}</p>`,
-    `<p style="font-size:15px;color:#2B303B;margin:0 0 18px">${escapeHtml(report.summary || "")}</p>`,
-    top ? `<h2 style="font-size:16px;margin:0 0 10px">Top issues to fix</h2><ol style="padding-left:18px;margin:0 0 18px;font-size:14px">${top}</ol>` : "",
-    `<p style="margin:0 0 20px"><a href="${link}" style="display:inline-block;background:#4F46E5;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">View the full report</a></p>`,
-    `<p style="font-size:14px;color:#2B303B;margin:0 0 6px">Want it fixed? Tagioo runs server-side tracking on your own domain and sets up GA4, Meta CAPI, Google Ads and TikTok for you. <a href="https://tagioo.com/signup?email=${encodeURIComponent(email)}">Start free</a> or reply to this email for free setup help.</p>`,
-    `<p style="font-size:12px;color:#8A91A0;margin:16px 0 0">You asked us to email this report from tagioo.com/website-tracking-checker. The link works for 90 days.</p>`
+    mailTitle(`Your tracking report for ${host}`),
+    mailDetails([["Score", score]]),
+    report.summary ? mailText(escapeHtml(report.summary)) : "",
+    top.length ? mailText("<strong>What to fix first</strong>") + mailSteps(top) : "",
+    mailButton(link, "View the full report"),
+    mailText(`Want it fixed for you? Tagioo sets up GA4, Meta Conversions API, Google Ads and TikTok tracking on your own domain. ${mailLink(`https://tagioo.com/signup?email=${encodeURIComponent(email)}`, "Start free")} or reply to this email for free setup help.`),
+    mailNote("You asked for this report on tagioo.com/website-tracking-checker. The link works for 90 days.")
   ].join("");
   const result = await sendEmail({ to: email, subject: `Tracking report for ${host}: ${report.score === null ? "inconclusive" : `${report.score}/100`}`, bodyHtml });
   if (!result.ok) return false;
@@ -663,8 +636,14 @@ async function emailCheckerReport(email, id, report, optIn) {
   if (config.customerSupportEmail) {
     sendEmail({
       to: config.customerSupportEmail,
-      subject: `New tracking-checker lead: ${host}`,
-      bodyHtml: `<p>${escapeHtml(email)} emailed themselves the report for <strong>${escapeHtml(host)}</strong> (${score}, ${(report.issues || []).length} issues). Marketing opt-in: ${optIn ? "yes" : "no"}.</p><p><a href="${link}">Open the report</a></p>`
+      internal: true,
+      subject: `New tracking checker lead: ${host}`,
+      bodyHtml: [
+        mailTitle("New tracking checker lead"),
+        mailText("Someone checked their website and emailed themselves the report."),
+        mailDetails([["Email", email], ["Website", host], ["Score", score], ["Issues found", (report.issues || []).length], ["Agreed to marketing emails", optIn ? "Yes" : "No"]]),
+        mailButton(link, "Open the report")
+      ].join("")
     }).catch(() => {});
   }
   return true;
@@ -675,18 +654,19 @@ async function notifyOwnerLaravelManagedSetup(tenant, setup) {
   if (!to || !tenant || !setup) return { ok: false };
   return sendEmail({
     to,
-    subject: `Laravel setup requested — ${tenant.id}`,
+    internal: true,
+    subject: `Laravel setup requested: ${tenant.id}`,
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Laravel managed setup requested</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">A customer requested complete Laravel purchase tracking. Contact them before asking for any temporary, limited website access.</p>`,
-      `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#0F0A1E">`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Tenant</td><td style="padding:6px 0;font-weight:700">${escapeHtml(tenant.id)}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Customer</td><td style="padding:6px 0;font-weight:700">${escapeHtml(tenant.fullName || tenant.name || "")}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Email</td><td style="padding:6px 0;font-weight:700">${escapeHtml(tenant.email || tenant.username || "")}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Phone</td><td style="padding:6px 0;font-weight:700">${escapeHtml(tenant.phone || "")}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Store</td><td style="padding:6px 0;font-weight:700">${escapeHtml(setup.storeUrl)}</td></tr>`,
-      `</table>`,
-      `<a href="${escapeHtml(config.appUrl)}/#customers" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Open customer dashboard →</a>`
+      mailTitle("Laravel setup requested"),
+      mailText("A customer asked for complete Laravel purchase tracking. Contact them before asking for any temporary, limited website access."),
+      mailDetails([
+        ["Customer", tenant.fullName || tenant.name],
+        ["Email", tenant.email || tenant.username],
+        ["Phone", tenant.phone],
+        ["Store", setup.storeUrl],
+        ["Customer ID", tenant.id]
+      ]),
+      mailButton(`${config.appUrl}/#customers`, "Open customers")
     ].join("")
   });
 }
@@ -697,15 +677,16 @@ async function emailWelcome(toEmail, fullName) {
     to: toEmail,
     subject: "Welcome to Tagioo",
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Welcome, ${escapeHtml(name)}!</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your Tagioo account is ready. You're on the <strong>Free</strong> plan — 15,000 tracked events per month, no card needed. Here's how to go live:</p>`,
-      `<ol style="color:#0F0A1E;margin:0 0 20px;padding-left:20px;line-height:1.9">`,
-      `<li>Open <strong>Setup</strong> in your dashboard and enter your domain + GTM config.</li>`,
-      `<li>Install the first-party loader to keep tracking reliable across supported browsers.</li>`,
-      `<li>Run the tracking test to confirm Meta &amp; GA4 are receiving events.</li>`,
-      `</ol>`,
-      `<a href="https://tagioo.com/#setupAssistant" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Start setup →</a>`,
-      `<p style="color:#9BA8C0;font-size:13px;margin:24px 0 0">Need a hand? Reply to this email and we'll help you get live.</p>`
+      mailTitle(`Welcome, ${name}!`),
+      mailText("Your Tagioo account is ready. You are on the <strong>Free</strong> plan: 15,000 tracked events every 30 days, no card needed."),
+      mailText("<strong>Three steps to go live</strong>"),
+      mailSteps([
+        "Open <strong>Setup</strong> in your dashboard and add your store's domain.",
+        "Install the Tagioo loader on your store.",
+        "Run the tracking test to check that Meta and GA4 receive your events."
+      ]),
+      mailButton("https://tagioo.com/#setupAssistant", "Start setup"),
+      mailNote("Need a hand? Reply to this email and we'll help you go live.")
     ].join("")
   });
 }
@@ -745,7 +726,7 @@ async function emailShopifyWorkspaceReady(toEmail, fullName, shop, founding = nu
   const name = String(fullName || "").trim().split(" ")[0] || "there";
   const planUrl = shopifyPlanSelectionUrl(shop) || "https://tagioo.com/shopify";
   const firstMonth = foundingFirstMonthUsd(founding);
-  const signInNote = `<p style="color:#9BA8C0;font-size:13px;margin:24px 0 0;line-height:1.6">Plans are billed by Shopify, never on tagioo.com. To sign in at tagioo.com directly, use <strong>Forgot password</strong> with this email address to set a password.</p>`;
+  const signInNote = mailNote("Plans are billed by Shopify, never on tagioo.com. To sign in at tagioo.com directly, use <strong>Forgot password</strong> with this email address to set a password.");
   if (firstMonth !== null) {
     const prices = ["Starter", "Pro", "Enterprise"]
       .filter((plan) => paddleUsdMonthly[plan])
@@ -754,23 +735,19 @@ async function emailShopifyWorkspaceReady(toEmail, fullName, shop, founding = nu
       ? `From month two: ${prices.slice(0, -1).join(", ")}${prices.length > 1 ? " or " : ""}${prices[prices.length - 1]} a month on your Shopify bill.`
       : "From month two, the plan's regular monthly price on your Shopify bill.";
     const setup = setupUrl
-      ? `<a href="${escapeHtml(setupUrl)}" style="color:#5B21B6;font-weight:700">Book a 30-minute call</a> and we'll set up your tracking with you, or reply to this email.`
+      ? `${mailLink(setupUrl, "Book a 30-minute call")} and we'll set up your tracking with you, or reply to this email.`
       : "Reply to this email and we'll set up your tracking with you.";
     return sendEmail({
       to: toEmail,
       subject: `Your Tagioo workspace is ready: your first month is $${firstMonth}`,
       bodyHtml: [
-        `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Welcome, ${escapeHtml(name)}!</p>`,
-        `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your Tagioo workspace for <strong>${escapeHtml(shop)}</strong> is ready. As a founding store, you get your first month on any plan for <strong>$${firstMonth}</strong>, and we set up your tracking for free.</p>`,
-        `<div style="background:#F5F3FF;border:1px solid #DDD6FE;border-radius:12px;padding:16px 18px;margin:0 0 20px">`,
-        `<p style="margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5B21B6">★ Founding offer</p>`,
-        `<p style="margin:0 0 6px;font-size:20px;font-weight:900;color:#0F0A1E">$${firstMonth} for your first month + free setup</p>`,
-        `<p style="margin:0;color:#5B6B8A;line-height:1.6">Any plan. ${escapeHtml(after)} Cancel anytime.</p>`,
-        `</div>`,
-        `<a href="${escapeHtml(planUrl)}" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Claim your $${firstMonth} first month →</a>`,
-        `<p style="color:#5B6B8A;margin:18px 0 18px;line-height:1.6">The button opens Tagioo in your Shopify admin (<strong>Apps → Tagioo Tracking</strong>). Pick a plan there; Shopify shows the $${firstMonth} charge before you approve it.</p>`,
-        `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6"><strong style="color:#0F0A1E">Free setup:</strong> ${setup}</p>`,
-        `<p style="color:#5B6B8A;margin:0;line-height:1.6">Until you pick a plan, your first 15,000 tracked events every 30 days are included.</p>`,
+        mailTitle(`Welcome, ${name}!`),
+        mailText(`Your Tagioo workspace for <strong>${escapeHtml(shop)}</strong> is ready. As a founding store, you pay <strong>$${firstMonth}</strong> for your first month on any plan, and we set up your tracking for free.`),
+        mailBox(`<strong>$${firstMonth} for your first month + free setup</strong><br>${escapeHtml(after)} Cancel anytime.`),
+        mailButton(planUrl, `Claim your $${firstMonth} first month`),
+        mailText(`The button opens Tagioo in your Shopify admin (<strong>Apps → Tagioo Tracking</strong>). Pick a plan there. Shopify shows the $${firstMonth} charge before you approve it.`),
+        mailText(`<strong>Free setup:</strong> ${setup}`),
+        mailText("Until you pick a plan, your first 15,000 tracked events every 30 days are included."),
         signInNote
       ].join("")
     });
@@ -779,12 +756,11 @@ async function emailShopifyWorkspaceReady(toEmail, fullName, shop, founding = nu
     to: toEmail,
     subject: "Your Tagioo workspace for Shopify is ready",
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Welcome, ${escapeHtml(name)}!</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your Tagioo workspace for <strong>${escapeHtml(shop)}</strong> is ready. Your first 15,000 tracked events every 30 days are included while you choose a plan.</p>`,
-      `<a href="${escapeHtml(planUrl)}" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Open Tagioo in Shopify →</a>`,
-      `<p style="color:#5B6B8A;margin:18px 0 0;line-height:1.6">Pick a plan in Shopify admin under <strong>Apps → Tagioo Tracking</strong>. Shopify shows the exact charge before you approve it.</p>`,
-      signInNote,
-      `<p style="color:#9BA8C0;font-size:13px;margin:12px 0 0">Need a hand? Reply to this email and we'll help you get live.</p>`
+      mailTitle(`Welcome, ${name}!`),
+      mailText(`Your Tagioo workspace for <strong>${escapeHtml(shop)}</strong> is ready. Your first 15,000 tracked events every 30 days are included while you choose a plan.`),
+      mailButton(planUrl, "Open Tagioo in Shopify"),
+      mailText("Pick a plan in Shopify admin under <strong>Apps → Tagioo Tracking</strong>. Shopify shows the exact charge before you approve it."),
+      signInNote
     ].join("")
   });
 }
@@ -794,10 +770,10 @@ async function sendPasswordResetEmail(toEmail, resetUrl) {
     to: toEmail,
     subject: "Reset your Tagioo password",
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Reset your password</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 28px;line-height:1.6">Click the button below to set a new password for your Tagioo account. This link expires in <strong>1 hour</strong>.</p>`,
-      `<a href="${resetUrl}" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Reset password →</a>`,
-      `<p style="color:#9BA8C0;font-size:13px;margin:32px 0 0">If you didn't request a password reset, you can safely ignore this email — your password won't change.</p>`
+      mailTitle("Reset your password"),
+      mailText("Use the button below to set a new password for your Tagioo account. The link works for <strong>1 hour</strong>."),
+      mailButton(resetUrl, "Reset password"),
+      mailNote("Didn't ask for this? You can ignore this email. Your password stays the same.")
     ].join("")
   });
 }
@@ -807,42 +783,45 @@ async function notifyOwnerPaymentClaim(payment, ownerEmail) {
   const to = ownerEmail || config.customerSupportEmail;
   return sendEmail({
     to,
-    subject: `💰 Payment claim: ${payment.amount} BDT — ${payment.tenantId}`,
+    internal: true,
+    subject: `Payment to check: ${taka(payment.amount)} from ${payment.tenantId}`,
     bodyHtml: [
-      `<p style="font-size:20px;font-weight:900;margin:0 0 8px;color:#0F0A1E">New payment to verify</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">A customer submitted a manual payment. Verify the transaction ID in your ${escapeHtml(payment.method)} app, then confirm it in Admin → Payments.</p>`,
-      `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#0F0A1E">`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Invoice</td><td style="padding:6px 0;font-weight:700">${escapeHtml(payment.invoiceNo)}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Customer</td><td style="padding:6px 0;font-weight:700">${escapeHtml(payment.tenantId)}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Plan</td><td style="padding:6px 0;font-weight:700">${escapeHtml(payment.plan)}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Amount</td><td style="padding:6px 0;font-weight:700">৳${escapeHtml(String(payment.amount))}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Method</td><td style="padding:6px 0;font-weight:700">${escapeHtml(payment.method)}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Transaction ID</td><td style="padding:6px 0;font-weight:700">${escapeHtml(payment.txnId)}</td></tr>`,
-      `<tr><td style="padding:6px 0;color:#5B6B8A">Sender</td><td style="padding:6px 0;font-weight:700">${escapeHtml(payment.senderNumber)}</td></tr>`,
-      `</table>`,
-      `<a href="${escapeHtml(config.appUrl)}/#admin" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Review &amp; confirm in Admin →</a>`
+      mailTitle("New payment to check"),
+      mailText(`A customer sent a manual payment. Find the transaction ID in your ${escapeHtml(payment.method)} app, then confirm the payment in Admin &amp; payments.`),
+      mailDetails([
+        ["Customer", payment.tenantId],
+        ["Plan", payment.plan],
+        ["Amount", taka(payment.amount)],
+        ["Paid with", payment.method],
+        ["Transaction ID", payment.txnId],
+        ["Sent from", payment.senderNumber],
+        ["Invoice", payment.invoiceNo]
+      ]),
+      mailButton(`${config.appUrl}/#admin`, "Check and confirm")
     ].join("")
   });
 }
 
 // Tell the owner about an EPS payment: already applied, or paid but needing a look.
 async function notifyOwnerEpsPayment(payment, ownerEmail, needsReview) {
-  const row = (label, value) => `<tr><td style="padding:6px 0;color:#5B6B8A">${label}</td><td style="padding:6px 0;font-weight:700">${escapeHtml(value)}</td></tr>`;
   return sendEmail({
     to: ownerEmail || config.customerSupportEmail,
-    subject: `${needsReview ? "⚠️ EPS payment needs your check" : "✅ EPS payment received"}: ${payment.amount} BDT — ${payment.tenantId}`,
+    internal: true,
+    subject: `${needsReview ? "EPS payment needs your check" : "EPS payment received"}: ${taka(payment.amount)} from ${payment.tenantId}`,
     bodyHtml: [
-      `<p style="font-size:20px;font-weight:900;margin:0 0 8px;color:#0F0A1E">${needsReview ? "Paid, but not applied" : "Payment received"}</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">${needsReview ? `EPS says this customer paid, but Tagioo did not apply it: ${escapeHtml(payment.note)} Check it, then confirm or reject it in Admin → Payments.` : "EPS confirmed this payment and Tagioo applied it. Nothing to do."}</p>`,
-      `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#0F0A1E">`,
-      row("Invoice", payment.invoiceNo),
-      row("Customer", payment.tenantId),
-      row(payment.type === "addon_container" ? "Extra container" : "Plan", payment.plan),
-      row("Amount", `৳${payment.amount}`),
-      row("Paid with", payment.method),
-      row("EPS transaction ID", payment.txnId),
-      `</table>`,
-      `<a href="${escapeHtml(config.appUrl)}/#admin" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Open Admin →</a>`
+      mailTitle(needsReview ? "Paid, but not applied yet" : "Payment received"),
+      mailText(needsReview
+        ? `EPS says this customer paid, but Tagioo did not apply it: ${escapeHtml(payment.note)} Check it, then confirm or reject it in Admin &amp; payments.`
+        : "EPS confirmed this payment and Tagioo applied it. There is nothing for you to do."),
+      mailDetails([
+        ["Customer", payment.tenantId],
+        [payment.type === "addon_container" ? "Extra container" : "Plan", payment.plan],
+        ["Amount", taka(payment.amount)],
+        ["Paid with", payment.method],
+        ["EPS transaction ID", payment.txnId],
+        ["Invoice", payment.invoiceNo]
+      ]),
+      mailButton(`${config.appUrl}/#admin`, "Open Admin & payments")
     ].join("")
   });
 }
@@ -850,27 +829,28 @@ async function notifyOwnerEpsPayment(payment, ownerEmail, needsReview) {
 // Tell the owner about a website sign-up that did not pay, once per customer.
 // "refused": the bank or PayPal said no just now. Otherwise 30 minutes passed.
 async function notifyOwnerUnpaidSignup(tenant, ownerEmail, refused) {
-  const row = (label, value) => value ? `<tr><td style="padding:6px 0;color:#5B6B8A">${label}</td><td style="padding:6px 0;font-weight:700">${escapeHtml(value)}</td></tr>` : "";
   const phone = String(tenant.phone || "").replace(/\D/g, "");
+  const mailto = `mailto:${encodeURIComponent(tenant.email || "").replace("%40", "@")}`;
   return sendEmail({
     to: ownerEmail || config.customerSupportEmail || "hello@tagioo.com",
-    subject: `${refused ? "Payment refused" : "Signed up, not paid"}: ${tenant.email} (${tenant.pendingPlan})`,
+    internal: true,
+    subject: `${refused ? "Payment refused" : "New sign-up, not paid yet"}: ${tenant.email}`,
     bodyHtml: [
-      `<p style="font-size:20px;font-weight:900;margin:0 0 8px;color:#0F0A1E">${refused ? "A payment was refused" : "A new customer did not pay yet"}</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">${refused
-        ? "The bank or PayPal refused the payment. Tagioo already emailed them to try a card. A personal message from you helps most now."
-        : "They made an account on tagioo.com more than 30 minutes ago and have not paid. A short personal message can help."}</p>`,
-      `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#0F0A1E">`,
-      row("Email", tenant.email),
-      row("WhatsApp", phone ? `+${phone}` : ""),
-      row("Store", tenant.signupStoreUrl),
-      row("Store runs on", { shopify: "Shopify", woocommerce: "WooCommerce" }[tenant.signupPlatform] || ""),
-      row("Country", tenant.country),
-      row("Plan picked", tenant.pendingPlan),
-      row("Came from", "Website, not the Shopify app"),
-      `</table>`,
-      phone ? `<a href="https://wa.me/${phone}" style="display:inline-block;margin:22px 12px 0 0;background:#0B7A3E;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Message on WhatsApp</a>` : "",
-      `<a href="mailto:${escapeHtml(encodeURIComponent(tenant.email || "").replace("%40", "@"))}" style="display:inline-block;margin:22px 0 0;background:#5B21B6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px">Write an email</a>`
+      mailTitle(refused ? "A customer's payment was refused" : "New sign-up, not paid yet"),
+      mailText(refused
+        ? "The bank or PayPal refused this payment. Tagioo already emailed the customer what to try next. A personal message from you now can save the sale."
+        : "This customer created an account more than 30 minutes ago and hasn't paid. A short personal message can help."),
+      mailDetails([
+        ["Email", tenant.email],
+        ["WhatsApp", phone ? `+${phone}` : ""],
+        ["Store", tenant.signupStoreUrl],
+        ["Store platform", { shopify: "Shopify", woocommerce: "WooCommerce" }[tenant.signupPlatform]],
+        ["Country", countryName(tenant.country)],
+        ["Chosen plan", tenant.pendingPlan],
+        ["Signed up on", "tagioo.com (not the Shopify app)"]
+      ]),
+      phone ? mailButton(`https://wa.me/${phone}`, "Message on WhatsApp") : "",
+      mailButton(mailto, "Write an email", Boolean(phone))
     ].join("")
   });
 }
@@ -890,29 +870,32 @@ async function emailPaymentRefused(tenant) {
 async function emailCustomerClaimReceived(toEmail, payment) {
   return sendEmail({
     to: toEmail,
-    subject: `Tagioo payment received — pending verification`,
+    subject: "We received your payment details",
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Payment received — verifying</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 16px;line-height:1.6">Thanks! We got your payment details for invoice <strong>${escapeHtml(payment.invoiceNo)}</strong> (<strong>${escapeHtml(payment.plan)}</strong> · ৳${escapeHtml(String(payment.amount))}). We're verifying the transaction now and will activate your plan shortly — usually within a few hours.</p>`,
-      `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#0F0A1E">`,
-      `<tr><td style="padding:5px 0;color:#5B6B8A">Transaction ID</td><td style="padding:5px 0;font-weight:700">${escapeHtml(payment.txnId)}</td></tr>`,
-      `<tr><td style="padding:5px 0;color:#5B6B8A">Method</td><td style="padding:5px 0;font-weight:700">${escapeHtml(payment.method)}</td></tr>`,
-      `</table>`,
-      `<p style="color:#9BA8C0;font-size:13px;margin:20px 0 0">You'll get another email the moment your plan goes live.</p>`
+      mailTitle("We are checking your payment"),
+      mailText("Thank you. We received your payment details and are checking them now. Your plan usually starts within a few hours."),
+      mailDetails([
+        ["Plan", payment.plan],
+        ["Amount", taka(payment.amount)],
+        ["Paid with", payment.method],
+        ["Transaction ID", payment.txnId],
+        ["Invoice", payment.invoiceNo]
+      ]),
+      mailNote("We'll email you again as soon as your plan is active.")
     ].join("")
   });
 }
 
 // Tell the customer their plan is active after the owner confirms payment.
 async function emailCustomerActivated(toEmail, payment, renewalDate) {
-  const renew = renewalDate ? new Date(renewalDate).toISOString().slice(0, 10) : "";
   return sendEmail({
     to: toEmail,
     subject: `Your Tagioo ${payment.plan} plan is active`,
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Payment confirmed 🎉</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">We verified your payment for invoice <strong>${escapeHtml(payment.invoiceNo)}</strong>. Your <strong>${escapeHtml(payment.plan)}</strong> plan is now active${renew ? ` until <strong>${renew}</strong>` : ""}. Tracking is running.</p>`,
-      `<a href="https://tagioo.com/#dashboard" style="display:inline-block;background:#059669;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Open dashboard →</a>`
+      mailTitle(`Your ${payment.plan} plan is active`),
+      mailText("Thank you. We received your payment and your plan is active now."),
+      mailDetails([["Plan", payment.plan], ["Active until", renewalDate ? formatEmailDate(renewalDate) : ""], ["Invoice", payment.invoiceNo]]),
+      mailButton("https://tagioo.com/#dashboard", "Open dashboard")
     ].join("")
   });
 }
@@ -922,11 +905,11 @@ async function emailCustomerActivated(toEmail, payment, renewalDate) {
 async function emailPlanUpgradedByAdmin(toEmail, fullName, plan) {
   return sendEmail({
     to: toEmail,
-    subject: `Your Tagioo plan was updated to ${plan}`,
+    subject: `Your Tagioo plan is now ${plan}`,
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Plan updated 🚀</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">Hi ${escapeHtml(fullName || "there")}, the Tagioo team has updated your account to the <strong>${escapeHtml(plan)}</strong> plan. Your new limits are active now — nothing more to do on your end.</p>`,
-      `<a href="https://tagioo.com/#billing" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">View your plan →</a>`
+      mailTitle(`Your plan is now ${plan}`),
+      mailText(`Hi ${escapeHtml(fullName || "there")}, the Tagioo team changed your account to the <strong>${escapeHtml(plan)}</strong> plan. Your new limits are active now. There is nothing for you to do.`),
+      mailButton("https://tagioo.com/#billing", "View your plan")
     ].join("")
   });
 }
@@ -935,11 +918,11 @@ async function emailPlanUpgradedByAdmin(toEmail, fullName, plan) {
 async function emailExtraContainerConfirmed(toEmail, fullName, containerLimit) {
   return sendEmail({
     to: toEmail,
-    subject: `An extra container was added to your Tagioo account`,
+    subject: "Your extra container is ready",
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Extra container ready 📦</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">Hi ${escapeHtml(fullName || "there")}, we verified your payment and added an extra sGTM container. You can now run up to <strong>${Number(containerLimit || 0)}</strong> containers. The ৳${EXTRA_CONTAINER_PRICE.toLocaleString()}/month add-on is included in your next renewal.</p>`,
-      `<a href="https://tagioo.com/#customerContainers" style="display:inline-block;background:#059669;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Create your container →</a>`
+      mailTitle("Your extra container is ready"),
+      mailText(`Hi ${escapeHtml(fullName || "there")}, we received your payment and added one more container. You can now run up to <strong>${Number(containerLimit || 0)}</strong> containers. ৳${EXTRA_CONTAINER_PRICE.toLocaleString()} a month is added to your next renewal.`),
+      mailButton("https://tagioo.com/#customerContainers", "Create your container")
     ].join("")
   });
 }
@@ -948,11 +931,12 @@ async function emailExtraContainerConfirmed(toEmail, fullName, containerLimit) {
 async function emailCustomerPaymentRejected(toEmail, payment, reason) {
   return sendEmail({
     to: toEmail,
-    subject: `Your Tagioo payment could not be verified`,
+    subject: "We couldn't confirm your Tagioo payment",
     bodyHtml: [
-      `<p style="font-size:20px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Payment not verified</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 16px;line-height:1.6">We couldn't match the transaction for invoice <strong>${escapeHtml(payment.invoiceNo)}</strong>${reason ? `: ${escapeHtml(reason)}` : "."}. Please double-check the transaction ID and submit it again from your dashboard.</p>`,
-      `<a href="https://tagioo.com/#billing" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Resubmit payment →</a>`
+      mailTitle("We couldn't confirm your payment"),
+      mailText("We couldn't match the transaction ID you sent. Please check it and send it again from your dashboard."),
+      mailDetails([["Invoice", payment.invoiceNo], ["Transaction ID", payment.txnId], ["Reason", reason]]),
+      mailButton("https://tagioo.com/#billing", "Send it again")
     ].join("")
   });
 }
@@ -961,14 +945,14 @@ async function emailCustomerPaymentRejected(toEmail, payment, reason) {
 // Locked SaaS rule: one upgrade nudge at 12K, then a hard cap at 15K.
 // `purchases`/`revenue` show the customer what's at stake.
 const FREE_NUDGE_TIERS = {
-  12000: { color: "#B45309", emoji: "⚠️", heading: "80% of your free events used",
-    tone: "You've used 12,000 of 15,000 free events this cycle. At 15,000 your tracking pauses until your cycle resets — Meta and GA4 stop receiving conversions." }
+  12000: { heading: "You've used 80% of your free events",
+    tone: "At 15,000 events your tracking pauses until your 30 days start again, and Meta and GA4 stop receiving your sales." }
 };
 
 function purchaseStatHtml({ purchases, revenue, currency }) {
   if (!purchases) return "";
   const rev = revenue ? ` worth ${currency ? escapeHtml(currency) + " " : "৳"}${Math.round(revenue).toLocaleString()}` : "";
-  return `<p style="background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;color:#0F0A1E;margin:0 0 20px;line-height:1.6">Tagioo has already tracked <strong>${purchases.toLocaleString()} purchase${purchases === 1 ? "" : "s"}${rev}</strong> for you this cycle. If your tracking pauses, sales like these stop reaching your ad platforms.</p>`;
+  return mailBox(`Tagioo tracked <strong>${purchases.toLocaleString()} purchase${purchases === 1 ? "" : "s"}${rev}</strong> for you in this period. While tracking is paused, sales like these do not reach your ad platforms.`);
 }
 
 // Founding offer a Shopify store's Free-tier emails can show; null when the
@@ -982,43 +966,42 @@ function shopifyEmailFounding(data, tenant) {
 function upgradeCta(tenant, label, founding = null) {
   if (!requiresShopifyBilling(tenant)) return { href: "https://tagioo.com/#billing", label, note: "" };
   const firstMonth = foundingFirstMonthUsd(founding);
-  const offer = firstMonth === null ? "" : `<p style="background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:14px 16px;color:#0F0A1E;margin:0 0 18px;line-height:1.6"><strong style="color:#5B21B6">★ Founding offer:</strong> your first month on any plan is <strong>$${firstMonth}</strong>, and we set up your tracking for free (reply to this email to book it). From month two, the plan's regular monthly price.</p>`;
+  const offer = firstMonth === null ? "" : mailBox(`<strong>Founding offer:</strong> your first month on any plan is <strong>$${firstMonth}</strong>, and we set up your tracking for free (reply to this email to book it). From month two, the plan's regular monthly price.`);
   return {
     href: shopifyPlanSelectionUrl(shopifyShopForTenant(tenant)) || "https://tagioo.com/#billing",
     label: firstMonth === null ? "Choose a plan in Shopify" : `Claim your $${firstMonth} first month`,
-    note: `${offer}<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Paid plans for your Shopify store are billed through Shopify. In Shopify admin, open <strong>Apps → Tagioo Tracking</strong> and pick a plan; Shopify shows the exact charge before you approve it.</p>`
+    note: offer + mailText("Paid plans for your Shopify store are billed through Shopify. In Shopify admin, open <strong>Apps → Tagioo Tracking</strong> and pick a plan. Shopify shows the exact charge before you approve it.")
   };
 }
 
 async function emailFreeTierNudge(toEmail, tenant, threshold, used, limit, purchaseData, founding = null) {
   const tier = FREE_NUDGE_TIERS[threshold] || FREE_NUDGE_TIERS[12000];
-  const remaining = Math.max(0, limit - used);
-  const cta = upgradeCta(tenant, "Upgrade now", founding);
+  const cta = upgradeCta(tenant, "See paid plans", founding);
   return sendEmail({
     to: toEmail,
-    subject: `Tagioo Free plan: ${tier.heading}`,
+    subject: `${tier.heading} on Tagioo`,
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:${tier.color}">${tier.emoji} ${escapeHtml(tier.heading)}</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">${escapeHtml(tier.tone)}</p>`,
-      `<div style="background:#F8FAFC;border-radius:10px;padding:14px 16px;margin:0 0 18px"><div style="height:8px;background:#E5E7EB;border-radius:99px;overflow:hidden"><div style="height:8px;width:${Math.min(100, Math.round((used / limit) * 100))}%;background:${tier.color}"></div></div><p style="margin:8px 0 0;font-size:13px;color:#5B6B8A"><strong style="color:${tier.color}">${used.toLocaleString()}</strong> / ${limit.toLocaleString()} events used · ${remaining.toLocaleString()} left this cycle</p></div>`,
+      mailTitle(tier.heading),
+      mailText(escapeHtml(tier.tone)),
+      mailDetails([["Used", `${used.toLocaleString()} of ${limit.toLocaleString()} events`], ["Left", `${Math.max(0, limit - used).toLocaleString()} events`]]),
       purchaseStatHtml(purchaseData || {}),
       cta.note,
-      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:${tier.color};color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
+      mailButton(cta.href, cta.label)
     ].join("")
   });
 }
 
 async function emailFreeTierCapped(toEmail, tenant, purchaseData, founding = null) {
-  const cta = upgradeCta(tenant, "Upgrade & resume tracking", founding);
+  const cta = upgradeCta(tenant, "Upgrade and resume tracking", founding);
   return sendEmail({
     to: toEmail,
-    subject: `Tagioo tracking paused at your Free plan limit`,
+    subject: "Your Tagioo tracking is paused",
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#DC2626">🛑 Your tracking is paused</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">You've used all 15,000 free events this cycle, so your sGTM container is paused. New conversions are <strong>not</strong> reaching Meta, GA4, or Google Ads right now. Upgrade to a paid plan to resume tracking immediately.</p>`,
+      mailTitle("Your tracking is paused"),
+      mailText("You've used all 15,000 free events, so your tracking is paused. New sales are <strong>not</strong> reaching Meta, GA4 or Google Ads right now. Choose a paid plan to start tracking again right away."),
       purchaseStatHtml(purchaseData || {}),
       cta.note,
-      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#DC2626;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
+      mailButton(cta.href, cta.label)
     ].join("")
   });
 }
@@ -1031,13 +1014,13 @@ async function emailFreeTierGrace(toEmail, tenant, graceUntil, purchaseData, fou
   const cta = upgradeCta(tenant, "Choose a plan", founding);
   return sendEmail({
     to: toEmail,
-    subject: "Tagioo Free limit reached: tracking continues for 48 hours",
+    subject: "You've used your free events. Tracking continues for 48 hours",
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#B45309">⏳ You've used your 15,000 free events</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">To keep your conversions flowing while you choose a plan, tracking keeps running until <strong>${escapeHtml(formatUtcTime(graceUntil))}</strong> (or up to 15,000 more events). Approve a plan in Shopify before then and tracking continues without a pause.</p>`,
+      mailTitle("You've used your 15,000 free events"),
+      mailText(`Your tracking keeps running until <strong>${escapeHtml(formatUtcTime(graceUntil))}</strong>, or up to 15,000 more events, so you have time to choose a plan. Approve a plan in Shopify before then and tracking continues without a pause.`),
       purchaseStatHtml(purchaseData || {}),
       cta.note,
-      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#B45309;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
+      mailButton(cta.href, cta.label)
     ].join("")
   });
 }
@@ -1051,21 +1034,19 @@ function renewalPayHtml(tenant, data) {
     s.bkashNumber ? `bKash <strong>${escapeHtml(s.bkashNumber)}</strong>` : "",
     s.nagadNumber ? `Nagad <strong>${escapeHtml(s.nagadNumber)}</strong>` : ""
   ].filter(Boolean).join(" · ");
-  return `<p style="background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;color:#0F0A1E;margin:0 0 18px;line-height:1.7">Plan <strong>${escapeHtml(tenant.plan)}</strong> · Amount <strong>৳${Number(tenant.monthlyAmount || 0).toLocaleString()}</strong>${numbers ? `<br>Send to: ${numbers}` : ""}${eps ? "<br>Pay online with bKash, Nagad or a card. Paying early keeps your remaining days." : ""}</p>`;
+  return mailBox(`Plan: <strong>${escapeHtml(tenant.plan)}</strong><br>Amount: <strong>৳${Number(tenant.monthlyAmount || 0).toLocaleString()}</strong>${numbers ? `<br>Send to: ${numbers}` : ""}${eps ? "<br>Pay online with bKash, Nagad or a card. Paying early keeps your remaining days." : ""}`);
 }
 
 async function emailRenewalReminder(toEmail, tenant, daysLeft, data) {
-  const urgent = daysLeft <= 1;
-  const color = urgent ? "#DC2626" : daysLeft <= 3 ? "#EA580C" : "#5B21B6";
   const when = daysLeft <= 0 ? "today" : daysLeft === 1 ? "tomorrow" : `in ${daysLeft} days`;
   return sendEmail({
     to: toEmail,
-    subject: `Your Tagioo ${tenant.plan} plan renews ${when}`,
+    subject: `Your Tagioo ${tenant.plan} plan is due for renewal ${when}`,
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:${color}">${urgent ? "🚨 " : "🔔 "}Renewal due ${escapeHtml(when)}</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your <strong>${escapeHtml(tenant.plan)}</strong> plan expires on <strong>${escapeHtml(String(tenant.renewalDate || "").slice(0, 10))}</strong>. Pay now to keep your server-side tracking running without interruption.</p>`,
+      mailTitle(`Your plan is due for renewal ${when}`),
+      mailText(`Your <strong>${escapeHtml(tenant.plan)}</strong> plan ends on <strong>${escapeHtml(formatEmailDate(tenant.renewalDate))}</strong>. Renew before then to keep your tracking running.`),
       renewalPayHtml(tenant, data),
-      `<a href="https://tagioo.com/#billing" style="display:inline-block;background:${color};color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Renew now →</a>`
+      mailButton("https://tagioo.com/#billing", "Renew now")
     ].join("")
   });
 }
@@ -1073,11 +1054,11 @@ async function emailRenewalReminder(toEmail, tenant, daysLeft, data) {
 async function emailRenewalMovedToFree(toEmail, tenant, previousPlan) {
   return sendEmail({
     to: toEmail,
-    subject: `Your Tagioo account moved to the Free plan`,
+    subject: "Your Tagioo account moved to the Free plan",
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#5B21B6">Your Free allowance is active</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">We did not receive the renewal for your <strong>${escapeHtml(previousPlan)}</strong> plan, so your account moved to Tagioo Free. Tracking remains available for up to <strong>15,000 requests during the next 30 days</strong>, then pauses until you upgrade or the Free cycle resets.</p>`,
-      `<a href="https://tagioo.com/#billing" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">Choose a paid plan →</a>`
+      mailTitle("Your account is now on the Free plan"),
+      mailText(`We didn't receive the renewal for your <strong>${escapeHtml(previousPlan)}</strong> plan, so your account moved to Tagioo Free. Tracking keeps working for up to <strong>15,000 events in the next 30 days</strong>, then pauses until you choose a plan or the 30 days start again.`),
+      mailButton("https://tagioo.com/#billing", "Choose a plan")
     ].join("")
   });
 }
@@ -1090,9 +1071,8 @@ function formatEmailDate(iso) {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 }
 
-function shopifyPlanButton(tenant, label, color = "#5B21B6") {
-  const href = shopifyPlanSelectionUrl(shopifyShopForTenant(tenant)) || "https://tagioo.com/shopify";
-  return `<a href="${escapeHtml(href)}" style="display:inline-block;background:${color};color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(label)} →</a>`;
+function shopifyPlanButton(tenant, label) {
+  return mailButton(shopifyPlanSelectionUrl(shopifyShopForTenant(tenant)) || "https://tagioo.com/shopify", label);
 }
 
 // Owner gave a Shopify store a paid plan from the admin.
@@ -1104,11 +1084,10 @@ async function emailShopifyPlanGranted(toEmail, fullName, tenant) {
     to: toEmail,
     subject: `Your store has Tagioo ${tenant.plan} free${until ? ` until ${until}` : ""}`,
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">${escapeHtml(tenant.plan)} is on us 🎁</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Hi ${escapeHtml(name)}, the Tagioo team gave ${shop ? `<strong>${escapeHtml(shop)}</strong>` : "your store"} the <strong>${escapeHtml(tenant.plan)}</strong> plan for free${until ? ` until <strong>${escapeHtml(until)}</strong>` : ""}. Your new limits are active now. Nothing is charged and there is nothing to pay.</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 20px;line-height:1.6">When it ends, your store moves back to Free (15,000 tracked events every 30 days) unless you choose a plan in Shopify admin under <strong>Apps → Tagioo Tracking</strong>. A plan you choose there replaces this free one right away.</p>`,
-      shopifyPlanButton(tenant, "Open Tagioo in Shopify"),
-      `<p style="color:#9BA8C0;font-size:13px;margin:24px 0 0">Questions? Reply to this email.</p>`
+      mailTitle(`Your store has the ${tenant.plan} plan for free`),
+      mailText(`Hi ${escapeHtml(name)}, the Tagioo team gave ${shop ? `<strong>${escapeHtml(shop)}</strong>` : "your store"} the <strong>${escapeHtml(tenant.plan)}</strong> plan for free${until ? ` until <strong>${escapeHtml(until)}</strong>` : ""}. Your new limits are active now. Nothing is charged and there is nothing to pay.`),
+      mailText("When it ends, your store moves back to Free (15,000 tracked events every 30 days) unless you choose a plan in Shopify admin under <strong>Apps → Tagioo Tracking</strong>. A plan you choose there replaces this free one right away."),
+      shopifyPlanButton(tenant, "Open Tagioo in Shopify")
     ].join("")
   });
 }
@@ -1123,10 +1102,10 @@ async function emailShopifyPlanEnding(toEmail, tenant, daysLeft, founding = null
     to: toEmail,
     subject: `Your free Tagioo ${tenant.plan} plan ends ${when}`,
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#EA580C">🔔 Your free ${escapeHtml(tenant.plan)} plan ends ${escapeHtml(when)}</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your <strong>${escapeHtml(tenant.plan)}</strong> plan ends${until ? ` on <strong>${escapeHtml(until)}</strong>` : ""}. After that your store moves to Free: 15,000 tracked events every 30 days, and tracking pauses at that limit until you choose a plan. To keep tracking without a pause, choose a plan before then.</p>`,
+      mailTitle(`Your free ${tenant.plan} plan ends ${when}`),
+      mailText(`Your <strong>${escapeHtml(tenant.plan)}</strong> plan ends${until ? ` on <strong>${escapeHtml(until)}</strong>` : ""}. After that your store moves to Free: 15,000 tracked events every 30 days, and tracking pauses at that limit. To keep tracking without a pause, choose a plan before then.`),
       cta.note,
-      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#EA580C;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
+      mailButton(cta.href, cta.label)
     ].join("")
   });
 }
@@ -1140,10 +1119,10 @@ async function emailShopifyPlanEnded(toEmail, tenant, previousPlan, founding = n
     to: toEmail,
     subject: "Your store is back on Tagioo Free",
     bodyHtml: [
-      `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#5B21B6">Your ${escapeHtml(previousPlan)} plan has ended</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Your store is now on Tagioo Free: <strong>15,000 tracked events every 30 days</strong>. Tracking pauses at that limit until you choose a plan or the 30 days reset.</p>`,
+      mailTitle(`Your ${previousPlan} plan has ended`),
+      mailText("Your store is now on Tagioo Free: <strong>15,000 tracked events every 30 days</strong>. Tracking pauses at that limit until you choose a plan or the 30 days start again."),
       cta.note,
-      `<a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#5B21B6;color:#fff;font-weight:800;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:16px">${escapeHtml(cta.label)} →</a>`
+      mailButton(cta.href, cta.label)
     ].join("")
   });
 }
@@ -5545,13 +5524,13 @@ async function recordErrorLog(source, error, context = {}) {
   if (!to) return;
   sendEmail({
     to,
-    subject: `⚠️ Tagioo error: ${message.slice(0, 80)}`,
+    internal: true,
+    subject: `Tagioo error: ${message.slice(0, 80)}`,
     bodyHtml: [
-      `<p style="font-size:18px;font-weight:900;margin:0 0 8px;color:#0F0A1E">New error logged</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 16px;line-height:1.6">Source: <strong>${escapeHtml(source)}</strong></p>`,
-      `<pre style="white-space:pre-wrap;background:#F5F3FF;padding:12px;border-radius:8px;font-size:12px;color:#0F0A1E">${escapeHtml(message)}</pre>`,
-      context.url ? `<p style="color:#5B6B8A;font-size:13px;margin:12px 0 0">${escapeHtml(context.method || "")} ${escapeHtml(context.url)}</p>` : "",
-      `<p style="color:#9BA8C0;font-size:12px;margin:16px 0 0">Full details in Admin → Error Logs. Further "${escapeHtml(message.slice(0, 40))}" errors are muted for 1 hour.</p>`
+      mailTitle("New error logged"),
+      mailDetails([["Source", source], ["Address", context.url ? `${context.method || ""} ${context.url}`.trim() : ""]]),
+      `<pre style="margin:0 0 16px;padding:14px;border-radius:10px;background:#f6f6f8;color:#0c0c0e;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word">${escapeHtml(message)}</pre>`,
+      mailNote("Full details are in Error logs. The same error is not emailed again for 1 hour.")
     ].join("")
   }).catch(() => {});
 }
@@ -6638,20 +6617,17 @@ function isShopifyIntegrationAuthorized(req, rawBody, secret) {
 
 function shopifyPrivacyEmailBody(shop, payload, orders) {
   const customer = payload.customer || {};
-  const rows = orders.map((order) => [
-    `<tr><td style="padding:6px 8px;border:1px solid #E5E7EB">${escapeHtml(order.id)}</td>`,
-    `<td style="padding:6px 8px;border:1px solid #E5E7EB">${escapeHtml(order.createdAt)}</td>`,
-    `<td style="padding:6px 8px;border:1px solid #E5E7EB">${escapeHtml(`${order.amount} ${order.currency}`)}</td>`,
-    `<td style="padding:6px 8px;border:1px solid #E5E7EB">${escapeHtml([order.firstName, order.lastName, order.email, order.phone, order.city, order.region, order.postalCode, order.country].filter(Boolean).join(" · "))}</td></tr>`
-  ].join("")).join("");
   return [
-    `<p style="font-size:21px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Shopify customer data request</p>`,
-    `<p style="color:#5B6B8A;line-height:1.6">Shopify asked Tagioo to provide the data stored for a customer of <strong>${escapeHtml(shop)}</strong>. Give this information to the requesting customer through your normal secure support process.</p>`,
-    `<p style="color:#5B6B8A"><strong>Customer ID:</strong> ${escapeHtml(customer.id)}<br><strong>Email:</strong> ${escapeHtml(customer.email)}<br><strong>Phone:</strong> ${escapeHtml(customer.phone)}</p>`,
-    orders.length
-      ? `<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Stored customer data</th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<p style="color:#5B6B8A">Tagioo found no stored order data for the supplied customer and order IDs.</p>`,
-    `<p style="color:#9BA8C0;font-size:12px">Request ID: ${escapeHtml(payload.data_request?.id || "")}</p>`
+    mailTitle("Shopify customer data request"),
+    mailText(`Shopify asked Tagioo for the data stored about one customer of <strong>${escapeHtml(shop)}</strong>. Please pass it on to that customer through your normal, secure support process.`),
+    mailDetails([["Customer ID", customer.id], ["Email", customer.email], ["Phone", customer.phone], ["Request ID", payload.data_request?.id]]),
+    orders.length ? mailText(`<strong>Stored orders (${orders.length})</strong>`) : mailText("Tagioo has no stored order data for this customer and these order IDs."),
+    ...orders.map((order) => mailDetails([
+      ["Order", order.id],
+      ["Date", order.createdAt],
+      ["Total", `${order.amount} ${order.currency}`],
+      ["Stored customer data", [order.firstName, order.lastName, order.email, order.phone, order.city, order.region, order.postalCode, order.country].filter(Boolean).join(" · ")]
+    ]))
   ].join("");
 }
 
@@ -8548,10 +8524,10 @@ async function emailVerificationCode(toEmail, fullName, code) {
     to: toEmail,
     subject: `${code} is your Tagioo verification code`,
     bodyHtml: [
-      `<p style="font-size:22px;font-weight:900;margin:0 0 8px;color:#0F0A1E">Verify your email</p>`,
-      `<p style="color:#5B6B8A;margin:0 0 18px;line-height:1.6">Hi ${escapeHtml(name)}, enter this code to finish creating your Tagioo account:</p>`,
-      `<p style="font-size:34px;font-weight:900;letter-spacing:8px;margin:0 0 18px;color:#0F0A1E;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:12px;padding:18px 0;text-align:center">${escapeHtml(code)}</p>`,
-      `<p style="color:#9BA8C0;font-size:13px;margin:0">This code expires in ${Math.round(SIGNUP_VERIFY_TTL_MS / 60000)} minutes. If you didn't request it, ignore this email.</p>`
+      mailTitle("Confirm your email"),
+      mailText(`Hi ${escapeHtml(name)}, enter this code to finish creating your Tagioo account:`),
+      `<p style="margin:4px 0 18px;padding:18px 0;border-radius:12px;background:#f6f6f8;color:#0c0c0e;font-size:32px;line-height:1.2;font-weight:600;letter-spacing:8px;text-align:center">${escapeHtml(code)}</p>`,
+      mailNote(`The code works for ${Math.round(SIGNUP_VERIFY_TTL_MS / 60000)} minutes. Didn't ask for it? You can ignore this email.`)
     ].join("")
   });
 }
@@ -16328,7 +16304,7 @@ const server = createServer(async (req, res) => {
         const recipient = account?.email || account?.username || tenant.email || tenant.username || "";
         const sent = await sendEmail({
           to: recipient,
-          subject: `Shopify customer data request — ${configuredShop}`,
+          subject: `Shopify customer data request for ${configuredShop}`,
           bodyHtml: shopifyPrivacyEmailBody(configuredShop, payload, orders)
         });
         if (!sent.ok) {

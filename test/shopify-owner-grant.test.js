@@ -1,3 +1,4 @@
+import * as mail from "../email-template.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -207,7 +208,7 @@ test("a plan picked in Shopify replaces an owner grant instead of being refused"
 function renderEmail(name, args) {
   const sent = [];
   const ctx = vm.createContext({
-    requiresShopifyBilling, shopifyPlanSelectionUrl, shopifyShopForTenant,
+    ...mail, requiresShopifyBilling, shopifyPlanSelectionUrl, shopifyShopForTenant,
     sendEmail: async (message) => { sent.push(message); return { ok: true }; },
   });
   vm.runInContext([

@@ -29,6 +29,6 @@ test('share and email routes are id-validated, rate limited, noindexed and escap
   assert.match(server, /checkRateLimit\(req, "tracking-checker-email", 3, 10 \* 60 \* 1000\)/);
   const fn = server.slice(server.indexOf('async function emailCheckerReport('), server.indexOf('async function notifyOwnerLaravelManagedSetup('));
   assert.match(fn, /escapeHtml\(i\.title\)/);
-  assert.match(fn, /escapeHtml\(host\)/);
+  assert.match(fn, /mailTitle\(`Your tracking report for \$\{host\}`\)/);
   assert.doesNotMatch(fn, /\$\{i\.title\}|\$\{host\}<\/strong>/);
 });
