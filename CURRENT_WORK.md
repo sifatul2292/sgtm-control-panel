@@ -1,7 +1,7 @@
 # CURRENT_WORK — SGTM Control Panel (Tagioo)
 
-Living status doc. Update after meaningful progress. Last updated: 2026-12-31.
-- 2026-12-31 Global `/founding` now has every section of the Bangla page, in English (owner asked) — NOT committed, NOT deployed. Test and page changes only; `server.js` differs by one CSS version number.
+Living status doc. Update after meaningful progress. Last updated: 2027-01-01.
+- 2026-12-31 Global `/founding` now has every section of the Bangla page, in English (owner asked) — DEPLOYED 2027-01-01 (97fedfd) with `docs/deploy-2027-01-01/panel.sh`; backup `/var/backups/tagioo-founding-20270101T045819Z`. Real $3 Paddle payment not tried on the new page. Page changes only; `server.js` differs by one CSS version number.
   - Added: free check under the form, Stape comparison, lit-up statement, own-store numbers, 4-step loop with the ROAS example, setup videos, moving from another service, "check us" cards, price cards that pick a plan (`data-plan`), after payment, 13 questions (JSON-LD must match), full footer, WhatsApp box and floating button, popup. The explainer video stays in the hero.
   - Shared by both pages: `founding-bd.css?v=12` (Bangla-only rules start with `html[lang="bn"]`) and `founding-bd.js?v=10` (`t(Bangla, English)`). `founding.js?v=16` adds the sales Meta misses.
   - Abroad Stape is cheaper per month ($20 or $17 against $30), and the page says so. Compare setup cost, not the monthly price. No links to the app listings (paid visitors stay on the page). Shopify video = LX7BDDENcII, the one the homepage uses.
