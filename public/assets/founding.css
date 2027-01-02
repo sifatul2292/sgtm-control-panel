@@ -72,6 +72,12 @@
 .fo-fix[hidden] { display: none; }
 .fo-fix p { margin: 4px 0 8px; }
 .fo-fix a { color: var(--acc); font-weight: 600; }
+/* This browser is signed in to another account: which one pays? */
+.fo-choice { text-align: center; overflow-wrap: anywhere; }
+.fo-choice:focus { outline: 0; }
+.fo-choice .btn { width: 100%; height: auto; min-height: 52px; padding-block: 10px; white-space: normal; }
+.fo-choice .fo-choice-other { display: block; width: 100%; margin-top: 4px; padding: 12px 8px; color: var(--acc); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.fo-link { color: var(--acc); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .fo-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--soft); }
 .fo-seg label { position: relative; margin: 0; cursor: pointer; }
 .fo-seg span { display: grid; place-items: center; height: 44px; border-radius: 12px; font-weight: 600; transition: background-color .2s; }

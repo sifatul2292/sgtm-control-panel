@@ -1164,6 +1164,16 @@ async function emailShopifyPlanEnded(toEmail, tenant, previousPlan, founding = n
   });
 }
 
+// What the founding pages show a visitor whose browser is signed in to another account.
+function foundingSignedInAs(tenant, session) {
+  return {
+    code: "signed_in",
+    email: String(tenant.email || session.username || "").trim().toLowerCase(),
+    shopify: requiresShopifyBilling(tenant),
+    error: "You're already signed in."
+  };
+}
+
 function getSession(req) {
   if (!config.authEnabled) {
     return {
@@ -15441,7 +15451,16 @@ const server = createServer(async (req, res) => {
     // returns what Paddle.js needs, so the $3 checkout opens on the same page.
     if (pathname === "/api/public/founding/signup" && req.method === "POST") {
       if (!isSameOriginPost(req.headers)) { jsonResponse(res, 403, { error: "Open tagioo.com/founding to sign up." }); return; }
-      if (getSession(req)?.role === "customer") { jsonResponse(res, 409, { code: "signed_in", error: "You're already signed in." }); return; }
+      // Signed in already: say as whom, and let the visitor choose which account pays.
+      // The session of a deleted workspace opens nothing, so it doesn't stop a new sign-up.
+      const signedIn = getSession(req);
+      if (signedIn?.role === "customer") {
+        if (!checkRateLimit(req, "founding-checkout", 30, 60 * 60 * 1000)) { jsonResponse(res, 429, { error: "Too many attempts. Please try again later." }); return; }
+        const current = await readDatabase();
+        if (!current.available) { jsonResponse(res, 503, { error: "Billing is temporarily unavailable. Please try again." }); return; }
+        const tenant = (current.data.tenants || []).find((item) => item.id === signedIn.tenantId);
+        if (tenant) { jsonResponse(res, 409, foundingSignedInAs(tenant, signedIn)); return; }
+      }
       // A merchant sent here by the Tagioo Shopify app pays in Shopify admin only.
       if (readShopifyHandoffCookie(parseCookies(req.headers.cookie).tg_shopify, signSession)) {
         jsonResponse(res, 409, { code: "shopify_app", url: "/signup", error: "Your store came from the Tagioo Shopify app, so your plan is billed by Shopify." });
@@ -15513,7 +15532,11 @@ const server = createServer(async (req, res) => {
       const body = await readJson(req, 2048).catch(() => ({}));
       let loaded = await readDatabase();
       let tenant = loaded.available ? (loaded.data.tenants || []).find((item) => item.id === session.tenantId) : null;
-      if (!tenant) { jsonResponse(res, 503, { error: "Billing is temporarily unavailable. Please try again." }); return; }
+      if (!loaded.available) { jsonResponse(res, 503, { error: "Billing is temporarily unavailable. Please try again." }); return; }
+      if (!tenant) { jsonResponse(res, 401, { code: "signed_out", url: "/login", error: "Sign in to continue." }); return; }
+      // email: the account the page showed. Another one may have signed in since, in another tab.
+      const current = foundingSignedInAs(tenant, session);
+      if (body.email && String(body.email).trim().toLowerCase() !== current.email) { jsonResponse(res, 409, current); return; }
       if (requiresShopifyBilling(tenant)) { jsonResponse(res, 409, { code: "shopify_app", url: "/", error: "Your plan is managed in the Tagioo app in Shopify admin." }); return; }
       // setup: whether Tagioo does the setup for this customer (two months paid together).
       if (tenant.plan !== "Free") { jsonResponse(res, 200, { active: true, plan: tenant.plan, setup: Number(tenant.foundingOffer?.months || 1) > 1 }); return; }
@@ -15527,7 +15550,7 @@ const server = createServer(async (req, res) => {
         loaded = await readDatabase();
         tenant = (loaded.data.tenants || []).find((item) => item.id === session.tenantId);
       }
-      jsonResponse(res, 200, { active: false, email: tenant.email, platform: tenant.signupPlatform || "", userId: tenant.id, capiDirect: tagiooCapiDirect(), checkout: foundingCheckoutFor(tenant, loaded.data, detectCountryCode(req)), eps: Boolean(bdOfferFor(tenant, loaded.data)), cycle: tenant.pendingBillingCycle || "monthly" });
+      jsonResponse(res, 200, { active: false, email: current.email, platform: tenant.signupPlatform || "", userId: tenant.id, capiDirect: tagiooCapiDirect(), checkout: foundingCheckoutFor(tenant, loaded.data, detectCountryCode(req)), eps: Boolean(bdOfferFor(tenant, loaded.data)), cycle: tenant.pendingBillingCycle || "monthly" });
       return;
     }
 

@@ -37,6 +37,10 @@
     "Too many attempts. Please try again later.": "অনেকবার চেষ্টা করা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
     "Check your details and try again.": "যা লিখেছেন একবার দেখে আবার চেষ্টা করুন।",
     "The payment page could not be opened. Nothing was charged. Please try again in a minute.": "পেমেন্ট পেজ খোলা যায়নি। কোনো টাকা কাটেনি। এক মিনিট পর আবার চেষ্টা করুন।",
+    "Billing is temporarily unavailable. Please try again.": "এই মুহূর্তে পেমেন্ট নেওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
+    "Your plan is managed in the Tagioo app in Shopify admin.": "এই অ্যাকাউন্টের টাকা Shopify বিলের সাথে যায়, তাই এখানে পেমেন্ট করা যাবে না।",
+    "Signing out…": "লগ আউট হচ্ছে…",
+    "Use another email": "অন্য ইমেইল ব্যবহার করুন",
     "Your store came from the Tagioo Shopify app, so your plan is billed by Shopify.": "আপনি Tagioo-র Shopify অ্যাপ থেকে এসেছেন, তাই টাকা যাবে Shopify বিলের সাথে।"
   };
   function say(text) { return BD && BANGLA[text] || text; }
@@ -341,17 +345,102 @@
     $("claimFields").hidden = true;
     $("claimAccount").hidden = false;
     var who = account.email ? " (" + account.email + ")" : "";
-    $("claimAccount").textContent = BD ? "আপনার অ্যাকাউন্ট রেডি" + who + "। এবার পেমেন্ট করলেই চালু হয়ে যাবে।"
-      : "Your account is ready" + who + ". One step left: pay to start your first month.";
+    $("claimAccount").textContent = BD ? "আপনার অ্যাকাউন্ট রেডি" + who + "। এবার পেমেন্ট করলেই চালু হয়ে যাবে। "
+      : "Your account is ready" + who + ". One step left: pay to start your first month. ";
+    var other = document.createElement("button");
+    other.type = "button";
+    other.className = "fo-link";
+    other.textContent = say("Use another email");
+    other.addEventListener("click", function () { if (!busy) signOut(function () { email.value = ""; email.focus(); }); });
+    $("claimAccount").appendChild(other);
     setBusy("");
   }
+  function paying() { return Boolean(account) && card.getAttribute("data-state") === "pay"; }
+  function showFields() {
+    account = null;
+    save("localStorage", "tagioo-founding", null);
+    card.setAttribute("data-state", "signup");
+    $("claimFields").hidden = false;
+    $("claimAccount").hidden = true;
+  }
+  function signOut(then) {
+    closeChoice();
+    showError("");
+    showFix("");
+    setBusy("Signing out…");
+    // The answer is a redirect to the login page. Only its cookie matters here.
+    fetch("/logout", { credentials: "same-origin", redirect: "manual", cache: "no-store" }).then(function () {
+      showFields();
+      setBusy("");
+      then();
+    }).catch(function () {
+      setBusy("");
+      showError("We couldn't reach Tagioo. Check your connection and try again.");
+    });
+  }
+
+  // This browser is signed in as one account and the visitor gave another email. Nothing is
+  // charged until they say which account it is for.
+  var choiceBox = null;
+  function closeChoice() {
+    if (choiceBox) choiceBox.remove();
+    choiceBox = null;
+    submit.hidden = false;
+  }
+  function askAccount(current, wanted) {
+    closeChoice();
+    setBusy("");
+    choiceBox = document.createElement("div");
+    choiceBox.className = "fo-fix fo-choice";
+    choiceBox.setAttribute("role", "alertdialog");
+    choiceBox.setAttribute("aria-labelledby", "claimChoiceTitle");
+    choiceBox.tabIndex = -1;
+    function add(tag, text, className) {
+      var el = document.createElement(tag);
+      el.textContent = text;
+      if (className) el.className = className;
+      if (tag === "button") el.type = "button";
+      choiceBox.appendChild(el);
+      return el;
+    }
+    add("b", BD ? "আপনি এখন " + current.email + " দিয়ে লগ ইন করা আছেন" : "You're signed in as " + current.email).id = "claimChoiceTitle";
+    add("p", current.shopify
+      ? (BD ? "ওই অ্যাকাউন্টের টাকা Shopify বিলের সাথে যায়, তাই এখানে পেমেন্ট করা যাবে না।" : "Shopify bills that account, so it can't be paid for here.")
+      : (BD ? "আপনি লিখেছেন " + wanted + "। কোন অ্যাকাউন্টের জন্য পেমেন্ট করবেন?" : "You entered " + wanted + ". Which account are you paying for?"));
+    add("button", BD ? "লগ আউট করে " + wanted + " ব্যবহার করুন" : "Sign out and use " + wanted, "btn btn-fill").addEventListener("click", function () {
+      // Typed in the form: go on and create it. An account made earlier has to sign in again.
+      signOut(function () {
+        email.value = wanted;
+        if (password.value) submit.click();
+        else showError("You were signed out.", "/login", "Sign in to finish");
+      });
+    });
+    if (current.shopify) {
+      var open = add("a", say("Open my account"), "fo-choice-other");
+      open.href = "/";
+    } else {
+      add("button", BD ? current.email + " দিয়েই এগিয়ে যান" : "Continue as " + current.email, "fo-choice-other").addEventListener("click", function () {
+        closeChoice();
+        account = { email: current.email, plan: choice("plan"), platform: "", paid: false };
+        password.value = "";
+        resume(true);
+      });
+    }
+    submit.parentNode.insertBefore(choiceBox, submit);
+    submit.hidden = true;
+    choiceBox.focus({ preventScroll: true });
+    choiceBox.scrollIntoView({ block: "center" });
+  }
+  // Another email or website type: the question no longer fits.
+  $("claimFields").addEventListener("input", closeChoice);
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || choiceBox) return;
     showError("");
     showFix("");
-    if (account) { resume(true); return; }
+    // Only the pay step belongs to an account already. While the fields show, they decide.
+    if (paying()) { resume(true); return; }
     if (viaShopify()) { window.location.href = "/shopify"; return; }
     var digits = phone ? phone.value.replace(/\D/g, "") : "";
     var bad = !choice("plan") ? [form.querySelector("input[name='plan']"), "Pick a plan first."]
@@ -373,7 +462,13 @@
       .then(function (result) {
         var data = result.data;
         if (result.status !== 201) {
-          if (data.code === "signed_in") { account = { email: "", plan: plan, platform: platform }; resume(true); return; }
+          if (data.code === "signed_in") {
+            var typed = email.value.trim().toLowerCase();
+            if (data.email !== typed) { askAccount(data, typed); return; }
+            account = { email: data.email, plan: plan, platform: platform, paid: false };
+            resume(true);
+            return;
+          }
           setBusy("");
           showError(data.error || "Something went wrong. Please try again.", data.url, data.code === "account_exists" ? "Sign in" : "Continue");
           return;
@@ -399,23 +494,24 @@
   function resume(open) {
     var plan = choice("plan");
     if (open) setBusy("Opening secure checkout…");
-    return post("/api/public/founding/checkout", open ? { plan: plan, cycle: choice("billingCycle") } : {})
+    return post("/api/public/founding/checkout", open ? { plan: plan, cycle: choice("billingCycle"), email: account.email } : {})
       .then(function (response) { return response.json().then(function (data) { return { status: response.status, data: data }; }); })
       .then(function (result) {
         var data = result.data;
+        if (!open && busy) return; // the visitor already sent the form
         if (result.status === 401) {
           var had = account && account.email;
-          account = null;
-          save("localStorage", "tagioo-founding", null);
-          card.setAttribute("data-state", "signup");
-          $("claimFields").hidden = false;
-          $("claimAccount").hidden = true;
+          showFields();
           setBusy("");
           if (open) showError("You were signed out.", "/login", "Sign in to finish");
           else if (had) email.value = had;
           return;
         }
         if (result.status !== 200) {
+          // Signed in to another account since the page showed this one.
+          if (open && data.code === "signed_in") { askAccount(data, account.email); return; }
+          // The form is still open: the next try reads what is typed in it.
+          if (!paying()) account = null;
           setBusy("");
           if (open) showError(data.error || "Something went wrong. Please try again.", data.url, "Open my account");
           return;
@@ -431,6 +527,8 @@
         if (open) openCheckout(data);
       })
       .catch(function () {
+        if (!open && busy) return;
+        if (!paying()) account = null;
         setBusy("");
         if (open) showError("We couldn't reach Tagioo. Check your connection and try again.");
       });

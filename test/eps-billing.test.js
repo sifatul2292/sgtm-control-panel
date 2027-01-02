@@ -244,6 +244,33 @@ test("Bangladesh founding page: ৳499 now, ৳1,200 from month two, and only on
   assert.equal(eps.payments.get(await pay()).totalAmount, 1200);
 });
 
+test("a browser signed in to another account is asked which one pays", async () => {
+  const headers = { "cf-ipcountry": "BD", origin: base, "content-type": "application/json", "x-forwarded-for": "198.51.100.7" };
+  const body = { phone: "01712345678", password: "local-test-pass-1", platform: "woocommerce" };
+  const send = (path, session, data) => fetch(`${base}/api/public/founding/${path}`, { method: "POST", headers: { ...headers, ...(session ? { cookie: session } : {}) }, body: JSON.stringify(data) });
+  const first = await send("signup", "", { ...body, email: "first-account@example.test" });
+  const firstCookie = first.headers.get("set-cookie").split(";")[0];
+  // Another email: nothing is created, and the page learns whose session this is.
+  const asked = await send("signup", firstCookie, { ...body, email: "second-account@example.test" });
+  assert.deepEqual([asked.status, await asked.json()], [409, { code: "signed_in", email: "first-account@example.test", shopify: false, error: "You're already signed in." }]);
+  assert.equal(asked.headers.get("set-cookie"), null);
+  // Paying for the account the page showed works, paying for another one does not.
+  assert.equal((await send("checkout", firstCookie, { plan: "Starter", email: "First-Account@example.test" })).status, 200);
+  const other = await send("checkout", firstCookie, { plan: "Starter", email: "second-account@example.test" });
+  assert.deepEqual([other.status, (await other.json()).code], [409, "signed_in"]);
+  // A store billed by Shopify can't be continued with here.
+  const store = await (await send("signup", cookie("shopify-shop"), { ...body, email: "second-account@example.test" })).json();
+  assert.deepEqual([store.code, store.shopify], ["signed_in", true]);
+  // After signing out the new email works.
+  const out = await fetch(`${base}/logout`, { headers: { cookie: firstCookie }, redirect: "manual" });
+  assert.match(out.headers.get("set-cookie"), /^sgtm_session=;.*Max-Age=0/);
+  assert.equal((await send("signup", "", { ...body, email: "second-account@example.test" })).status, 201);
+  // A workspace the owner deleted: its old session neither pays nor blocks a new sign-up.
+  const gone = cookie("gone");
+  assert.equal((await send("checkout", gone, { plan: "Starter" })).status, 401);
+  assert.equal((await send("signup", gone, { ...body, email: "gone@example.test" })).status, 201);
+});
+
 test("two months together: ৳1,699, 60 days, setup call included, then ৳1,200", async () => {
   const headers = { "cf-ipcountry": "BD", origin: base, "content-type": "application/json" };
   const created = await fetch(`${base}/api/public/founding/signup`, { method: "POST", headers, body: JSON.stringify({ email: "two-months@example.test", phone: "+8801812345678", password: "local-test-pass-1", platform: "woocommerce", cycle: "monthly" }) });
