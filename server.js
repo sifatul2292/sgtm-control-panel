@@ -776,17 +776,28 @@ async function emailShopifyWorkspaceReady(toEmail, fullName, shop, founding = nu
   });
 }
 
-async function sendPasswordResetEmail(toEmail, resetUrl) {
+// first: the account was made by the Shopify app, so its owner never chose a password.
+async function sendPasswordResetEmail(toEmail, resetUrl, first = false) {
   return sendEmail({
     to: toEmail,
-    subject: "Reset your Tagioo password",
+    subject: first ? "Set your Tagioo password" : "Reset your Tagioo password",
     bodyHtml: [
-      mailTitle("Reset your password"),
-      mailText("Use the button below to set a new password for your Tagioo account. The link works for <strong>1 hour</strong>."),
-      mailButton(resetUrl, "Reset password"),
-      mailNote("Didn't ask for this? You can ignore this email. Your password stays the same.")
+      mailTitle(first ? "Set your password" : "Reset your password"),
+      mailText(first
+        ? `Use the button below to choose a password. Then you can also sign in at tagioo.com with <strong>${escapeHtml(toEmail)}</strong>. The link works for <strong>1 hour</strong>.`
+        : "Use the button below to set a new password for your Tagioo account. The link works for <strong>1 hour</strong>."),
+      mailButton(resetUrl, first ? "Set password" : "Reset password"),
+      mailNote(`Didn't ask for this? You can ignore this email. ${first ? "Nothing changes." : "Your password stays the same."}`)
     ].join("")
   });
+}
+
+// Emails a one-hour link that sets a new password for this account.
+async function emailPasswordLink(account, toEmail) {
+  for (const [token, entry] of resetTokens) if (entry.expires < Date.now()) resetTokens.delete(token);
+  const token = randomBytes(32).toString("hex");
+  resetTokens.set(token, { email: toEmail, username: account.username, expires: Date.now() + 3_600_000 });
+  return sendPasswordResetEmail(toEmail, `${config.appUrl}/reset-password?token=${encodeURIComponent(token)}`, account.passwordUnset === true);
 }
 
 // Notify the owner that a customer submitted a manual payment claim to verify.
@@ -8329,7 +8340,8 @@ function publicCustomerAccount(account) {
     status: account.status || "active",
     createdAt: account.createdAt || "",
     updatedAt: account.updatedAt || "",
-    lastLoginAt: account.lastLoginAt || ""
+    lastLoginAt: account.lastLoginAt || "",
+    ...(account.passwordUnset ? { passwordUnset: true } : {})
   };
 }
 
@@ -8477,6 +8489,7 @@ async function resetCustomerAccountPassword(id, password) {
   if (!account) return { ok: false, status: 404, errors: ["Customer login was not found."] };
 
   account.passwordHash = hashPassword(nextPassword);
+  delete account.passwordUnset;
   account.updatedAt = new Date().toISOString();
   await writeDatabase(data);
   return { ok: true, account: publicCustomerAccount(account) };
@@ -8531,6 +8544,7 @@ async function changeCustomerPassword(session, input) {
   if (!verifyPassword(currentPassword, account.passwordHash)) return { ok: false, status: 400, errors: ["Current password is incorrect."] };
 
   account.passwordHash = hashPassword(newPassword);
+  delete account.passwordUnset;
   account.updatedAt = new Date().toISOString();
   await writeDatabase(data);
   return { ok: true };
@@ -8542,10 +8556,14 @@ function signupTenantBase(input) {
   return sanitizeId(fullName || usernameBase || "customer") || "customer";
 }
 
+// The ID of a deleted workspace is never given out again. Payments are kept under it, and an
+// old session or a late Paddle message would otherwise reach the new customer's workspace.
 function uniqueTenantId(base, data) {
   const existing = new Set([
     ...(data.tenants || []).map((tenant) => tenant.id),
-    ...(data.customerAccounts || []).map((account) => account.tenantId)
+    ...(data.customerAccounts || []).map((account) => account.tenantId),
+    ...(data.payments || []).map((payment) => payment.tenantId),
+    ...(data.deletedTenantIds || [])
   ].filter(Boolean));
   if (!existing.has(base)) return base;
   for (let index = 2; index < 1000; index += 1) {
@@ -9162,6 +9180,8 @@ async function createShopifyAppWorkspace(input) {
     }
     const tenant = data.tenants.find((entry) => entry.id === tenantId);
     Object.assign(tenant, { shopifyBillingRequired: true, shopifyShop: shop, shopifyShops: [shop], signupPlatform: "shopify" });
+    // Nobody knows the random password: Account settings offers to set one by email.
+    data.customerAccounts.find((account) => account.tenantId === tenantId).passwordUnset = true;
     await writeDatabase(data);
     return { ok: true, created: true, tenant, email, fullName, founding: shopifyBillingOffer(data, tenant).founding };
   });
@@ -10106,6 +10126,16 @@ async function cancelPaddleSubscription(tenant) {
   return callPaddleApi(`/subscriptions/${tenant.paddleSubscriptionId}/cancel`, "POST", {
     effective_from: "next_billing_period"
   });
+}
+
+// Before a customer is deleted: ok only when Paddle will not charge this subscription again.
+async function stopPaddleCharges(subscriptionId) {
+  const cancelled = await cancelPaddleSubscription({ paddleSubscriptionId: subscriptionId });
+  if (cancelled.ok) return cancelled;
+  // Paddle refuses to cancel twice. Already ended, ending, or unknown to Paddle is fine too.
+  const current = await callPaddleApi(`/subscriptions/${subscriptionId}`, "GET");
+  const over = current.ok ? current.data?.status === "canceled" || current.data?.scheduled_change?.action === "cancel" : current.status === 404;
+  return over ? { ok: true } : cancelled;
 }
 
 // payment: open the customer portal on the "update payment method" form.
@@ -12649,6 +12679,15 @@ async function deleteCustomerCompletely(tenantId, session) {
     return { ok: false, status: 400, errors: ["The environment/default customer cannot be deleted."] };
   }
 
+  // A deleted customer must never be charged again, so the card subscription ends first.
+  const subscriptionId = (pre.data.tenants || []).find((t) => t.id === id)?.paddleSubscriptionId;
+  if (subscriptionId) {
+    const stopped = await stopPaddleCharges(subscriptionId);
+    if (!stopped.ok) {
+      return { ok: false, status: 502, errors: [`Nothing was deleted: the Paddle subscription of this customer could not be cancelled (${(stopped.errors || []).join(" ")}). Cancel it in Paddle, then delete again.`] };
+    }
+  }
+
   // Best-effort container teardown so a Docker/Nginx hiccup never blocks the
   // record purge. Each call re-reads the DB, so run sequentially.
   const containerIds = (pre.data.customerSetupRequests || [])
@@ -12664,17 +12703,22 @@ async function deleteCustomerCompletely(tenantId, session) {
     }
   }
 
-  // Reload after teardown writes, then purge all records for this tenant.
-  const loaded = await readDatabase();
-  const data = loaded.data;
-  data.customerAccounts = (data.customerAccounts || []).filter((a) => a.tenantId !== id);
-  data.tenants = (data.tenants || []).filter((t) => t.id !== id);
-  data.customerSetupRequests = (data.customerSetupRequests || []).filter((r) => r.tenantId !== id);
-  if (data.provisioning?.requests) {
-    data.provisioning.requests = data.provisioning.requests.filter((r) => r.tenantId !== id);
-  }
-  await writeDatabase(data);
-  return { ok: true, tenantId: id, teardownErrors };
+  // Reload after teardown writes, then purge all records for this tenant. Locked: another
+  // write at the same moment would bring the account back.
+  return withDbLock(async () => {
+    const loaded = await readDatabase();
+    if (!loaded.available) return { ok: false, status: 500, errors: [loaded.detail || loaded.message || "Database unavailable."] };
+    const data = loaded.data;
+    data.customerAccounts = (data.customerAccounts || []).filter((a) => a.tenantId !== id);
+    data.tenants = (data.tenants || []).filter((t) => t.id !== id);
+    data.customerSetupRequests = (data.customerSetupRequests || []).filter((r) => r.tenantId !== id);
+    if (data.provisioning?.requests) {
+      data.provisioning.requests = data.provisioning.requests.filter((r) => r.tenantId !== id);
+    }
+    data.deletedTenantIds = [...new Set([...(data.deletedTenantIds || []), id])];
+    await writeDatabase(data);
+    return { ok: true, tenantId: id, teardownErrors };
+  });
 }
 
 async function getProvisioningSummary() {
@@ -15606,13 +15650,7 @@ const server = createServer(async (req, res) => {
       const email = String(form.get("email") || "").trim().toLowerCase();
       if (email) {
         const account = await findCustomerAccountByEmail(email);
-        if (account) {
-          for (const [k, v] of resetTokens) if (v.expires < Date.now()) resetTokens.delete(k);
-          const token = randomBytes(32).toString("hex");
-          resetTokens.set(token, { email, username: account.username, expires: Date.now() + 3_600_000 });
-          const resetUrl = `${config.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
-          await sendPasswordResetEmail(email, resetUrl);
-        }
+        if (account) await emailPasswordLink(account, email);
       }
       res.writeHead(302, { location: "/login?reset=sent", "cache-control": "no-store" });
       res.end();
@@ -15655,6 +15693,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       account.passwordHash = hashPassword(password);
+      delete account.passwordUnset;
       await writeDatabase(db.data);
       resetTokens.delete(token);
       res.writeHead(302, { location: "/login?reset=done", "cache-control": "no-store" });
@@ -17524,6 +17563,21 @@ const server = createServer(async (req, res) => {
       const body = await readJson(req);
       const result = await changeCustomerPassword(session, body);
       jsonResponse(res, result.ok ? 200 : result.status || 400, result.ok ? { ok: true } : { errors: result.errors });
+      return;
+    }
+
+    // A link to set a new password, for customers who don't know the current one. It goes to the
+    // address they sign in with, never to one that was changed in this session.
+    if (pathname === "/api/customer/me/password-link" && req.method === "POST") {
+      const session = getSession(req);
+      if (!isSameOriginPost(req.headers) || session?.role !== "customer") { jsonResponse(res, 401, { error: "Customer session required." }); return; }
+      if (!checkRateLimit(req, "forgot-password", 5, 60 * 60 * 1000)) { jsonResponse(res, 429, { error: "Too many attempts. Please try again in an hour." }); return; }
+      const loaded = await readDatabase();
+      const account = loaded.available ? (loaded.data.customerAccounts || []).find((item) => item.tenantId === session.tenantId && item.status === "active") : null;
+      if (!account) { jsonResponse(res, loaded.available ? 404 : 503, { error: loaded.available ? "Account not found." : "Tagioo is temporarily unavailable. Please try again." }); return; }
+      const to = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.username) ? account.username : account.email;
+      const sent = await emailPasswordLink(account, to);
+      jsonResponse(res, sent?.ok ? 200 : 502, sent?.ok ? { ok: true, email: to } : { error: "The email could not be sent. Please try again, or message us." });
       return;
     }
 

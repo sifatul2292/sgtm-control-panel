@@ -146,6 +146,7 @@ before(async () => {
   const tenants = [waiting("new-shop", { emailUnverified: true }), waiting("cancels"), waiting("closes-tab"), waiting("underpays"), waiting("switches"), waiting("eps-down"),
     paying("renews", { extraContainers: 1, containerLimit: 2, monthlyAmount: 2400 }), paying("adds-container"),
     paying("lifetime-later", { pendingPlan: "Pro", pendingAmount: 2900, pendingInvoiceNo: "lifetime-later-INV001" }),
+    paying("card-customer", { paymentProvider: "paddle", paddleSubscriptionId: "sub_test" }),
     { id: "shopify-shop", name: "s", country: "BD", plan: "Free", platform: "shopify", pendingPlan: "Pro", pendingAmount: 2900, subscriptionStatus: "pending_payment" }];
   await writeFile(join(directory, "history.json"), JSON.stringify({ daily: {}, tenants, customerAccounts: tenants.map((t) => ({ tenantId: t.id, username: t.email, email: t.email, status: "active" })), customerSetupRequests: [], payments: [], tenantDailyRequests: {}, tenantEventHistory: {}, provisioning: { requests: [] } }));
   child = spawn(process.execPath, ["server.js"], {
@@ -269,6 +270,54 @@ test("a browser signed in to another account is asked which one pays", async () 
   const gone = cookie("gone");
   assert.equal((await send("checkout", gone, { plan: "Starter" })).status, 401);
   assert.equal((await send("signup", gone, { ...body, email: "gone@example.test" })).status, 201);
+});
+
+test("after the owner deletes a customer, the same email can sign up again from zero", async () => {
+  const headers = { "cf-ipcountry": "BD", origin: base, "content-type": "application/json", "x-forwarded-for": "198.51.100.8" };
+  const email = "comes-back@example.test";
+  const signup = () => fetch(`${base}/api/public/founding/signup`, { method: "POST", headers, body: JSON.stringify({ email, phone: "01712345678", password: "local-test-pass-1", platform: "woocommerce", cycle: "monthly" }) });
+  const first = await (await signup()).json();
+  const pay = async (tenantId) => idFrom((await (await call("/api/customer/eps-checkout", tenantId, { method: "POST", body: { kind: "plan" } })).json()).redirectUrl);
+  const paid = await pay(first.userId);
+  eps.payments.get(paid).status = "Success";
+  await call(`/payments/eps/return/${paid}/success`);
+  assert.equal((await tenantNow(first.userId)).plan, "Starter");
+  assert.equal((await (await signup()).json()).code, "account_exists");
+
+  const remove = (id) => call(`/api/admin/customers/${id}`, "default", { method: "DELETE", role: "owner" });
+  assert.equal((await remove(first.userId)).status, 200);
+  const again = await signup();
+  const second = await again.json();
+  assert.equal(again.status, 201);
+  // A new ID: nothing of the old workspace, such as its paid first month, comes back.
+  assert.notEqual(second.userId, first.userId);
+  assert.equal(second.eps, true);
+  assert.equal(eps.payments.get(await pay(second.userId)).totalAmount, 499);
+  assert.equal((await paymentsOf(first.userId)).filter((item) => item.status === "confirmed").length, 1);
+  assert.equal((await history()).customerAccounts.filter((account) => account.email === email).length, 1);
+
+  // Paddle can't be reached here, so its subscription may still charge: nothing is deleted.
+  const refused = await remove("card-customer");
+  assert.equal(refused.status, 502);
+  assert.match((await refused.json()).errors[0], /^Nothing was deleted: .*Cancel it in Paddle/);
+  assert.equal((await tenantNow("card-customer")).plan, "Starter");
+});
+
+test("a Paddle subscription counts as stopped only when Paddle says so", async () => {
+  const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+  const take = (name) => { const start = source.indexOf(`async function ${name}(`); return source.slice(start, source.indexOf("\n}\n", start) + 3); };
+  const stop = async (cancel, get) => {
+    const ctx = vm.createContext({ callPaddleApi: async (_path, method) => method === "POST" ? cancel : get });
+    vm.runInContext(take("cancelPaddleSubscription") + take("stopPaddleCharges"), ctx);
+    return (await ctx.stopPaddleCharges("sub_1")).ok;
+  };
+  const no = { ok: false, status: 400, errors: ["no"] };
+  assert.equal(await stop({ ok: true }, null), true);
+  assert.equal(await stop(no, { ok: true, data: { status: "canceled" } }), true);
+  assert.equal(await stop(no, { ok: true, data: { status: "active", scheduled_change: { action: "cancel" } } }), true);
+  assert.equal(await stop(no, { ok: false, status: 404 }), true);
+  assert.equal(await stop(no, { ok: true, data: { status: "active", scheduled_change: null } }), false);
+  assert.equal(await stop(no, { ok: false, status: 502 }), false);
 });
 
 test("two months together: ৳1,699, 60 days, setup call included, then ৳1,200", async () => {

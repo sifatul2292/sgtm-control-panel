@@ -7626,9 +7626,44 @@ function renderCustomerAccountSettings() {
       if (els.customerProfileEmail) els.customerProfileEmail.value = email || "";
       if (els.customerProfilePhone) els.customerProfilePhone.value = phone || "";
       renderAccountOverview(latestData, result.account);
+      renderPasswordPanel(result.account);
     })
     .catch(() => {});
 }
+
+// Made by the Shopify app: the customer never chose a password, so there is no current one to ask for.
+function renderPasswordPanel(account) {
+  const unset = account.passwordUnset === true;
+  els.customerPasswordForm.hidden = unset;
+  document.querySelector("#accountPasswordTitle").textContent = unset ? "Set a password" : "Change Password";
+  document.querySelector("#accountPasswordText").textContent = unset
+    ? "You open Tagioo from your Shopify admin, so you don't need a password. Set one if you also want to sign in at tagioo.com."
+    : "Choose a strong password. Minimum 8 characters.";
+  document.querySelector("#passwordLinkText").textContent = unset
+    ? `We'll email a secure link to ${account.username}.`
+    : "Don't know your current password?";
+  document.querySelector("#passwordLinkButton").classList.toggle("button-primary", unset);
+}
+
+document.querySelector("#passwordLinkButton").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const message = document.querySelector("#passwordLinkMessage");
+  button.disabled = true;
+  message.dataset.state = "loading";
+  message.textContent = "Sending...";
+  try {
+    const response = await fetch("/api/customer/me/password-link", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "The email could not be sent.");
+    message.dataset.state = "success";
+    message.textContent = `Link sent to ${result.email}. It works for 1 hour. Check your spam folder too.`;
+  } catch (error) {
+    message.dataset.state = "error";
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function renderAccountOverview(data, account) {
   if (!els.accountOverviewGrid) return;

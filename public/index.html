@@ -13,7 +13,7 @@
     <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
     <link rel="stylesheet" href="/tokens.css?v=6" />
-    <link rel="stylesheet" href="/styles.css?v=88" />
+    <link rel="stylesheet" href="/styles.css?v=89" />
     <!-- PostHog product analytics: autocapture, session replay, error tracking.
          Watches how customers use the panel — completely separate from tenant
          sGTM tracking. Skipped entirely until a real project key is pasted. -->
@@ -2426,8 +2426,8 @@ window.dataLayer.push({
               <section class="panel account-settings-panel" id="accountPasswordPanel" hidden>
                 <div class="panel-header">
                   <div>
-                    <h2>Change Password</h2>
-                    <p>Choose a strong password. Minimum 8 characters.</p>
+                    <h2 id="accountPasswordTitle">Change Password</h2>
+                    <p id="accountPasswordText">Choose a strong password. Minimum 8 characters.</p>
                   </div>
                 </div>
                 <form id="customerPasswordForm" class="provisioning-form customer-create-form">
@@ -2446,6 +2446,11 @@ window.dataLayer.push({
                   <button class="button button-primary" type="submit">Change Password</button>
                   <p id="customerPasswordFormMessage" class="form-message" role="status" aria-live="polite"></p>
                 </form>
+                <div class="account-password-link">
+                  <p id="passwordLinkText">Don't know your current password?</p>
+                  <button class="button" type="button" id="passwordLinkButton">Email me a link</button>
+                  <p id="passwordLinkMessage" class="form-message" role="status" aria-live="polite"></p>
+                </div>
               </section>
             </div>
           </div>
@@ -2580,6 +2585,6 @@ window.dataLayer.push({
       <div id="customerSearchResults" class="customer-search-results"></div>
       <p class="customer-search-hint">↑ ↓ to choose · Enter to open · Esc to close</p>
     </dialog>
-    <script src="/app.js?v=159" type="module"></script>
+    <script src="/app.js?v=160" type="module"></script>
   </body>
 </html>
