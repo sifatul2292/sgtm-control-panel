@@ -224,7 +224,8 @@
     var input = form.querySelector("input[name='plan']:checked");
     showTax();
     if (!input) return; // nothing picked yet: the page's own "$30 to $100" stays
-    [].forEach.call(form.querySelectorAll("[data-plan-monthly]"), function (el) { el.textContent = input.getAttribute("data-monthly"); });
+    var monthly = tax && tax.rupees ? tax.monthly[input.value] : "$" + input.getAttribute("data-monthly");
+    [].forEach.call(form.querySelectorAll("[data-plan-monthly]"), function (el) { el.textContent = monthly; });
   }
   // A Shopify store in Bangladesh pays Shopify's price in the Shopify app, not taka here.
   function viaShopify() { return BD && !account && choice("storePlatform") === "shopify"; }
@@ -243,14 +244,49 @@
     return account ? "Pay " + due + " for my first month" : "Create account & pay " + due;
   }
   // tax: what Paddle will really charge this visitor, { today: "$3.45", monthly: { Pro: "$57.50" } }.
+  // rupees: Paddle charges India in rupees, so the whole offer is shown in rupees.
   // Until it is known, or when it can't be read, the page keeps its general tax note.
   var tax = null;
   function showTax() {
     if (!tax) return;
     var plan = choice("plan");
+    if (tax.rupees) { $("claimTax").textContent = (tax.added ? "GST included. " : "") + "Pay with " + (tax.upi ? "UPI, Visa or Mastercard." : "Visa or Mastercard."); return; }
     $("claimTax").textContent = tax.added
       ? "With tax in your country: " + tax.today + " today" + (plan ? ", then " + tax.monthly[plan] + "/mo." : ".")
       : "No extra tax in your country.";
+  }
+  // ₹298.99 is shown as ₹299: the percentage discount can't hit the whole rupee.
+  function rupees(text) {
+    var amount = Number(text.replace(/[^\d.]/g, "")), whole = Math.ceil(amount);
+    return whole - amount < 0.1 ? "₹" + whole.toLocaleString("en-IN") : text;
+  }
+  // The page's other dollar amounts. Stape charges dollars: rounded at ₹94. The rest are
+  // example numbers (founding.js has the ones in the moving diagram).
+  var IN_RUPEES = { "1,100": "₹1,03,000", 20: "₹1,900", 17: "₹1,600", 49: "₹1,500", "1,000": "₹10,000", "3,000": "₹30,000", "6,100": "₹61,000", "9,100": "₹91,000" };
+  // Every price on the page.
+  function showRupees() {
+    var prices = { 3: tax.today, 30: tax.monthly.Starter, 50: tax.monthly.Pro, 100: tax.monthly.Enterprise };
+    Object.keys(IN_RUPEES).forEach(function (usd) { prices[usd] = IN_RUPEES[usd]; });
+    // The two big totals: the "$" and the counting number are separate there.
+    var two = Number(tax.today.replace(/[^\d.]/g, "")) + Number(tax.monthly.Starter.replace(/[^\d.]/g, ""));
+    [].forEach.call(document.querySelectorAll("#compare .bd-duel-row b"), function (box, index) {
+      var number = document.createElement("i"); // a new one, in case the old one is counting now
+      number.setAttribute("data-count", "");
+      number.textContent = index ? Math.round(two).toLocaleString("en-IN") : "1,07,000";
+      box.replaceChild(number, box.querySelector("i"));
+      box.firstChild.nodeValue = "₹";
+    });
+    document.documentElement.setAttribute("data-rupees", "");
+    document.dispatchEvent(new Event("tagioo:rupees"));
+    form.setAttribute("data-rupees", ""); // longer prices: smaller text in the plan boxes
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), node;
+    while ((node = walker.nextNode())) {
+      if (node.parentNode.closest("#claimSubmit, script, style")) continue;
+      var text = node.nodeValue.replace(/\$(\d+(?:,\d{3})*)/g, function (all, usd) { return prices[usd] || all; })
+        .replace("plus tax where it applies", "GST included").replace("Tax is added where it applies.", "GST is included.")
+        .replace("Stape prices are from their website,", "Stape charges in dollars ($1,100 for setup, $20 a month); rupee amounts are rounded. Prices are from their website,");
+      if (text !== node.nodeValue) node.nodeValue = text;
+    }
   }
   function setBusy(text) {
     busy = Boolean(text);
@@ -467,15 +503,18 @@
         }
         return Promise.all([ask(names), ask(names.slice(0, 1), price.plans[names[0]].discountId)]).then(function (data) {
           var first = data[1].details.lineItems[0];
-          // The page speaks in dollars; a price in other money would only confuse.
-          if (data[0].currencyCode !== "USD" || data[1].currencyCode !== "USD") return;
+          // The page speaks in dollars, or in rupees for India. Other money would only confuse.
+          var currency = data[0].currencyCode;
+          if ((currency !== "USD" && currency !== "INR") || data[1].currencyCode !== currency) return;
           var monthly = {};
           names.forEach(function (name) {
             var line = data[0].details.lineItems.filter(function (item) { return item.price.id === price.plans[name].priceId; })[0];
-            monthly[name] = line.formattedTotals.total;
+            monthly[name] = currency === "INR" ? rupees(line.formattedTotals.total) : line.formattedTotals.total;
           });
-          tax = { added: Number(first.totals.total) > Number(first.totals.subtotal) - Number(first.totals.discount), today: first.formattedTotals.total.replace(/\.00$/, ""), monthly: monthly };
-          showTax();
+          tax = { added: Number(first.totals.total) > Number(first.totals.subtotal) - Number(first.totals.discount), today: currency === "INR" ? rupees(first.formattedTotals.total) : first.formattedTotals.total.replace(/\.00$/, ""), monthly: monthly,
+            rupees: currency === "INR", upi: (data[1].availablePaymentMethods || []).indexOf("upi") !== -1 };
+          if (tax.rupees) showRupees();
+          syncPlan();
           if (!busy) setBusy("");
         });
       });
@@ -543,7 +582,10 @@
     if (event.name === "checkout.closed") {
       setBusy("");
       reportProblem("closed");
-      if (refused) showFix("Your payment didn't go through", "You were not charged. Your bank or PayPal refused it. Try a Visa or Mastercard, or another card.");
+      var ways = tax && tax.upi ? "UPI, Visa or Mastercard" : tax && tax.rupees ? "a Visa or Mastercard" : "";
+      if (refused && ways) showFix("Your payment didn't go through", "You were not charged. Your bank refused it. Try " + (tax.upi ? "UPI, or another card." : "another card."));
+      else if (ways) showFix("Your account is saved", "You can pay here any time with " + ways + ". Was something not clear?");
+      else if (refused) showFix("Your payment didn't go through", "You were not charged. Your bank or PayPal refused it. Try a Visa or Mastercard, or another card.");
       else showFix("Your account is saved", "You can pay here any time with a Visa, Mastercard or PayPal. Was something not clear?");
     }
     if (event.name === "checkout.completed") {
@@ -584,11 +626,14 @@
         .catch(function () { return {}; })
         .then(function (result) {
           if (result.active) { status.textContent = "Your plan is active."; return; }
-          if (Date.now() - started > 120000) {
-            status.textContent = "Your payment went through, but turning on your plan is taking longer than usual. Please don't pay again. Message us if it isn't ready in a few minutes.";
+          // Banks can take up to 10 minutes to confirm a UPI payment, so keep looking.
+          var waited = Date.now() - started, slow = waited > 60000;
+          if (waited > 900000) {
+            status.textContent = "Turning on your plan is taking longer than usual. Please don't pay again. Message us and we'll fix it.";
             return;
           }
-          setTimeout(poll, 3000);
+          if (slow) status.textContent = "Your bank is still confirming the payment. This can take up to 10 minutes. Please don't pay again.";
+          setTimeout(poll, slow ? 10000 : 3000);
         });
     })();
   }

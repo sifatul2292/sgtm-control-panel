@@ -19,7 +19,7 @@ import { privacyTokenHash, retainShopifyPrivacyRoute, removeShopifyOrders, shopi
 import { parseDataProtectionKey, parseProtectedJson, serializeProtectedJson } from "./data-protection.js";
 import { appendProtectedDataAudit } from "./protected-data-audit.js";
 import { staffPasswordPolicyErrors } from "./staff-password-policy.js";
-import { findPaddleTenantIndex, foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePlanNameFromItems, paddleRenewalDate, verifyPaddleSignature } from "./paddle-billing.js";
+import { findPaddleTenantIndex, foundingDiscountForCheckout, foundingOfferState, isFoundingDiscountId, paddleChangeBilling, paddleCheckoutMatchesTenant, paddleDiscountIdFromEvent, paddlePaymentMethod, paddlePlanNameFromItems, paddleRenewalDate, paddleUsdMonthly, verifyPaddleSignature } from "./paddle-billing.js";
 import { openPaddleInbox } from "./paddle-inbox.js";
 import { BD_OFFER, bdMobile, bdOfferAmount, bdOfferPublic, createEpsClient, epsAllowedForTenant, epsConfigFromEnv, epsTransactionId, openEpsCheckouts } from "./eps-billing.js";
 import { withSiteChrome } from "./auth-chrome.js";
@@ -225,12 +225,22 @@ const config = {
     Enterprise: process.env.PADDLE_PRICE_ID_ENTERPRISE || ""
   },
   // Founding offer ($3 first month): one Paddle discount per plan, created by
-  // scripts/paddle-founding-discounts.mjs. Blank → checkout runs at full price.
+  // scripts/paddle-setup.mjs. Blank → checkout runs at full price.
   paddleFoundingDiscountIds: {
     Starter: process.env.PADDLE_FOUNDING_DISCOUNT_STARTER || "",
     Pro: process.env.PADDLE_FOUNDING_DISCOUNT_PRO || "",
     Enterprise: process.env.PADDLE_FOUNDING_DISCOUNT_ENTERPRISE || ""
   },
+  // The same offer for India (₹299 first month). Also a percentage, so it still works if
+  // the customer pays from another country. Blank → India gets the discount above.
+  paddleFoundingIndiaDiscountIds: {
+    Starter: process.env.PADDLE_FOUNDING_DISCOUNT_INDIA_STARTER || "",
+    Pro: process.env.PADDLE_FOUNDING_DISCOUNT_INDIA_PRO || "",
+    Enterprise: process.env.PADDLE_FOUNDING_DISCOUNT_INDIA_ENTERPRISE || ""
+  },
+  // Earlier founding discounts. Never offered again, but a payment made with one
+  // still counts towards the founding stores.
+  paddleFoundingOldDiscountIds: String(process.env.PADDLE_FOUNDING_DISCOUNT_OLD || "").split(",").map((id) => id.trim()).filter(Boolean),
   // Founding checkout charges $3 today with no trial, so it uses its own
   // no-trial monthly prices (same amounts). Blank → founding falls back to the
   // regular trial price with the discount applied after the trial.
@@ -889,7 +899,7 @@ async function emailPaymentRefused(tenant) {
     to: tenant.email,
     fromName: "Sif from Tagioo",
     replyTo: config.emailReplyTo || "hello@tagioo.com",
-    ...paymentRefusedEmail({ method: tenant.paymentProblem?.method, phone: tenant.phone, store: tenant.signupStoreUrl })
+    ...paymentRefusedEmail({ method: tenant.paymentProblem?.method, phone: tenant.phone, store: tenant.signupStoreUrl, country: tenant.country })
   });
 }
 
@@ -4351,11 +4361,14 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
                 return;
               }
             } catch (_) {}
-            if (Date.now() - started > 120000) {
+            // Banks can take up to 10 minutes to confirm a UPI payment, so keep looking.
+            var waited = Date.now() - started;
+            if (waited > 900000) {
               status.textContent = "Checkout completed. Activation is taking longer than expected. Do not pay again. Refresh to check again or contact Tagioo support.";
               return;
             }
-            setTimeout(poll, 3000);
+            if (waited > 60000) status.textContent = "Checkout completed. Your bank is still confirming the payment. This can take up to 10 minutes. Do not pay again.";
+            setTimeout(poll, waited > 60000 ? 10000 : 3000);
           }
           poll();
         }
@@ -4370,7 +4383,7 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
               reportProblem("closed");
               if (refused) {
                 status.hidden = false;
-                status.textContent = "Your payment didn't go through, and you were not charged. Your bank or PayPal refused it. Try a Visa or Mastercard, or another card.";
+                status.textContent = rupees ? "Your payment didn't go through, and you were not charged. Your bank refused it. Try UPI, or another card." : "Your payment didn't go through, and you were not charged. Your bank or PayPal refused it. Try a Visa or Mastercard, or another card.";
               }
             }
             if (event.name === "checkout.completed") {
@@ -4394,6 +4407,31 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
             });
           });
         }
+        // In India Paddle charges rupees, so this page says rupees too.
+        var rupees = false;
+        Promise.resolve().then(function () {
+          var items = [{ priceId: ${JSON.stringify(paddle.priceId)}, quantity: 1 }];
+          var ask = function (request) { return Paddle.PricePreview(request).then(function (result) { return result.data; }); };
+          return Promise.all([ask({ items: items })${paddle.foundingDiscountId ? `, ask({ items: items, discountId: ${JSON.stringify(paddle.foundingDiscountId)} })` : ""}]).then(function (data) {
+            if (data[0].currencyCode !== "INR" || (data[1] && data[1].currencyCode !== "INR")) return;
+            // ₹298.99 is shown as ₹299: the percentage discount can't hit the whole rupee.
+            var total = function (preview) {
+              var text = preview.details.lineItems[0].formattedTotals.total, amount = Number(text.replace(/[^\\d.]/g, "")), whole = Math.ceil(amount);
+              return whole - amount < 0.1 ? "₹" + whole.toLocaleString("en-IN") : text;
+            };
+            var prices = {};
+            prices[price] = total(data[0]);
+            if (data[1]) prices[${JSON.stringify(founding)}] = total(data[1]);
+            rupees = true;
+            var walker = document.createTreeWalker(document.querySelector(".login-layout"), NodeFilter.SHOW_TEXT), node;
+            while ((node = walker.nextNode())) {
+              var text = node.nodeValue.replace(/\\$(\\d+)(?!,?\\d)/g, function (all, usd) { return prices[usd] || all; })
+                .replace("plus applicable taxes", "with GST").replace("billed in USD", "billed in rupees").replace("Billed in USD", "Billed in rupees")
+                .replace("Applicable taxes are added at checkout.", "GST is included.");
+              if (text !== node.nodeValue) node.nodeValue = text;
+            }
+          });
+        }).catch(function () {}); // the dollar price stays, and paying still works
       })();
     </script>
     ` : ""}
@@ -8715,10 +8753,6 @@ function bdOfferFor(tenant, data, plan = tenant?.pendingPlan, billingCycle = ten
   return epsAvailableFor(tenant) ? bdOfferAmount({ tenant, data, plan, billingCycle, limit: config.bdOfferLimit }) : 0;
 }
 
-// USD monthly price per plan, sold via Paddle (international card checkout).
-// Independent of the BDT bKash/Nagad pricing table — different market, different rail.
-const paddleUsdMonthly = { Starter: 30, Pro: 50, Enterprise: 100 };
-
 // X-Tagioo-Country is Cloudflare's CF-IPCountry header, passed through by
 // tagioo.com's own Nginx vhost (same pattern already used for customer sGTM
 // domains). Missing/unrecognized → "" so currencyForCountry defaults safely.
@@ -8754,9 +8788,15 @@ function paddleCatalogReady() {
 // the trial on the regular price). Fixed at $3 on every plan.
 const FOUNDING_FIRST_MONTH_USD = 3;
 
+function foundingDiscountIdsFor(country) {
+  const india = config.paddleFoundingIndiaDiscountIds;
+  return country === "IN" && Object.values(india).every(Boolean) ? india : config.paddleFoundingDiscountIds;
+}
+
 // `data` (whole DB) is needed to count founding claims; without it the
 // checkout is quoted at full price.
-function paddleCheckoutConfigFor(tenant, data = null) {
+// country: where this visitor is now; without it, where the account was made.
+function paddleCheckoutConfigFor(tenant, data = null, country = "") {
   if (requiresShopifyBilling(tenant) || epsAvailableFor(tenant)) return { enabled: false };
   const planName = tenant.pendingPlan || "";
   const priceId = config.paddlePriceIds[planName] || "";
@@ -8765,7 +8805,7 @@ function paddleCheckoutConfigFor(tenant, data = null) {
     tenant,
     tenants: data.tenants || [],
     planName,
-    discountIds: config.paddleFoundingDiscountIds,
+    discountIds: foundingDiscountIdsFor(country || tenant.country),
     limit: config.foundingOfferLimit
   }) : "";
   const foundingPriceId = foundingDiscountId ? config.paddleFoundingPriceIds[planName] || "" : "";
@@ -8788,8 +8828,8 @@ function paddleCheckoutConfigFor(tenant, data = null) {
 // workspace can't get $3 today (offer full or already used, Paddle or the no-trial
 // founding price not configured): the page then sends the visitor to /checkout,
 // which states the real price, instead of opening a more expensive overlay.
-function foundingCheckoutFor(tenant, data) {
-  const checkout = paddleCheckoutConfigFor(tenant, data);
+function foundingCheckoutFor(tenant, data, country = "") {
+  const checkout = paddleCheckoutConfigFor(tenant, data, country);
   if (!checkout.enabled || !checkout.foundingDiscountId || checkout.priceId !== config.paddleFoundingPriceIds[checkout.planName]) return null;
   return {
     env: checkout.env,
@@ -8807,12 +8847,12 @@ function foundingCheckoutFor(tenant, data) {
 // What the /founding page needs to ask Paddle for the price with the visitor's own tax,
 // before they sign up. All of it is public: the checkout shows the same IDs. Null when
 // the $3 offer is closed or not configured; the page then keeps its general tax note.
-function foundingPricePreview(data) {
+function foundingPricePreview(data, country = "") {
   if (!paddleCatalogReady()) return null;
   const plans = {};
   for (const planName of FOUNDING_PLANS) {
     const priceId = config.paddleFoundingPriceIds[planName] || "";
-    const discountId = foundingDiscountForCheckout({ tenant: {}, tenants: data.tenants || [], planName, discountIds: config.paddleFoundingDiscountIds, limit: config.foundingOfferLimit });
+    const discountId = foundingDiscountForCheckout({ tenant: {}, tenants: data.tenants || [], planName, discountIds: foundingDiscountIdsFor(country), limit: config.foundingOfferLimit });
     if (!priceId || !discountId) return null;
     plans[planName] = { priceId, discountId };
   }
@@ -8882,14 +8922,14 @@ async function markEmailVerified(tenantId, email) {
 }
 
 function billingCurrencyForTenant(tenant) {
-  if (requiresShopifyBilling(tenant) || ["paddle", "shopify"].includes(tenant?.paymentProvider)) return "USD";
+  if (requiresShopifyBilling(tenant) || ["paddle", "shopify"].includes(tenant?.paymentProvider)) return tenant?.paymentProvider === "paddle" && tenant.paddleCurrency === "INR" ? "INR" : "USD";
   if (epsAvailableFor(tenant)) return "BDT";
   if (paddleCatalogReady() && (tenant?.plan === "Free" || currencyForCountry(tenant?.country) === "USD")) return "USD";
   return "BDT";
 }
 
-async function paddleCheckoutPageConfig(tenant, data = null) {
-  const checkout = paddleCheckoutConfigFor(tenant, data);
+async function paddleCheckoutPageConfig(tenant, data = null, country = "") {
+  const checkout = paddleCheckoutConfigFor(tenant, data, country);
   if (!checkout.enabled) return checkout;
   const result = await callPaddleApi(`/prices/${checkout.priceId}`, "GET");
   const trial = result.data?.trial_period;
@@ -9737,10 +9777,12 @@ async function sweepEpsCheckouts() {
 // Idempotent on paddleTransactionId: Paddle retries webhook delivery on any
 // non-2xx response, and this must not double-activate or double-fire tracking.
 async function activatePaddleTenant(paddleEvent) {
-  return withDbLock(() => activatePaddleTenantLocked(paddleEvent));
+  const result = await withDbLock(() => activatePaddleTenantLocked(paddleEvent));
+  if (result.payment) invalidateCustomerDashboardCache(result.payment.tenantId);
+  return result;
 }
 
-async function activatePaddleTenantLocked({ tenantId, planName, amount, currency, paddleTransactionId, paddleSubscriptionId, paddleCustomerId, paddleNextBilledAt, paddleInvoiceNo, occurredAt, trialEndsAt = "", discountId = "" }) {
+async function activatePaddleTenantLocked({ tenantId, planName, amount, currency, paddleTransactionId, paddleSubscriptionId, paddleCustomerId, paddleNextBilledAt, paddleInvoiceNo, occurredAt, trialEndsAt = "", discountId = "", paymentMethod = "" }) {
   if (!tenantId && !paddleSubscriptionId && !paddleCustomerId) {
     return { ok: false, status: 400, errors: ["Paddle transaction is not linked to a Tagioo customer."] };
   }
@@ -9832,6 +9874,8 @@ async function activatePaddleTenantLocked({ tenantId, planName, amount, currency
     paddleSubscriptionId: paddleSubscriptionId || tenant.paddleSubscriptionId || "",
     paddleCustomerId: paddleCustomerId || tenant.paddleCustomerId || "",
     paddleSubscriptionStatus: isTrial ? "trialing" : "active",
+    paddleCurrency: payment.currency,
+    paddlePaymentMethod: paymentMethod || tenant.paddlePaymentMethod || "",
     paddleStateOccurredAt: occurredAt || tenant.paddleStateOccurredAt || "",
     paddleScheduledChange: null,
     paidAt: isTrial ? (tenant.paidAt || "") : now.toISOString(),
@@ -9851,7 +9895,7 @@ async function activatePaddleTenantLocked({ tenantId, planName, amount, currency
     scheduledPlanCycle: tenant.scheduledPlan === planName ? "" : (tenant.scheduledPlanCycle || ""),
     // First founding redemption wins; it counts toward the founding limit.
     foundingOffer: tenant.foundingOffer
-      || (discountId && isFoundingDiscountId(discountId, config.paddleFoundingDiscountIds)
+      || (discountId && isFoundingDiscountId(discountId, [config.paddleFoundingDiscountIds, config.paddleFoundingIndiaDiscountIds, config.paddleFoundingOldDiscountIds].flatMap(Object.values))
         ? { discountId, plan: planName, claimedAt: now.toISOString() }
         : null),
     updatedAt: now.toISOString()
@@ -9997,9 +10041,24 @@ async function callPaddleApi(path, method, body) {
   }
 }
 
-// Customer-initiated plan change for a Paddle (USD) tenant. Mirrors the BDT
+// The customer changed how they pay for a running subscription (UPI and cards are
+// billed differently, see paddleChangeBilling).
+async function savePaddlePaymentMethod(subscriptionId, method) {
+  if (!subscriptionId || !method) return;
+  await withDbLock(async () => {
+    const loaded = await readDatabase();
+    if (!loaded.available) throw new Error("Database unavailable.");
+    const tenant = (loaded.data.tenants || []).find((item) => item.paddleSubscriptionId === subscriptionId);
+    if (!tenant || tenant.paddlePaymentMethod === method) return;
+    tenant.paddlePaymentMethod = method;
+    await writeDatabase(loaded.data);
+  });
+}
+
+// Customer-initiated plan change for a Paddle tenant. Mirrors the BDT
 // flow's policy: upgrade charges the prorated difference immediately and
-// applies now; downgrade applies now with prorated credit on the next bill. The
+// applies now; downgrade applies now with prorated credit on the next bill.
+// UPI is the exception, see paddleChangeBilling. The
 // tenant's plan/limits in our DB are NOT updated here — the subscription.updated
 // webhook is the source of truth, same pattern as activatePaddleTenant.
 async function updatePaddleSubscriptionPlan(tenant, newPlanName) {
@@ -10009,11 +10068,24 @@ async function updatePaddleSubscriptionPlan(tenant, newPlanName) {
   if (!tenant.paddleSubscriptionId) return { ok: false, status: 400, errors: ["No active Paddle subscription on this account."] };
 
   const isUpgrade = planRankFor(newPlanName) > planRankFor(tenant.plan);
-  return callPaddleApi(`/subscriptions/${tenant.paddleSubscriptionId}`, "PATCH", {
+  const result = await callPaddleApi(`/subscriptions/${tenant.paddleSubscriptionId}`, "PATCH", {
     items: [{ price_id: priceId, quantity: 1 }],
-    proration_billing_mode: tenant.paddleSubscriptionStatus === "trialing" ? "do_not_bill" : isUpgrade ? "prorated_immediately" : "prorated_next_billing_period",
+    proration_billing_mode: paddleChangeBilling(tenant, isUpgrade),
     on_payment_failure: "prevent_change"
   });
+  if (!result.ok || !isUpgrade || tenant.paddlePaymentMethod !== "upi") return result;
+
+  // The next renewal is above the amount approved in the UPI app, so the bank would
+  // refuse it. Send the customer to approve the new amount.
+  await withDbLock(async () => {
+    const loaded = await readDatabase();
+    const saved = loaded.available && (loaded.data.tenants || []).find((item) => item.id === tenant.id);
+    if (!saved) return;
+    saved.upiUpgradeUntil = tenant.renewalDate || paddleRenewalDate("");
+    await writeDatabase(loaded.data);
+  });
+  const portal = await createPaddlePortalSession(tenant, true);
+  return { ok: true, upi: true, approveUrl: portal.ok ? portal.portalUrl : "" };
 }
 
 // Downgrade-to-Free for a Paddle tenant is a cancellation, not a price swap.
@@ -10026,13 +10098,15 @@ async function cancelPaddleSubscription(tenant) {
   });
 }
 
-async function createPaddlePortalSession(tenant) {
+// payment: open the customer portal on the "update payment method" form.
+async function createPaddlePortalSession(tenant, payment = false) {
   if (requiresShopifyBilling(tenant) && !shopifyHandoverPending(tenant)) return { ok: false, status: 409, errors: ["Manage Shopify workspace charges in Shopify Admin."] };
   if (!tenant.paddleCustomerId) return { ok: false, status: 400, errors: ["No Paddle customer is linked to this account."] };
   const body = tenant.paddleSubscriptionId ? { subscription_ids: [tenant.paddleSubscriptionId] } : {};
   const result = await callPaddleApi(`/customers/${tenant.paddleCustomerId}/portal-sessions`, "POST", body);
   if (!result.ok) return result;
-  const portalUrl = String(result.data?.urls?.general?.overview || "");
+  const overview = result.data?.urls?.general?.overview;
+  const portalUrl = String(payment && result.data?.urls?.subscriptions?.[0]?.update_subscription_payment_method || overview || "");
   try {
     const parsed = new URL(portalUrl);
     if (parsed.protocol !== "https:" || !/(^|\.)paddle\.com$/i.test(parsed.hostname)) throw new Error("Unexpected Paddle portal URL.");
@@ -10049,7 +10123,9 @@ async function createPaddlePortalSession(tenant) {
 // items" each time is simpler and more robust than trying to interpret
 // Paddle's scheduled_change payload shape.
 async function syncPaddleSubscriptionPlan(paddleSubscription, occurredAt) {
-  return withDbLock(() => syncPaddleSubscriptionPlanLocked(paddleSubscription, occurredAt));
+  const result = await withDbLock(() => syncPaddleSubscriptionPlanLocked(paddleSubscription, occurredAt));
+  if (result.tenant) invalidateCustomerDashboardCache(result.tenant.id); // show the new plan at once
+  return result;
 }
 
 async function syncPaddleSubscriptionPlanLocked(paddleSubscription = {}, occurredAt) {
@@ -15056,6 +15132,7 @@ async function processPaddleWebhook(payload) {
     // Updating a card creates a zero-value transaction, not a plan purchase.
     // Its items can reflect an older plan; never use it to change access.
     if (eventData.origin === "subscription_payment_method_change") {
+      await savePaddlePaymentMethod(eventData.subscription_id, paddlePaymentMethod(eventData));
       return response(200, { ignored: "subscription_payment_method_change" });
     }
     const customData = eventData.custom_data || {};
@@ -15084,6 +15161,7 @@ async function processPaddleWebhook(payload) {
       occurredAt: payload.occurred_at,
       paddleNextBilledAt: eventData.billing_period?.ends_at || "",
       paddleInvoiceNo: String(customData.invoiceNo || ""),
+      paymentMethod: paddlePaymentMethod(eventData),
       discountId: paddleDiscountIdFromEvent(eventData)
     });
     if (result.ok) invalidateOwnerDashboardCache();
@@ -15342,7 +15420,7 @@ const server = createServer(async (req, res) => {
 
     if (pathname === "/api/public/founding/price" && req.method === "GET") {
       const loaded = await readDatabaseCached();
-      const price = loaded.available ? foundingPricePreview(loaded.data) : null;
+      const price = loaded.available ? foundingPricePreview(loaded.data, detectCountryCode(req)) : null;
       jsonResponse(res, 200, price || {});
       return;
     }
@@ -15353,7 +15431,7 @@ const server = createServer(async (req, res) => {
       if (!checkRateLimit(req, "founding-problem", 30, 60 * 60 * 1000)) { jsonResponse(res, 429, { error: "Too many attempts." }); return; }
       const body = await readJson(req, 512).catch(() => ({}));
       if (["failed", "closed"].includes(body.kind)) {
-        recordPaymentProblem(session.tenantId, body.kind, ["paypal", "card"].includes(body.method) ? body.method : "").catch((error) => console.error(`[payment-problem] ${error.message}`));
+        recordPaymentProblem(session.tenantId, body.kind, ["paypal", "card", "upi"].includes(body.method) ? body.method : "").catch((error) => console.error(`[payment-problem] ${error.message}`));
       }
       jsonResponse(res, 200, { ok: true });
       return;
@@ -15421,7 +15499,7 @@ const server = createServer(async (req, res) => {
       const tenant = (loaded.data?.tenants || []).find((item) => item.id === result.account.tenantId);
       const account = { username: result.account.username, role: "customer", tenantId: result.account.tenantId, accountId: result.account.id };
       res.setHeader("set-cookie", `sgtm_session=${makeSessionCookie(account)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`);
-      jsonResponse(res, 201, { eventId, userId: result.account.tenantId, capiDirect: tagiooCapiDirect(), checkout: tenant ? foundingCheckoutFor(tenant, loaded.data) : null, eps: Boolean(tenant && bdOfferFor(tenant, loaded.data)) });
+      jsonResponse(res, 201, { eventId, userId: result.account.tenantId, capiDirect: tagiooCapiDirect(), checkout: tenant ? foundingCheckoutFor(tenant, loaded.data, detectCountryCode(req)) : null, eps: Boolean(tenant && bdOfferFor(tenant, loaded.data)) });
       return;
     }
 
@@ -15449,7 +15527,7 @@ const server = createServer(async (req, res) => {
         loaded = await readDatabase();
         tenant = (loaded.data.tenants || []).find((item) => item.id === session.tenantId);
       }
-      jsonResponse(res, 200, { active: false, email: tenant.email, platform: tenant.signupPlatform || "", userId: tenant.id, capiDirect: tagiooCapiDirect(), checkout: foundingCheckoutFor(tenant, loaded.data), eps: Boolean(bdOfferFor(tenant, loaded.data)), cycle: tenant.pendingBillingCycle || "monthly" });
+      jsonResponse(res, 200, { active: false, email: tenant.email, platform: tenant.signupPlatform || "", userId: tenant.id, capiDirect: tagiooCapiDirect(), checkout: foundingCheckoutFor(tenant, loaded.data, detectCountryCode(req)), eps: Boolean(bdOfferFor(tenant, loaded.data)), cycle: tenant.pendingBillingCycle || "monthly" });
       return;
     }
 
@@ -15923,7 +16001,7 @@ const server = createServer(async (req, res) => {
       const tenant = loaded.available ? (loaded.data.tenants || []).find((t) => t.id === session.tenantId) : null;
       // Nothing to pay for (free, already claimed, or already active) → dashboard.
       if (!tenant || !checkoutRequired(tenant, loaded.data)) { redirect(res, "/"); return; }
-      htmlResponse(res, 200, checkoutPage({ instructions: paymentInstructionsFor(tenant, loaded.data), paddle: await paddleCheckoutPageConfig(tenant, loaded.data) }));
+      htmlResponse(res, 200, checkoutPage({ instructions: paymentInstructionsFor(tenant, loaded.data), paddle: await paddleCheckoutPageConfig(tenant, loaded.data, detectCountryCode(req)) }));
       return;
     }
 
@@ -15988,7 +16066,7 @@ const server = createServer(async (req, res) => {
       if (!tenant || !checkoutRequired(tenant, loaded.data)) { redirect(res, "/#billing"); return; }
       htmlResponse(res, result.status || 400, checkoutPage({
         instructions: paymentInstructionsFor(tenant, loaded.data),
-        paddle: await paddleCheckoutPageConfig(tenant, loaded.data),
+        paddle: await paddleCheckoutPageConfig(tenant, loaded.data, detectCountryCode(req)),
         error: result.errors.join(" ")
       }));
       return;
@@ -16015,7 +16093,7 @@ const server = createServer(async (req, res) => {
       if (!tenant || !checkoutRequired(tenant, loaded.data)) { redirect(res, "/"); return; }
       htmlResponse(res, 400, checkoutPage({
         instructions: paymentInstructionsFor(tenant, loaded.data),
-        paddle: await paddleCheckoutPageConfig(tenant, loaded.data),
+        paddle: await paddleCheckoutPageConfig(tenant, loaded.data, detectCountryCode(req)),
         error: (result.errors || ["Payment submission failed."]).join(" "),
         values
       }));
@@ -17249,7 +17327,7 @@ const server = createServer(async (req, res) => {
       const result = planName === "Free"
         ? await cancelPaddleSubscription(tenant)
         : await updatePaddleSubscriptionPlan(tenant, planName);
-      jsonResponse(res, result.ok ? 202 : (result.status || 400), result.ok ? { accepted: true } : { errors: result.errors });
+      jsonResponse(res, result.ok ? 202 : (result.status || 400), result.ok ? { accepted: true, ...(result.upi ? { upi: true, approveUrl: result.approveUrl } : {}) } : { errors: result.errors });
       return;
     }
 

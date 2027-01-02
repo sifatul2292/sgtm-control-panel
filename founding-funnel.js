@@ -71,16 +71,17 @@ export function paddleLinkTransaction(value) {
   return /^txn_[a-z0-9]{20,40}$/.test(String(value || "")) ? String(value) : "";
 }
 
-// The owner's own email for a refused payment. method: "paypal", "card" or "" (unknown).
+// The owner's own email for a refused payment. method: "paypal", "upi", "card" or "" (unknown).
 // It asks only for the contact details the customer has not given yet.
-export function paymentRefusedEmail({ method = "", phone = "", store = "" } = {}) {
+export function paymentRefusedEmail({ method = "", phone = "", store = "", country = "" } = {}) {
+  const name = { paypal: "PayPal", upi: "UPI" }[method] || "";
   const missing = [!phone && "your WhatsApp number", !store && "your store link"].filter(Boolean).join(" and ").replace(" and your ", " and ");
   return {
-    subject: method === "paypal" ? "Your PayPal payment didn't go through" : "Your Tagioo payment didn't go through",
+    subject: `Your ${name || "Tagioo"} payment didn't go through`,
     text: [
       "Hi, this is Sif from Tagioo.",
-      `I saw your ${method === "paypal" ? "PayPal " : ""}payment didn't go through. Your bank refused it, and you were not charged.`,
-      `${method === "card" ? "Another card or PayPal may work" : "A Visa or Mastercard may work"}: sign in at https://tagioo.com/login and pay there.`,
+      `I saw your ${name ? `${name} ` : ""}payment didn't go through. Your bank refused it, and you were not charged.`,
+      `${method === "card" ? `Another card or ${country === "IN" ? "UPI" : "PayPal"} may work` : "A Visa or Mastercard may work"}: sign in at https://tagioo.com/login and pay there.`,
       `Or ${missing ? `reply with ${missing}` : "just reply to this email"}, and I'll help you and set up your tracking for free.`,
       "Sif\nFounder, Tagioo"
     ].join("\n\n")

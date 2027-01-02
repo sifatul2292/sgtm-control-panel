@@ -308,3 +308,4 @@ html[data-theme="dark"] .ba .seg::before { background: #6b6b75; }
 @media (max-width: 350px) {
   .fo-plan b { font-size: .92rem; }
 }
+@media (max-width:480px){[data-rupees] .fo-plan-box small{font-size:12.5px;letter-spacing:-.02em}}

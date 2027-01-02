@@ -45,6 +45,37 @@ export function paddleRenewalDate(value, now = Date.now()) {
   return new Date(now + 30 * 86400000).toISOString();
 }
 
+// Monthly price per plan. Paddle charges dollars everywhere except India, where
+// each plan has a rupee price of its own, because UPI needs one. Rupee prices include
+// 18% GST; Paddle holds them without it and adds it back.
+export const paddleUsdMonthly = { Starter: 30, Pro: 50, Enterprise: 100 };
+export const paddleInrMonthly = { Starter: 3299, Pro: 5499, Enterprise: 10999 };
+export const INDIA_GST = 0.18;
+// UPI refuses a subscription payment above this, tax included.
+export const UPI_MAX_INR = 15000;
+
+export function paddleMonthlyPrice(planName, currency = "USD") {
+  return (currency === "INR" ? paddleInrMonthly : paddleUsdMonthly)[planName] || 0;
+}
+
+// "upi", "card", "paypal"… from a transaction event, or "" when it names none.
+export function paddlePaymentMethod(eventData = {}) {
+  const payments = eventData.payments || [];
+  const paid = payments.find((payment) => payment.status === "captured") || payments[0];
+  return String(paid?.method_details?.type || "");
+}
+
+// How a plan change is billed. A UPI customer approved one exact monthly amount, and
+// Paddle can't take anything beside it: an immediate charge fails, and the difference on
+// the next bill would go over the approved amount. So a UPI upgrade starts now, costs
+// nothing extra this month, and the customer approves the new amount once. Going back
+// down in that same month gives no credit for the difference that was never paid.
+export function paddleChangeBilling(tenant, isUpgrade, now = Date.now()) {
+  if (tenant.paddleSubscriptionStatus === "trialing") return "do_not_bill";
+  if (isUpgrade) return tenant.paddlePaymentMethod === "upi" ? "do_not_bill" : "prorated_immediately";
+  return Date.parse(tenant.upiUpgradeUntil || "") > now ? "do_not_bill" : "prorated_next_billing_period";
+}
+
 // Which workspace a Paddle payment belongs to, strongest link first. One Paddle
 // customer can pay for several workspaces, so the customer ID alone only decides
 // when the event names no workspace.
@@ -85,7 +116,7 @@ export function paddleEventIsStale(tenant, subscriptionId, occurredAt) {
 }
 
 // Founding offer: $3 first month on any plan for the first N stores. Each plan
-// has its own Paddle discount (flat, one-time, restricted to that plan's price).
+// has its own Paddle discount (percentage, one-time, restricted to that plan's prices).
 // Paddle carries a one-time discount past the free trial onto the first charge.
 export function paddleDiscountIdFromEvent(eventData = {}) {
   return String(eventData.discount?.id || eventData.discount_id || "");

@@ -43,11 +43,13 @@ test("card-update transactions do not activate plans or create purchase invoices
   const source = readFileSync(new URL("./server.js", import.meta.url), "utf8");
   const start = source.indexOf('  if (eventType === "transaction.completed")');
   const handler = source.slice(start, source.indexOf('  if (eventType === "subscription.canceled"', start));
-  let activations = 0;
+  let activations = 0, saved = [];
   let response;
   const context = vm.createContext({
     config: { paddlePriceIds: {} },
     paddlePlanNameFromItems: () => "Starter", paddleDiscountIdFromEvent, paddleAllPriceIds: () => ({}),
+    paddlePaymentMethod: paddleBilling.paddlePaymentMethod,
+    savePaddlePaymentMethod: async (...args) => { saved.push(args); },
     activatePaddleTenant: async () => { activations += 1; return { ok: true }; },
     invalidateOwnerDashboardCache() {},
     response: (status, body) => { response = { status, body }; return response; },
@@ -56,8 +58,9 @@ test("card-update transactions do not activate plans or create purchase invoices
     const eventType = "transaction.completed", payload = {};
     ${handler}
   }`, context);
-  await context.handle({ origin: "subscription_payment_method_change" });
+  await context.handle({ origin: "subscription_payment_method_change", subscription_id: "sub_1", payments: [{ status: "captured", method_details: { type: "card" } }] });
   assert.equal(activations, 0);
+  assert.deepEqual(saved, [["sub_1", "card"]]);
   assert.equal(response.status, 200);
   assert.equal(response.body.ignored, "subscription_payment_method_change");
   // A real checkout discounted to zero still counts; don't filter by amount.
@@ -141,7 +144,7 @@ test("Paddle plan changes use supported proration fields", async () => {
   const start = source.indexOf("async function updatePaddleSubscriptionPlan(");
   let request;
   const context = vm.createContext({
-    requiresShopifyBilling,
+    requiresShopifyBilling, paddleChangeBilling: paddleBilling.paddleChangeBilling,
     config: { paddlePriceIds: { Starter: "pri_starter", Pro: "pri_pro" } },
     planRankFor: (name) => name === "Pro" ? 2 : 1,
     callPaddleApi: async (_path, _method, body) => { request = body; return { ok: true }; },

@@ -150,6 +150,37 @@ Living status doc. Update after meaningful progress. Last updated: 2027-01-01.
 - 2026-12-10 optional Shopify web GTM container RELEASED: app v9 + container release-33fbfcd + panel 9a85af6 wording. Untested on a store yet. Theme app embed loads web GTM on storefront, app pixel keeps checkout; pixel skips storefront events only while embed cookie tagioo_wgtm is set. Panel: Shopify app card wording only.
 - 2026-12-09 deployed to test store: panel VPS 6180b42 with ORDER_RECOVERY_DEDUP_TENANTS=test-app-dec-6; Shopify app image release-3db246c. Pixel v6 (%20 titles) + v7 (_fbp, _fbc, hashed customer fields) + v8 (gclid/ttclid kept to purchase) released; VPS app repo still needs cherry-pick ee80b32. Next: test order on vaeyoo.com → expect 1 Meta server Purchase, recoverySkipReason=pixel_purchase_seen; then set tenants to *.
 
+## 2027-01-02: India: rupee prices and UPI (branch feat/india-upi) — owner said go live 2027-01-02
+
+- India pays ₹299 the first month, then ₹3,299 / ₹5,499 / ₹10,999 a month, GST included (`paddleInrMonthly`; app.js
+  repeats the list, a test compares them). Paddle holds ₹2,795.76 / ₹4,660.17 / ₹9,321.19 and adds 18%.
+- Paddle shows UPI only for rupee prices to an Indian address, max ₹15,000 a payment with tax. Dollar discounts fail
+  on rupee prices (`transaction_invalid_discount_currency`), so founding discounts are percentages: 90/94/97 abroad,
+  90.937/94.563/97.282 for India (three decimals is Paddle's limit: it charges ₹298.95 to ₹298.99, the pages say ₹299).
+  The server picks India's by Cloudflare's country header (`foundingDiscountIdsFor`), only when all three are in .env.
+- Order that keeps checkout working: code, discounts, .env lines + restart, rupee prices, UPI on. Either by hand in the
+  dashboard or with `scripts/paddle-setup.mjs` (its key needs price and discount write). `PADDLE_FOUNDING_DISCOUNT_OLD`
+  keeps old founding stores counted.
+- /founding and /checkout ask Paddle for the visitor's price. Rupees back means every price on the page is in rupees,
+  Stape's too (rounded at ₹94, with a note). Any other answer keeps the dollar page. Payment never depends on it.
+- UPI upgrade: `do_not_bill`, new plan at once, no extra charge this month, customer is sent to Paddle's portal to
+  approve the new amount. Without that approval the next renewal fails (past_due) and Paddle asks them. A downgrade in
+  the same month gives no credit. Method comes from the signed webhook (`tenant.paddlePaymentMethod`, `paddleCurrency`).
+- Slow UPI confirmation: both pages keep checking for 15 minutes and say not to pay again. past_due keeps the plan on.
+- Also fixed for every country: the customer dashboard showed the old plan on the first view after a Paddle payment.
+- PROVEN in Paddle's sandbox on 2027-01-02, from our own /founding page with the visitor's country set to India: rupees
+  and UPI appear, other countries keep dollars with the same discount; ₹282 first month (the price planned then) paid with UPI, captured in about
+  30 s, next payment ₹2,820; the real `transaction.completed` turned the plan on (`method_details.type` = `upi`);
+  upgrade to ₹4,700 with "do not charge now", approved with UPI on the portal's update-payment-method link; that
+  approval's ₹0 `transaction.completed` (origin `subscription_payment_method_change`, still `planName: Starter`) leaves
+  the customer on Pro; a refused UPI payment fires `checkout.payment.failed` and our email plus the owner alert.
+- NOT proven: a real renewal by UPI, the upgrade API call from our server (sandbox API key expired 2026-11-12; the change
+  was made in the dashboard instead), `paddle-setup.mjs` against real Paddle, and a real bank in India.
+- The sandbox counts GST inside the price (`tax_mode: location`); live prices are `external`, so live adds 18% on top.
+  Sandbox leftovers: two "India UPI test" prices, one 90% discount, UPI on, one test subscription.
+  Cache versions: app.js 158, founding-checkout.js 11, founding.js 17, founding.css 28.
+- The live Paddle API key expires 2027-01-10: plan changes, cancelling and the billing portal need a new one in .env.
+
 ## 2026-12-18 — TikTok export fixes from the Amolbooks review — DEPLOYED to panel VPS (931c57f, pushed)
 
 - DEPLOYED 2026-12-17 20:29–20:31 UTC (owner asked) via Hostinger web console: anchored script (server.js 30 edits +9936 B, index.html 2 edits +842 B; both files checked before either is written; proved locally on 563545a → exact 931c57f and on the drifted working tree; dup anchor → nothing written), fetched from throwaway GitHub branch deploy/tiktok-amolbooks (sha256 091c67a1…, deleted after). VPS commit fc6ec52 on feat/saas-phase1-payments (was d1809a8). 4 test files checked out from 931c57f (were identical to 563545a).
@@ -267,7 +298,7 @@ Replaces the 2026-12-07 owner overview (owner said it "doesn't make any sense").
 
 - Flow: 3-day free trial → $3 first month → normal price. Any plan. First 25 stores (`FOUNDING_OFFER_LIMIT`, default 25).
 - One Paddle discount per plan: flat USD (price minus $3), `recur:false` (Paddle carries a one-time discount past the trial onto the first charge), `restrict_to` that plan's price, `usage_limit` 25 as a backstop.
-  Create with `node --env-file=.env scripts/paddle-founding-discounts.mjs` (dry run) then `--apply`; it prints `PADDLE_FOUNDING_DISCOUNT_STARTER/PRO/ENTERPRISE` lines for .env. Idempotent (reuses discounts tagged `custom_data.tagioo=founding`).
+  Create with `node --env-file=.env scripts/paddle-setup.mjs` (dry run) then `--apply`; it prints `PADDLE_FOUNDING_DISCOUNT_STARTER/PRO/ENTERPRISE` lines for .env. Idempotent (reuses discounts tagged `custom_data.tagioo=founding`).
 - Server: `paddleCheckoutConfigFor(tenant, data)` adds `foundingDiscountId` when the env id is set, spots remain, and the tenant has no `foundingOffer`/`paddleSubscriptionId`/`lastPaddleSubscriptionId`. Checkout passes `discountId` + `settings.allowDiscountRemoval:false` to Paddle.js and shows "$3 first month, then $X/month".
   Webhook (`subscription.trialing` `data.discount.id`, `transaction.completed` `data.discount_id`) sets `tenant.foundingOffer {discountId, plan, claimedAt}`; that count closes the offer. A trial that cancels still counts.
 - No env ids → checkout runs at full price exactly as before (safe to deploy before creating discounts).

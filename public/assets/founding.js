@@ -26,6 +26,12 @@
     if (ORDERS[i].note) ORDERS[i].note = i === 1 ? "অ্যাড ব্লকার চালু" : "পেজ বন্ধ করে দিয়েছে";
   });
   var NUMBERS = { before: { meta: 94, gap: "22%", lost: "$1,274" }, after: { meta: 118, gap: "2%", lost: "$98" } };
+  function useRupees() { // /founding in India
+    ["₹1,500", "₹3,600", "₹990", "₹2,600", "₹1,950"].forEach(function (value, i) { ORDERS[i].value = value; });
+    NUMBERS.before.lost = "₹39,000";
+    NUMBERS.after.lost = "₹3,000";
+  }
+  if (document.documentElement.hasAttribute("data-rupees")) useRupees();
   var LABELS = {
     before: "Example with browser pixels: five orders leave your store. Ad blockers and closed tabs stop some, so Meta Ads, Google Ads, TikTok Ads and GA4 each receive four of five.",
     after: "Example with Tagioo: the same five orders go through your Tagioo server. Meta Ads, Google Ads, TikTok Ads and GA4 each receive all five."
@@ -223,6 +229,11 @@
   }
 
   // ── Start ─────────────────────────────────────────────
+  document.addEventListener("tagioo:rupees", function () {
+    useRupees();
+    if (lostEl) lostEl.textContent = NUMBERS[mode()].lost;
+    render(t);
+  });
   flow.setAttribute("aria-label", LABELS[mode()]);
   measure();
   function redraw() { measure(); render(t); }

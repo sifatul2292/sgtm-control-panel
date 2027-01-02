@@ -130,6 +130,10 @@ test("the refused payment email names the method and asks only for what is missi
   const card = paymentRefusedEmail({ method: "card", phone: "+27821234567", store: "a.co.za" }).text;
   assert.match(card, /your payment didn't go through[\s\S]*Another card or PayPal may work[\s\S]*Or just reply to this email, and/);
   assert.match(paymentRefusedEmail({ store: "a.co.za" }).text, /reply with your WhatsApp number, and/);
+  const upi = paymentRefusedEmail({ method: "upi", country: "IN" });
+  assert.equal(upi.subject, "Your UPI payment didn't go through");
+  assert.match(upi.text, /your UPI payment didn't go through[\s\S]*A Visa or Mastercard may work/);
+  assert.match(paymentRefusedEmail({ method: "card", country: "IN" }).text, /Another card or UPI may work/);
 });
 
 test("the owner hears once about website sign-ups, 30 minutes to 2 days old", () => {

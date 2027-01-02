@@ -5487,17 +5487,25 @@ function planFeatureList(features) {
   return `<ul class="subscription-feature-list">${features.map((feature) => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>`;
 }
 
-// currency: "USD" for Shopify/Paddle tenants, "BDT" for bKash/Nagad.
-// A USD tenant is always monthly, so
+// currency: "USD" for Shopify/Paddle tenants, "INR" for Paddle customers paying in
+// rupees, "BDT" for bKash/Nagad. A USD or INR tenant is always monthly, so
 // callers pass billingCycles[0] for them regardless of selectedCycle.
+// Rupee prices include GST; paddleInrMonthly in paddle-billing.js has the same list.
+function paddleMonthly(plan, currency) {
+  return currency === "INR" ? ({ 30: 3299, 50: 5499, 100: 10999 }[plan.usdMonthly] || 0) : plan.usdMonthly;
+}
+
 function formatPlanPrice(plan, currency = "BDT") {
   if (plan.price === "Free") return "Free";
-  return currency === "USD" ? `$${plan.usdMonthly}` : plan.price;
+  return currency === "BDT" ? plan.price : invoiceMoney(paddleMonthly(plan, currency), currency);
 }
 
 function cyclePrice(plan, cycle, currency = "BDT") {
   if (plan.price === "Free") return { total: 0, monthly: 0, original: 0, saved: 0 };
-  if (currency === "USD") return { total: plan.usdMonthly, monthly: plan.usdMonthly, original: plan.usdMonthly, saved: 0 };
+  if (currency !== "BDT") {
+    const price = paddleMonthly(plan, currency);
+    return { total: price, monthly: price, original: price, saved: 0 };
+  }
   const monthly = Number(String(plan.price).replace(/[^\d]/g, ""));
   const original = monthly * cycle.months;
   const total = Math.round(original * (1 - cycle.discount));
@@ -5507,7 +5515,7 @@ function cyclePrice(plan, cycle, currency = "BDT") {
 function formatCyclePrice(plan, cycle, currency = "BDT") {
   if (plan.price === "Free") return "Free";
   const { total, monthly } = cyclePrice(plan, cycle, currency);
-  if (currency === "USD") return `$${monthly}`;
+  if (currency !== "BDT") return invoiceMoney(monthly, currency);
   if (cycle.months === 1) return `৳${monthly.toLocaleString()}`;
   return `৳${total.toLocaleString()}`;
 }
@@ -5550,7 +5558,7 @@ function renderBilling(data) {
     heroCard.innerHTML = `
       <div class="bhc-left">
         <span class="bhc-badge">${escapeHtml(activePlanName)}</span>
-        <strong class="bhc-price">${formatPlanPrice(activePlan, currency)}<small>/month</small></strong>
+        <strong class="bhc-price">${formatPlanPrice(activePlan, currency)}<small>/month${currency === "INR" ? ", GST included" : ""}</small></strong>
         <span class="bhc-metric">${activePlan.requests.toLocaleString()} events/month</span>
       </div>
       <div class="bhc-right">
@@ -5595,11 +5603,11 @@ function renderPlanCards(activePlanName, currency = "BDT", billingProvider = "",
   const activeRank = planRank[activePlanName] ?? 0;
   // Paddle has no multi-month cycle — a USD tenant is always monthly, and the
   // 3/6/12-month toggle (BDT-only discounts) doesn't apply to them.
-  const cycle = currency === "USD" ? billingCycles[0] : selectedCycle;
+  const cycle = currency !== "BDT" ? billingCycles[0] : selectedCycle;
   const planGradientClass = { Starter: "card-starter", Pro: "card-pro", Enterprise: "card-enterprise" };
   const cycleLabel = cycle.months === 1 ? "/ month" : `/ ${cycle.months} months`;
 
-  const toggle = currency === "USD" ? "" : `<div class="billing-cycle-toggle">${billingCycles.filter((c) => !c.hidden).map((c) => `<button class="bct-btn ${c.id === cycle.id ? "is-active" : ""}" type="button" data-cycle="${c.id}">${escapeHtml(c.label)}${c.discount ? ` <span class="bct-save">-${Math.round(c.discount * 100)}%</span>` : ""}</button>`).join("")}</div>`;
+  const toggle = currency !== "BDT" ? "" : `<div class="billing-cycle-toggle">${billingCycles.filter((c) => !c.hidden).map((c) => `<button class="bct-btn ${c.id === cycle.id ? "is-active" : ""}" type="button" data-cycle="${c.id}">${escapeHtml(c.label)}${c.discount ? ` <span class="bct-save">-${Math.round(c.discount * 100)}%</span>` : ""}</button>`).join("")}</div>`;
 
   const cards = subscriptionPlans
     .filter((plan) => plan.name !== "Free")
@@ -5608,7 +5616,7 @@ function renderPlanCards(activePlanName, currency = "BDT", billingProvider = "",
       const cardRank = planRank[plan.name] ?? 0;
       const btnLabel = isCurrent ? "Active" : cardRank > activeRank ? "Upgrade" : "Downgrade";
       const cp = cyclePrice(plan, cycle, currency);
-      const priceDisplay = currency === "USD" ? `$${cp.monthly}`
+      const priceDisplay = currency !== "BDT" ? invoiceMoney(cp.monthly, currency)
         : cycle.months === 1 ? `৳${cp.monthly.toLocaleString()}`
         : `৳${cp.total.toLocaleString()}`;
       const perMonthNote = currency === "BDT" && cycle.months > 1
@@ -5620,7 +5628,7 @@ function renderPlanCards(activePlanName, currency = "BDT", billingProvider = "",
         <div class="spc-header">
           <span class="spc-name">${escapeHtml(plan.name)}</span>
           ${isCurrent ? `<span class="spc-active-badge">ACTIVE</span>` : ""}
-          <strong class="spc-price">${priceDisplay}<small> ${cycleLabel}</small></strong>
+          <strong class="spc-price">${priceDisplay}<small> ${cycleLabel}${currency === "INR" ? ", GST included" : ""}</small></strong>
           ${perMonthNote}${savedNote}
           <span class="spc-metric">${plan.requests.toLocaleString()} events/month</span>
         </div>
@@ -5720,6 +5728,16 @@ async function selectPaddleSubscriptionPlan(planName) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error((result.errors || [result.error || "Plan update failed."]).join(" "));
+    if (result.upi) {
+      // Paddle can only collect the new price after the customer approves it in the UPI app.
+      if (!result.approveUrl) window.alert("Your plan is upgraded, with nothing extra to pay this month. UPI needs your approval for the new amount before your next renewal: open Manage subscription and update your payment method.");
+      else if (window.confirm("Your plan is upgraded, with nothing extra to pay this month. UPI needs your approval for the new amount before your next renewal. Approve it now?")) {
+        window.location.assign(result.approveUrl);
+        return;
+      }
+      setTimeout(() => loadDashboard(), 3000);
+      return;
+    }
     window.alert(isUpgrade
       ? "Upgrading — Paddle is charging the prorated difference now. This page will update in a few seconds."
       : (planName === "Free"
@@ -5794,8 +5812,8 @@ async function loadBillingPayment() {
 // Billing history. Confirmed payments are paid invoices; pending claims show as
 // awaiting verification. Each row opens a clean printable invoice.
 function invoiceMoney(amount, currency = "BDT") {
-  const prefix = currency === "USD" ? "$" : "৳";
-  return `${prefix}${Number(amount || 0).toLocaleString()}`;
+  const prefix = { USD: "$", INR: "₹" }[currency] || "৳";
+  return `${prefix}${Number(amount || 0).toLocaleString(currency === "INR" ? "en-IN" : undefined)}`;
 }
 
 function renderInvoices(billing) {
