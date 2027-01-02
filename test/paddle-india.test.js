@@ -40,6 +40,8 @@ test("setting the rupee price keeps other countries and changes nothing twice", 
     { country_codes: ["IN"], unit_price: { amount: "279576", currency_code: "INR" } }
   ]);
   assert.equal(indiaOverrides("Starter", next), null);
+  // The live trial prices include tax.
+  assert.equal(indiaOverrides("Starter", [], "account_setting")[0].unit_price.amount, "329900");
 });
 
 test("UPI plan changes never ask Paddle for a charge outside the approved amount", () => {

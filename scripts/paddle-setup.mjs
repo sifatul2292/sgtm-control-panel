@@ -30,9 +30,10 @@ export function percentOffIndia(monthlyInr) {
   return String(Math.ceil((1 - FIRST_MONTH_INR / monthlyInr) * 1e5) / 1e3);
 }
 
-// What Paddle holds for India, in paisa: the price without GST.
-export function indiaPaisa(plan) {
-  return Math.round(paddleInrMonthly[plan] * 100 / (1 + INDIA_GST));
+// What Paddle holds for India, in paisa. With tax mode "external" (the live founding
+// prices) Paddle adds GST, so it is the price without GST; any other mode includes GST.
+export function indiaPaisa(plan, taxMode = "external") {
+  return Math.round(paddleInrMonthly[plan] * 100 / (taxMode === "external" ? 1 + INDIA_GST : 1));
 }
 
 export function foundingDiscountBody(plan, priceIds, limit, india = false) {
@@ -51,8 +52,8 @@ export function foundingDiscountBody(plan, priceIds, limit, india = false) {
 
 // The price's country list with India set to rupees. Other countries stay as they are.
 // Null when India is already right.
-export function indiaOverrides(plan, overrides = []) {
-  const amount = String(indiaPaisa(plan));
+export function indiaOverrides(plan, overrides = [], taxMode = "external") {
+  const amount = String(indiaPaisa(plan, taxMode));
   const india = overrides.find((item) => item.country_codes?.includes("IN"));
   if (india?.country_codes.length === 1 && india.unit_price?.amount === amount && india.unit_price?.currency_code === "INR") return null;
   const others = overrides
@@ -102,6 +103,9 @@ async function main() {
     for (const discount of list.data || []) {
       const { tagioo, plan } = discount.custom_data || {};
       if ([TAG, TAG_INDIA].includes(tagioo) && plan && discount.type === "percentage") existing[`${tagioo}:${plan}`] ||= discount.id;
+      // Made by hand in the dashboard: no custom_data, but the website already uses it.
+      const used = discount.type === "percentage" && offers.find((offer) => offer.configured === discount.id);
+      if (used) existing[used.key] = discount.id;
     }
     if (!list.meta?.pagination?.has_more || !list.data?.length) break;
     after = list.data.at(-1).id;
@@ -131,7 +135,7 @@ async function main() {
       if (inr > UPI_MAX_INR) throw new Error(`${plan}: ₹${inr} is above the UPI limit of ₹${UPI_MAX_INR}.`);
       for (const id of [regular[plan], founding[plan]].filter(Boolean)) {
         const price = (await paddle(`/prices/${id}`)).data;
-        const overrides = indiaOverrides(plan, price.unit_price_overrides || []);
+        const overrides = indiaOverrides(plan, price.unit_price_overrides || [], price.tax_mode);
         if (!overrides) { console.log(`${plan}: ${id} is already ₹${inr} in India`); continue; }
         if (!apply) { console.log(`${plan}: would set ${id} to ₹${inr} a month in India`); continue; }
         if (!switched) { console.log(`${plan}: ${id} not changed yet`); continue; }

@@ -168,6 +168,11 @@ Living status doc. Update after meaningful progress. Last updated: 2027-01-01.
   the same month gives no credit. Method comes from the signed webhook (`tenant.paddlePaymentMethod`, `paddleCurrency`).
 - Slow UPI confirmation: both pages keep checking for 15 minutes and say not to pay again. past_due keeps the plan on.
 - Also fixed for every country: the customer dashboard showed the old plan on the first view after a Paddle payment.
+- LIVE since 2027-01-02: code deployed (docs/deploy-2027-01-02/panel.sh, BASE 44187c1), six discounts made by hand in
+  the live dashboard (25 uses each), rupee prices on all six live prices, UPI on. Live founding prices have tax mode
+  external, so they hold the amount before GST; the trial prices include tax, so they hold 3299 / 5499 / 10999.
+  Checked with live PricePreview: India ₹298.95 to ₹298.99 then full price, upi + card; ZA, GB, US unchanged.
+  Undo: remove India from the six prices, or `panel.sh rollback` and /root/env-before-india-20270102 on the VPS.
 - PROVEN in Paddle's sandbox on 2027-01-02, from our own /founding page with the visitor's country set to India: rupees
   and UPI appear, other countries keep dollars with the same discount; ₹282 first month (the price planned then) paid with UPI, captured in about
   30 s, next payment ₹2,820; the real `transaction.completed` turned the plan on (`method_details.type` = `upi`);
