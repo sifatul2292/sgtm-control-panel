@@ -4536,11 +4536,11 @@ function epsReturnPage(state, refreshUrl = "", bookingUrl = "", withSetup = fals
     <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />${bookingUrl ? `
-    <link rel="stylesheet" href="/assets/founding-bd.css?v=12" />` : ""}
+    <link rel="stylesheet" href="/assets/founding-bd.css?v=13" />` : ""}
   </head>
   <body class="login-body">
     <!-- site-header:step -->
-    <div class="login-layout">
+    <div class="login-layout" style="grid-template-columns:minmax(0,600px);justify-content:center;min-height:0;padding-block:40px">
       <main class="login-form-panel su-form-panel" id="main">
         <div class="login-form-wrap su-form-wrap">
           <div class="lf-header" role="status">

@@ -242,6 +242,10 @@ export function openEpsCheckouts(dataDir) {
       return db.prepare("SELECT * FROM eps_checkouts WHERE tenant_id=? AND kind=? AND status='open' AND created_at>? ORDER BY created_at DESC LIMIT 3")
         .all(tenantId, kind, now - EPS_WATCH_MS).map(toCheckout);
     },
+    // Every unpaid checkout still being watched, newest first (scripts/eps-keys.mjs).
+    recent(now = Date.now()) {
+      return db.prepare("SELECT * FROM eps_checkouts WHERE status='open' AND created_at>? ORDER BY created_at DESC").all(now - EPS_WATCH_MS).map(toCheckout);
+    },
     due(now = Date.now()) {
       return db.prepare("SELECT * FROM eps_checkouts WHERE status='open' AND due_at<=? ORDER BY due_at LIMIT 10").all(now).map(toCheckout);
     },
