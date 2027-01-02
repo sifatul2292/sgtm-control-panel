@@ -99,9 +99,9 @@ verify(){
   curl -s -m 5 "$URL/assets/founding-checkout.js?v=12" | grep -q 'function askAccount' || { echo "founding-checkout.js"; return 1; }
   for p in founding foundingbd; do curl -s -m 5 "$URL/$p" | grep -q 'founding-checkout.js?v=12' || { echo "form version on /$p"; return 1; }; done
   [ "$(code "$URL/assets/founding.css?v=29")" = 200 ] || { echo "founding.css"; return 1; }
-  # app.js is served only after signing in, so the installed file is checked.
+  # app.js and styles.css are served only after signing in, so the installed files are checked.
   grep -q 'function renderPasswordPanel' public/app.js && [ "$(code "$URL/app.js?v=160")" = 302 ] || { echo "app.js"; return 1; }
-  curl -s -m 5 "$URL/styles.css?v=89" | grep -q 'account-password-link' || { echo "styles.css"; return 1; }
+  grep -q 'account-password-link' public/styles.css && [ "$(code "$URL/styles.css?v=89")" = 302 ] || { echo "styles.css"; return 1; }
   # Without a session no password link is sent and nobody can be deleted.
   [ "$(code -X POST -H "origin: $URL" -H 'content-type: application/json' -d '{}' "$URL/api/customer/me/password-link")" = 401 ] || { echo "password link without a session"; return 1; }
   case "$(code -X DELETE "$URL/api/admin/customers/no-such-customer")" in 401|403) ;; *) echo "delete without a session"; return 1;; esac
