@@ -9178,10 +9178,10 @@ async function createShopifyAppWorkspace(input) {
     if (!result.ok) {
       return { ok: false, status: 400, errors: [`Tagioo could not create a login for ${email}. Create a Tagioo account, then use Sign in to link it to this store.`] };
     }
-    const tenant = data.tenants.find((entry) => entry.id === tenantId);
-    Object.assign(tenant, { shopifyBillingRequired: true, shopifyShop: shop, shopifyShops: [shop], signupPlatform: "shopify" });
     // Nobody knows the random password: Account settings offers to set one by email.
     data.customerAccounts.find((account) => account.tenantId === tenantId).passwordUnset = true;
+    const tenant = data.tenants.find((entry) => entry.id === tenantId);
+    Object.assign(tenant, { shopifyBillingRequired: true, shopifyShop: shop, shopifyShops: [shop], signupPlatform: "shopify" });
     await writeDatabase(data);
     return { ok: true, created: true, tenant, email, fullName, founding: shopifyBillingOffer(data, tenant).founding };
   });
