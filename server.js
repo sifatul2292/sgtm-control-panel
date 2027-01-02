@@ -1071,7 +1071,7 @@ function renewalPayHtml(tenant, data) {
     s.bkashNumber ? `bKash <strong>${escapeHtml(s.bkashNumber)}</strong>` : "",
     s.nagadNumber ? `Nagad <strong>${escapeHtml(s.nagadNumber)}</strong>` : ""
   ].filter(Boolean).join(" · ");
-  return mailBox(`Plan: <strong>${escapeHtml(tenant.plan)}</strong><br>Amount: <strong>৳${Number(tenant.monthlyAmount || 0).toLocaleString()}</strong>${numbers ? `<br>Send to: ${numbers}` : ""}${eps ? "<br>Pay online with bKash, Nagad or a card. Paying early keeps your remaining days." : ""}`);
+  return mailBox(`Plan: <strong>${escapeHtml(tenant.plan)}</strong><br>Amount: <strong>৳${Number(tenant.monthlyAmount || 0).toLocaleString()}</strong>${numbers ? `<br>Send to: ${numbers}` : ""}${eps ? "<br>Pay online with bKash, Upay or a card. Paying early keeps your remaining days." : ""}`);
 }
 
 async function emailRenewalReminder(toEmail, tenant, daysLeft, data) {
@@ -3923,7 +3923,7 @@ function signupStepsAside({ plan = "", storePlatform = "", billingCycle = "" } =
   const last = storePlatform === "shopify"
     ? ["Connect your Shopify store", "With the Tagioo app, in about 10 minutes."]
     : taka
-      ? [`Pay ${taka.now}${taka.firstMonth ? ` for your ${taka.period}` : ""}`, `${taka.firstMonth ? `Then ${taka.after}` : `Your ${plan} plan starts right away`}. Pay with bKash, Nagad or card.`]
+      ? [`Pay ${taka.now}${taka.firstMonth ? ` for your ${taka.period}` : ""}`, `${taka.firstMonth ? `Then ${taka.after}` : `Your ${plan} plan starts right away`}. Pay with bKash, Upay or card.`]
     : price
       ? [`Pay $${foundingBarEnabled() ? FOUNDING_FIRST_MONTH_USD : price} for your first month`, `Then $${price} a month. Cancel anytime.`]
       : ["Connect your store", "Free for 15,000 events every 30 days."];
@@ -4237,7 +4237,7 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
           <form method="post" action="/checkout/eps" class="lf-form" id="epsCheckoutForm">
             <button type="submit" class="lf-btn-primary">Pay ${money(instructions.amount)}</button>
           </form>
-          <p class="co-card-note">bKash, Nagad or card, on the secure EPS page. No automatic charges: we remind you before it is time to renew.</p>
+          <p class="co-card-note">bKash, Upay or card, on the secure EPS page. No automatic charges: we remind you before it is time to renew.</p>
           ` : !paddle.enabled || paddle.localPaymentEnabled ? `
           ${paddle.enabled ? `<details id="coLocalPayment"${error ? " open" : ""}><summary>Or pay with bKash / Nagad — ${money(instructions.amount)} ${cycleLabel} (BDT)</summary><p class="co-card-note">Local payment requires owner confirmation. Choose one payment method only.</p>` : ""}
 
@@ -4275,7 +4275,7 @@ function checkoutPage({ instructions, error = "", values = {}, paddle = {} } = {
       </main>
       <aside class="login-brand co-side">
         <h2>One last step</h2>
-        <p>${paddle.trialDays ? `Start your 3-day free trial with a payment method. After 3 days your subscription starts at ${afterTrial}, unless you cancel.` : founding ? `Founding offer: pay $${founding} for your first month, then $${paddle.usdAmount}/month. Cancel anytime.` : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : instructions.eps ? "Pay with bKash, Nagad or a card. Your plan starts as soon as the payment is confirmed." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
+        <p>${paddle.trialDays ? `Start your 3-day free trial with a payment method. After 3 days your subscription starts at ${afterTrial}, unless you cancel.` : founding ? `Founding offer: pay $${founding} for your first month, then $${paddle.usdAmount}/month. Cancel anytime.` : paddle.enabled ? "Pay by card — Visa, Mastercard, and more. We activate your plan after payment confirmation." : instructions.eps ? "Pay with bKash, Upay or a card. Your plan starts as soon as the payment is confirmed." : "Send the amount via bKash or Nagad, then enter your transaction ID. We verify it and activate your plan — usually within a few hours."}</p>
         <ol class="su-steps">
           <li class="su-step su-step--done"><span class="su-step-num">1</span><b>Create your account</b></li>
           <li class="su-step su-step--done"><span class="su-step-num">2</span><b>Confirm your email</b></li>
@@ -4536,7 +4536,7 @@ function epsReturnPage(state, refreshUrl = "", bookingUrl = "", withSetup = fals
     <link rel="preload" href="/assets/fonts/inter-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/home.css" />
     <link rel="stylesheet" href="/login.css" />${bookingUrl ? `
-    <link rel="stylesheet" href="/assets/founding-bd.css?v=13" />` : ""}
+    <link rel="stylesheet" href="/assets/founding-bd.css?v=14" />` : ""}
   </head>
   <body class="login-body">
     <!-- site-header:step -->
@@ -4600,7 +4600,7 @@ function signupPage(error = "", values = {}, region = "intl") {
             <input type="hidden" name="billingCycle" value="${escapeHtml(values.billingCycle || "")}" />
             ${values.shopifyShop || storePlatform === "woocommerce" ? `<input type="hidden" name="storePlatform" value="${storePlatform}" />` : ""}
             ${storePlatform === "shopify" ? `<div class="lf-plan-note">${values.shopifyShop ? `<strong>${escapeHtml(values.shopifyShop)}</strong>` : "<strong>Shopify store</strong>"}<p>You start on the Free plan, so no card is needed here. You choose and pay for a plan in your Shopify admin${founding ? `, where the $${FOUNDING_FIRST_MONTH_USD} first month also applies` : ""}.</p></div>` : ""}
-            ${price ? `<div class="lf-plan-note"><strong>${escapeHtml(values.plan)} plan</strong><a href="/pricing">Change</a><p>${taka ? `${taka.firstMonth ? `${taka.now} for your ${taka.period}, then ${taka.after}` : `${taka.now} ${taka.unit}`}. You pay with bKash, Nagad or card after you confirm your email.` : `${founding ? `$${FOUNDING_FIRST_MONTH_USD} for your first month, then $${price} a month` : `$${price} a month`}, plus any taxes. You pay by card after you confirm your email.`}</p>${region === "bd" && !taka ? "<p>You can also pay the monthly price in taka with bKash or Nagad.</p>" : ""}</div>` : ""}
+            ${price ? `<div class="lf-plan-note"><strong>${escapeHtml(values.plan)} plan</strong><a href="/pricing">Change</a><p>${taka ? `${taka.firstMonth ? `${taka.now} for your ${taka.period}, then ${taka.after}` : `${taka.now} ${taka.unit}`}. You pay with bKash, Upay or card after you confirm your email.` : `${founding ? `$${FOUNDING_FIRST_MONTH_USD} for your first month, then $${price} a month` : `$${price} a month`}, plus any taxes. You pay by card after you confirm your email.`}</p>${region === "bd" && !taka ? "<p>You can also pay the monthly price in taka with bKash or Nagad.</p>" : ""}</div>` : ""}
 
             <div class="lf-field">
               <label for="suFullName">First name</label>

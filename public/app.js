@@ -6024,7 +6024,7 @@ function openEpsModal({ heading, amount, cycleLabel, invoiceNo = "", kind = "pla
       <span class="pm-eyebrow">${escapeHtml(heading)}</span>
       <span class="pm-amount">${price}<small>${escapeHtml(cycleLabel)}</small></span>
     </div>
-    <p class="pm-ref">bKash, Nagad or card, on the secure EPS page. No automatic charges: we remind you before it is time to renew.</p>
+    <p class="pm-ref">bKash, Upay or card, on the secure EPS page. No automatic charges: we remind you before it is time to renew.</p>
     ${invoiceNo ? `<p class="pm-ref">Invoice: <strong>${escapeHtml(invoiceNo)}</strong></p>` : ""}
     ${test ? `<p class="pm-warn">EPS test mode. No real payment will be collected.</p>` : ""}
     <div class="pm-form">
